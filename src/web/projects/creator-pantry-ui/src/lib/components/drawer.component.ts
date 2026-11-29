@@ -86,6 +86,12 @@ let nextId = 0;
   }`,
   styles: [
     `
+      /* The host is never anything the page lays out: shut it holds nothing, and open its scrim and panel are moved
+         to <body>. As a plain inline element it would still be a row in any grid or flex column it was dropped into,
+         and the gap either side of that empty row shows as a blank band in the page. */
+      :host {
+        display: contents;
+      }
       .scrim {
         position: fixed;
         inset: 0;

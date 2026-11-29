@@ -41,6 +41,8 @@ import {
   CpMediaCardComponent,
   CpMenuSelectComponent,
   CpMenuSelectOption,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpSkeletonComponent,
   CpSpinnerComponent,
   CpStatTileComponent,
@@ -133,6 +135,7 @@ type QuickActionTone = Exclude<CpTone, 'neutral'>;
     CpChipComponent,
     CpChipGroupComponent,
     CpMenuSelectComponent,
+    CpOverflowMenuComponent,
     CpRuledListComponent,
     CpSheetComponent,
     RecipeSheetComponent,
@@ -312,6 +315,13 @@ export class DesignSystemShowcaseComponent {
   protected readonly menuSelectValue = signal<string | null>('cozy-fall');
   protected readonly menuSelectActions = [{ id: 'create', label: '+ Create workspace…' }] as const;
   protected readonly menuSelectLastAction = signal('');
+
+  /** The overflow-menu example: a step's optional extras, each of which would open a drawer. */
+  protected readonly overflowMenuItems: readonly CpOverflowMenuItem[] = [
+    { id: 'brief', label: 'A brief' },
+    { id: 'run', label: 'Adjust for this run' },
+  ];
+  protected readonly overflowMenuLastItem = signal('');
 
   /** A value with a line break of its own, to show what `prose` keeps. */
   readonly topicCardNotes = 'Shot at noon, by the window.\nNo flash.';

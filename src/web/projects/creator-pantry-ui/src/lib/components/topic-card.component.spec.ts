@@ -7,6 +7,9 @@ import { CpTopicCardComponent, CpTopicCardHeadingLevel } from './topic-card.comp
   imports: [CpTopicCardComponent],
   template: `<div style="width: 1600px">
     <cp-topic-card [heading]="heading()" [headingLevel]="level()" [headingId]="headingId()" [wide]="wide()">
+      @if (menu()) {
+        <button cpTopicCardMenu type="button" class="menu">More for this card</button>
+      }
       <p class="body">Every version of this picture, newest first.</p>
       @if (action()) {
         <button cpTopicCardActions type="button">Add a version</button>
@@ -21,6 +24,7 @@ class HostComponent {
   readonly headingId = signal('');
   readonly wide = signal(false);
   readonly action = signal(false);
+  readonly menu = signal(false);
 }
 
 let fixture: ComponentFixture<HostComponent>;
@@ -102,6 +106,24 @@ describe('CpTopicCardComponent', () => {
 
     const order = Array.from(card().querySelectorAll('h2, .body, button')).map((node) => node.tagName);
     expect(order).toEqual(['H2', 'P', 'BUTTON']);
+  });
+
+  it('places a menu in the top-right corner, level with the heading, and gives the corner no room without one', () => {
+    mount();
+    expect(getComputedStyle(card().querySelector('.corner')!).display).toBe('none');
+
+    host.menu.set(true);
+    fixture.detectChanges();
+
+    const heading = card().querySelector('h2')!.getBoundingClientRect();
+    const menu = card().querySelector('.menu')!.getBoundingClientRect();
+    const frame = card().querySelector('section')!.getBoundingClientRect();
+    expect(menu.left).toBeGreaterThanOrEqual(heading.right);
+    expect(menu.top).toBeLessThan(heading.top + heading.height);
+    // At the card's right edge, not below the heading.
+    expect(Math.abs(frame.right - menu.right)).toBeLessThan(16);
+    // The menu is not the heading's: the card is still named by its heading alone.
+    expect(section().getAttribute('aria-labelledby')).toBe(card().querySelector('h2')!.id);
   });
 
   it('lets a flow move focus to its heading, which is a destination and never a tab stop', () => {
