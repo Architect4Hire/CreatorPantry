@@ -1,108 +1,117 @@
 <!-- Only what the brand has to say: a fact with nothing behind it (no channels, no style guide) is left out rather
-     than printed as an absence, and the heading already says whose answers these are. -->
-<cp-form-section heading="From your brand">
-  <!-- Always here, so the sentence is heard when it is set; the skeleton is the shape of the facts coming. -->
-  <p class="cp-sr-only" role="status">{{ brandStatus() === 'loading' ? 'Loading your brand…' : '' }}</p>
-  @if (brandStatus() === 'loading') {
-    <div aria-busy="true" data-testid="brand-loading"><cp-skeleton shape="line" [count]="3" /></div>
-  }
-  @if (brandStatus() === 'unavailable') {
-    <cp-notice tone="warning" role="status">
-      Your brand settings could not be loaded, so CreatorPantry’s defaults are used.
-    </cp-notice>
-  }
-  @if (brandStatus() === 'none') {
-    <cp-notice role="note">
-      No brand settings yet, so CreatorPantry’s defaults are used.
-      <a [routerLink]="brandLink()">Set up your brand</a>
-    </cp-notice>
-  }
+     than printed as an absence, and the heading already says whose answers these are. With no brand at all there
+     is nothing to say "from your brand" about, so the brand is not mentioned: the run's own picture count and
+     its one way to change it stay, under a plain heading. A host that offers that way from a menu of its own
+     (`showAdjust` off) has nothing left to put here without a brand, so draws no section at all. -->
+@if (showAdjust() || hasBrand()) {
+  <cp-form-section [heading]="hasBrand() ? 'From your brand' : 'For this run'">
+    <!-- Always here, so the sentence is heard when it is set; the skeleton is the shape of the facts coming. -->
+    <p class="cp-sr-only" role="status">{{ brandStatus() === 'loading' ? 'Loading your brand…' : '' }}</p>
+    @if (brandStatus() === 'loading') {
+      <div aria-busy="true" data-testid="brand-loading"><cp-skeleton shape="line" [count]="3" /></div>
+    }
+    @if (brandStatus() === 'unavailable') {
+      <cp-notice tone="warning" role="status">
+        Your brand settings could not be loaded, so CreatorPantry’s defaults are used.
+      </cp-notice>
+    }
 
-  @if (brandStatus() !== 'loading') {
-    <dl cpFacts>
-      @if (channelNames().length > 0) {
-        <div cpFact label="Posts are written for">
-          <span class="values">
-            @for (name of channelNames(); track name) {
-              <cp-badge tone="success">{{ name }}</cp-badge>
-            }
-          </span>
-        </div>
-      }
-
-      @if (runChannel(); as name) {
-        <div cpFact label="This picture is for">
-          <span class="values">
-            <cp-badge tone="blue">{{ name }}</cp-badge>
-            <span class="cp-muted">For this run</span>
-          </span>
-        </div>
-      }
-
-      <div cpFact label="Pictures to try">
-        <span class="values">
-          <cp-badge tone="success">{{ pictureCountText() }}</cp-badge>
-          @if (pictureCountChangedHere()) {
-            <span class="cp-muted">For this run</span>
-          }
-        </span>
-      </div>
-
-      @if (guide(); as state) {
-        @if (state.status === 'loading') {
-          <div cpFact label="The look">
-            <span class="cp-sr-only">Loading your style guide…</span>
-            <cp-skeleton shape="line" />
-          </div>
-        } @else if (state.status === 'unavailable') {
-          <div cpFact label="The look">
-            Your style guide could not be loaded just now. If one is active, the looks are still planned from it.
-          </div>
-        } @else if (state.status === 'ready' && state.guide.activeGuide; as active) {
-          <div cpFact label="The look">
-            <span class="values">
-              <cp-badge tone="purple">{{ active.name }}</cp-badge>
-              <span class="cp-muted">Version {{ active.versionNumber }}</span>
-            </span>
-            @if (state.guide.styleLines.length > 0) {
-              <ul class="lines">
-                @for (line of state.guide.styleLines; track line.label) {
-                  <li
-                    ><strong>{{ line.label }}.</strong> {{ line.summary }}</li
-                  >
+    @if (brandStatus() !== 'loading') {
+      <!-- With no brand there is one short fact and one button, so they share a line; a brand's facts are
+         several and some are long, so they stay stacked above their actions. -->
+      <div [class.run-line]="!hasBrand()">
+        <dl cpFacts>
+          @if (channelNames().length > 0) {
+            <div cpFact label="Posts are written for">
+              <span class="values">
+                @for (name of channelNames(); track name) {
+                  <cp-badge tone="success">{{ name }}</cp-badge>
                 }
-              </ul>
-            }
-            @if (state.guide.negativeGuidance; as avoid) {
-              <p class="note"><strong>Kept out of the picture.</strong> {{ avoid }}</p>
-            }
+              </span>
+            </div>
+          }
+
+          @if (runChannel(); as name) {
+            <div cpFact label="This picture is for">
+              <span class="values">
+                <cp-badge tone="blue">{{ name }}</cp-badge>
+                @if (hasBrand()) {
+                  <span class="cp-muted">For this run</span>
+                }
+              </span>
+            </div>
+          }
+
+          <div cpFact label="Pictures to try">
+            <span class="values">
+              <cp-badge tone="success">{{ pictureCountText() }}</cp-badge>
+              @if (hasBrand() && pictureCountChangedHere()) {
+                <span class="cp-muted">For this run</span>
+              }
+            </span>
           </div>
-        }
-      }
 
-      @if (additions().length > 0) {
-        <div cpFact label="Added for this run">
-          <span class="values">
-            @for (line of config().scene; track $index) {
-              <cp-badge tone="orange">{{ line }}</cp-badge>
+          @if (guide(); as state) {
+            @if (state.status === 'loading') {
+              <div cpFact label="The look">
+                <span class="cp-sr-only">Loading your style guide…</span>
+                <cp-skeleton shape="line" />
+              </div>
+            } @else if (state.status === 'unavailable') {
+              <div cpFact label="The look">
+                Your style guide could not be loaded just now. If one is active, the looks are still planned from it.
+              </div>
+            } @else if (state.status === 'ready' && state.guide.activeGuide; as active) {
+              <div cpFact label="The look">
+                <span class="values">
+                  <cp-badge tone="purple">{{ active.name }}</cp-badge>
+                  <span class="cp-muted">Version {{ active.versionNumber }}</span>
+                </span>
+                @if (state.guide.styleLines.length > 0) {
+                  <ul class="lines">
+                    @for (line of state.guide.styleLines; track line.label) {
+                      <li
+                        ><strong>{{ line.label }}.</strong> {{ line.summary }}</li
+                      >
+                    }
+                  </ul>
+                }
+                @if (state.guide.negativeGuidance; as avoid) {
+                  <p class="note"><strong>Kept out of the picture.</strong> {{ avoid }}</p>
+                }
+              </div>
             }
-            @for (line of config().style; track $index) {
-              <cp-badge tone="pink">{{ line }}</cp-badge>
-            }
-          </span>
+          }
+
+          @if (additions().length > 0) {
+            <div cpFact label="Added for this run">
+              <span class="values">
+                @for (line of config().scene; track $index) {
+                  <cp-badge tone="orange">{{ line }}</cp-badge>
+                }
+                @for (line of config().style; track $index) {
+                  <cp-badge tone="pink">{{ line }}</cp-badge>
+                }
+              </span>
+            </div>
+          }
+        </dl>
+
+        <div class="cp-actions">
+          @if (showAdjust()) {
+            <button cpButton type="button" variant="secondary" (click)="adjust($event)">Adjust for this run</button>
+          }
+          @if (hasBrand()) {
+            <a cpButton variant="text" [routerLink]="brandLink()">Brand settings</a>
+          }
+          @if (guideLink(); as link) {
+            <a cpButton variant="text" [routerLink]="link">Edit the look</a>
+          }
         </div>
-      }
-    </dl>
-
-    <div class="cp-actions">
-      <button cpButton type="button" variant="secondary" (click)="adjust($event)">Adjust for this run</button>
-      <a cpButton variant="text" [routerLink]="brandLink()">Brand settings</a>
-      @if (guideLink(); as link) {
-        <a cpButton variant="text" [routerLink]="link">Edit the look</a>
-      }
-    </div>
-  }
-</cp-form-section>
+      </div>
+    }
+  </cp-form-section>
+}
 
 <cp-drawer
   [open]="open()"
