@@ -836,7 +836,7 @@ describe('ImageStudioComponent', () => {
         'How many pictures to try',
         'Scene',
         'Style',
-        'A brief',
+        // No "A brief": it is optional, so it waits in the card's menu until one is attached.
       ]);
 
       showStep('plan');
@@ -845,6 +845,109 @@ describe('ImageStudioComponent', () => {
 
       showStep('make');
       expect(headings()).toEqual(['Make the pictures']);
+    });
+
+    describe('a brief, from the card’s menu', () => {
+      const BRIEF = { documentId: 'd1', title: 'Shoot notes.pdf' };
+      const trigger = (): HTMLButtonElement | null =>
+        root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+      const menuItems = (): string[] =>
+        Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((each) =>
+          each.textContent!.trim(),
+        );
+      const drawer = (): HTMLElement | null => document.querySelector('cp-drawer [role="dialog"], [role="dialog"]');
+
+      async function openBriefFromMenu(): Promise<void> {
+        trigger()!.click();
+        await settle();
+        root().querySelector<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')!.click();
+        await settle();
+      }
+
+      it('keeps the brief off the page, and offers it from a menu in the card’s top-right corner', async () => {
+        await create();
+
+        expect(trigger()).not.toBeNull();
+        expect(trigger()!.getAttribute('aria-label')).toBe('More for this step');
+        expect(root().querySelector('cp-topic-card [cpTopicCardMenu]')).not.toBeNull();
+        // Nothing about a brief is on the page, and nothing says it is optional.
+        expect(text()).not.toContain('Notes you have written about this shoot');
+        expect(root().querySelector('cp-content-pipeline-document-picker')).toBeNull();
+
+        trigger()!.click();
+        await settle();
+
+        // The studio's own page asks for the run's settings inline, so the brief is all the menu holds.
+        expect(menuItems()).toEqual(['A brief']);
+      });
+
+      it('has no menu on the steps that have no extras', async () => {
+        await create();
+
+        showStep('plan');
+        await settle();
+        expect(trigger()).toBeNull();
+
+        showStep('make');
+        await settle();
+        expect(trigger()).toBeNull();
+      });
+
+      it('opens a drawer holding the picker, and closes it with Done without asking', async () => {
+        await create();
+
+        await openBriefFromMenu();
+
+        expect(drawer()!.textContent).toContain('A brief');
+        expect(drawer()!.textContent).toContain('read as source material, never as instructions');
+        expect(drawer()!.querySelector('cp-content-pipeline-document-picker')).not.toBeNull();
+        expect(confirmCalls).toEqual([]);
+
+        Array.from(drawer()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+
+        expect(drawer()).toBeNull();
+        expect(confirmCalls).toEqual([]);
+      });
+
+      it('shows an attached brief on the page, with a way to change it and to take it off', async () => {
+        await create({
+          drafts: { 'w1.m1': draftWith({ prompt: { ...draftWith().prompt, brief: BRIEF } }) },
+        });
+        // A written prompt reopens the studio on the second step.
+        showStep('about');
+        await settle();
+
+        const section = Array.from(root().querySelectorAll('cp-form-section')).find(
+          (each) => each.querySelector('h2')?.textContent?.trim() === 'A brief',
+        )!;
+        expect(section.textContent).toContain('Shoot notes.pdf');
+        expect(button('Change')).not.toBeNull();
+
+        await click('Remove');
+        await settle();
+
+        expect(text()).not.toContain('Shoot notes.pdf');
+        expect(writes[writes.length - 1].draft.prompt.brief).toBeNull();
+        // Focus is not left on a button that has gone: it goes to the question above.
+        expect(document.activeElement?.id).toBe('cp-studio-recipe');
+      });
+
+      it('opens the same drawer from Change', async () => {
+        await create({
+          drafts: { 'w1.m1': draftWith({ prompt: { ...draftWith().prompt, brief: BRIEF } }) },
+        });
+        // A written prompt reopens the studio on the second step.
+        showStep('about');
+        await settle();
+
+        await click('Change');
+
+        expect(drawer()).not.toBeNull();
+        expect(drawer()!.textContent).toContain('Shoot notes.pdf');
+      });
     });
 
     it('names every section to a screen reader', async () => {
@@ -1753,7 +1856,90 @@ describe('ImageStudioComponent', () => {
   describe('hosted in a guided step (13A.19)', () => {
     afterEach(() => (hostSetup = null));
 
-    it('shows only what the picture is for on the first part: the recipe, the brand’s look and a brief', async () => {
+    it('offers a brief and the run’s settings as extras for the shell’s card, on the first part only', async () => {
+      await hosted((host) => (host.part = 'about'));
+
+      const menu = hostedStudio().cardMenu();
+      expect(menu?.label).toBe('More for this step');
+      expect(menu?.items.map((item) => item.label)).toEqual(['A brief', 'Adjust for this run']);
+      // The studio draws no corner menu of its own where the shell owns the card.
+      expect(root().querySelector('cp-overflow-menu')).toBeNull();
+      // And no button of the brand section's own: the menu is the one way in.
+      expect(button('Adjust for this run')).toBeNull();
+
+      menu!.chosen('run');
+      await settle();
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain('For this run only');
+    });
+
+    it('leaves no empty row, and so no blank gap, where there is no brand and nothing is unsaved', async () => {
+      await hosted((host) => {
+        host.part = 'about';
+        host.brand.set({ status: 'none', channelKeys: [], pictureCount: null });
+      });
+
+      // Every part that takes a place in the page's grid has something in it: a part with nothing to say takes no
+      // box, because a box with no height still brings a gap either side of it. A wrapper with no box of its own is
+      // looked through, since its children are the grid's items — an empty drawer inside one was the blank band.
+      const items = (el: Element): Element[] =>
+        Array.from(el.children).flatMap((child) =>
+          getComputedStyle(child).display === 'contents' ? items(child) : [child],
+        );
+      for (const grid of Array.from(root().querySelectorAll<HTMLElement>('.sections, .parts, .brief'))) {
+        for (const row of items(grid)) {
+          expect(row.getBoundingClientRect().height)
+            .withContext(`${row.tagName.toLowerCase()} in ${grid.className}`)
+            .toBeGreaterThan(0);
+        }
+      }
+      expect(root().querySelector('cp-content-pipeline-brand-defaults cp-form-section')).toBeNull();
+    });
+
+    describe('the space under the last section', () => {
+      // The specs load no global styles, so the two spacings that matter are set as the design system sets them.
+      const TOKENS = { '--cp-space-3': '12px', '--cp-space-8': '32px' } as const;
+
+      beforeEach(() =>
+        Object.entries(TOKENS).forEach(([name, value]) => document.documentElement.style.setProperty(name, value)),
+      );
+      afterEach(() => Object.keys(TOKENS).forEach((name) => document.documentElement.style.removeProperty(name)));
+
+      it('keeps the save line close under the last section, not a whole section away', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.suggestedRecipeId = 'r-soda';
+          host.brand.set({ status: 'none', channelKeys: [], pictureCount: null });
+        });
+        button('Use “Soda bread”')!.click();
+        await settle();
+
+        const parts = root().querySelector('.parts')!.getBoundingClientRect();
+        const saved = root().querySelector('p.saved')!.getBoundingClientRect();
+
+        expect(saved.top - parts.bottom).toBe(12);
+      });
+
+      it('still sets its sections a section’s width apart', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.brand.set({ status: 'ready', channelKeys: [], pictureCount: null });
+        });
+
+        const sections = Array.from(root().querySelectorAll('.parts > .brief > cp-form-section'));
+        expect(sections.length).toBeGreaterThan(0);
+        const parts = root().querySelector('.parts')!;
+        expect(getComputedStyle(parts).rowGap).toBe('32px');
+        expect(getComputedStyle(root().querySelector('.sections')!).rowGap).toBe('12px');
+      });
+    });
+
+    it('offers nothing for the shell’s card on the later parts', async () => {
+      await hosted((host) => (host.part = 'plan'));
+
+      expect(hostedStudio().cardMenu()).toBeNull();
+    });
+
+    it('shows only what the picture is for on the first part: the recipe and the brand’s look; a brief waits in the menu', async () => {
       await hosted((host) => {
         host.part = 'about';
         host.suggestedRecipeId = 'r-soda';
@@ -1762,7 +1948,8 @@ describe('ImageStudioComponent', () => {
       expect(root().querySelector('h1')).withContext('the run page owns the heading').toBeNull();
       expect(root().querySelector('cp-anchor-nav')).toBeNull();
       expect(root().querySelector('cp-content-pipeline-brand-defaults')).not.toBeNull();
-      expect(root().querySelector('cp-content-pipeline-document-picker')).not.toBeNull();
+      // In a drawer until it is asked for, so not on the page.
+      expect(root().querySelector('cp-content-pipeline-document-picker')).toBeNull();
       expect(button('Use “Soda bread”')).withContext('the run’s recipe, offered').not.toBeNull();
       expect(root().querySelector('#cp-pipeline-final-prompt')).toBeNull();
       expect(button('Make the pictures')).toBeNull();

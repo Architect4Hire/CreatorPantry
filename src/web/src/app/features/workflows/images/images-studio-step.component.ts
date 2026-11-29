@@ -122,7 +122,11 @@ export class ImagesStudioStepComponent implements OnInit {
       // Every answer is kept as it is given; what is still on its way is sent before a move.
       unsaved: signal(false).asReadonly(),
       saving: computed(() => this.studio()?.sending() ?? false),
+      // The studio says when and where the work is kept on every part, so the shell's footer line is left out.
+      saysSaveStatus: true,
       flush: () => this.flush(),
+      // The studio's optional extras, in the corner of the shell's card: a brief, the run's own settings.
+      menu: computed(() => this.studio()?.cardMenu() ?? null),
       // Only the first part keeps its work in a draft: the later parts' actions take none, and the run already
       // links the piece of work the first part made.
       draft: computed(() => {

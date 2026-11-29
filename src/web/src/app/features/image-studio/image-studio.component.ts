@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,8 +19,13 @@ import {
   CpCardComponent,
   CpChoiceGroupComponent,
   CpChoiceOption,
+  CpDrawerComponent,
+  CpFactComponent,
+  CpFactsComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpPageHeadComponent,
   CpProgressComponent,
   CpSkeletonComponent,
@@ -55,6 +61,7 @@ import { WorkspaceMembershipService } from '../../services/workspace-membership.
 import { CreativeContextSaveNoticeComponent } from '../../shared/creative-context-save-notice/creative-context-save-notice.component';
 import { RecipePickerComponent } from '../../shared/recipe-picker/recipe-picker.component';
 import { WORKFLOW_RUN_PARAM, workflowRunFrom } from '../../shared/workflow-shell/workflow-return';
+import { WorkflowStepMenu } from '../../shared/workflow-shell/workflow-step-port';
 import { WorkflowReturnNoticeComponent } from '../../shared/workflow-shell/workflow-return-notice.component';
 import { CONTEXT_ROUTE_PARAM, HANDOFF_ROUTES } from '../../shared/use-this-in/handoff-destinations';
 import { ContentPipelineBrandDefaultsComponent } from '../content-pipeline/content-pipeline-brand-defaults.component';
@@ -230,8 +237,12 @@ function memoryFiling(): CreativeContextFilingStore {
     CpButtonComponent,
     CpCardComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
+    CpFactComponent,
+    CpFactsComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
+    CpOverflowMenuComponent,
     CpProgressComponent,
     CpStepperComponent,
     CpTopicCardComponent,
@@ -348,15 +359,57 @@ export class ImageStudioComponent {
     this.hosted || this.currentPart() !== 'plan' ? null : 'Only the prompt is needed to make pictures.',
   );
 
-  protected readonly extrasHeading = computed(() =>
-    this.currentPart() === 'about' ? 'A brief' : 'A reference picture',
-  );
+  private readonly brandDefaults = viewChild(ContentPipelineBrandDefaultsComponent);
 
-  protected readonly extrasIntro = computed(() =>
-    this.currentPart() === 'about'
-      ? 'Notes you have written about this shoot. They are read as source material, never as instructions.'
-      : 'A photograph to take cues from.',
-  );
+  /** True while the drawer holding the brief's picker is open. */
+  protected readonly briefOpen = signal(false);
+
+  /**
+   * The first step's optional extras, behind the menu in its card's corner rather than on the page: a brief to
+   * attach, and — where the brand's look is shown instead of asked, a guided step — the run's own settings. Nothing
+   * is required, so none of it is labelled so; a brief that is attached shows on the page, where it cannot be forgotten.
+   */
+  protected readonly menuItems = computed<readonly CpOverflowMenuItem[]>(() => {
+    if (!this.shows('about')) return [];
+
+    return [{ id: 'brief', label: 'A brief' }, ...(this.hosted ? [{ id: 'run', label: 'Adjust for this run' }] : [])];
+  });
+
+  protected readonly menuLabel = 'More for this step';
+
+  /**
+   * The same menu, for a host that draws the card — the guided step's, whose shell owns the corner. Null when the
+   * part on show has no extras.
+   */
+  readonly cardMenu = computed<WorkflowStepMenu | null>(() => {
+    const items = this.menuItems();
+
+    return items.length === 0
+      ? null
+      : { label: this.menuLabel, items, chosen: (id: string) => this.chooseMenuItem(id) };
+  });
+
+  protected chooseMenuItem(id: string): void {
+    if (id === 'brief') this.briefOpen.set(true);
+    else if (id === 'run') this.brandDefaults()?.openAdjust();
+  }
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openBrief(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.briefOpen.set(true);
+  }
+
+  protected closeBrief(): void {
+    this.briefOpen.set(false);
+  }
+
+  /** Taking the brief off takes its section with it, so focus goes to the question above, not to nowhere. */
+  protected removeBrief(): void {
+    this.onBrief(null);
+    this.announcement.set('Brief removed.');
+    afterNextRender(() => document.getElementById('cp-studio-recipe')?.focus(), { injector: this.injector });
+  }
 
   /** The piece of work as the server last answered it, for a step that names what it made. */
   readonly workContext = computed(() => this.session.context());
