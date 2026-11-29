@@ -27,6 +27,7 @@ import {
   CpIllustrationComponent,
   CpIllustrationName,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
   CpProgressComponent,
   CpSkeletonComponent,
   CpStep,
@@ -157,6 +158,7 @@ const RETRY_WHEN_ONLINE: ReadonlySet<Command> = new Set<Command>(['continue', 'b
     CpFieldComponent,
     CpIllustrationComponent,
     CpNoticeComponent,
+    CpOverflowMenuComponent,
     CpProgressComponent,
     CpSkeletonComponent,
     CpStepperComponent,
@@ -340,6 +342,14 @@ export class WorkflowShellComponent {
     return lead ? lead.hint : (this.step()?.help ?? null);
   });
 
+  /**
+   * The extras the screen on show offers, as the menu in its card's corner. Not offered to someone who can only
+   * read the run: each extra changes it.
+   */
+  readonly stepMenu = computed(() =>
+    this.step() && !this.readOnly() ? (this.port.registration()?.menu?.() ?? null) : null,
+  );
+
   /** The journey's screen for the current step, or null for the shell's own fallback. */
   readonly stepTemplate = computed(() => {
     const key = this.step()?.stepKey;
@@ -354,6 +364,9 @@ export class WorkflowShellComponent {
 
   /** Whether Continue is the step's primary action, or steps back while the step's own screen has the next move. */
   readonly stepReady = computed(() => this.port.registration()?.ready?.() ?? true);
+
+  /** True when the screen on show says its own save status, so the footer's line would only repeat it. */
+  readonly saysSaveStatus = computed(() => this.port.registration()?.saysSaveStatus === true);
 
   readonly saveStatus = computed(() => {
     const registration = this.port.registration();
