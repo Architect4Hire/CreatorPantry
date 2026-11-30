@@ -1,3 +1,4 @@
+import { ConceptPanelWording, DEFAULT_CONCEPT_WORDING } from './content-pipeline-panel-wording';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -97,6 +98,9 @@ export class ContentPipelineConceptPanelComponent implements OnInit {
    * to one value, so switching the notes off beside the looks switches them off beside the prompt too.
    */
   readonly applyDayNotes = model(true);
+
+  /** The panel's sentences. The Content Pipeline's own unless a screen passes another set. */
+  readonly wording = input<ConceptPanelWording>(DEFAULT_CONCEPT_WORDING);
 
   /**
    * What the request says about the work's themed day: nothing at all when no work is filed, the work alone
@@ -279,6 +283,15 @@ export class ContentPipelineConceptPanelComponent implements OnInit {
     return phase.kind === 'blocked' ? phase.refusal : null;
   });
 
+  /**
+   * For a screen that opens this from a button that says it will get some ideas: pressing it is the ask, so there is
+   * not a second button to press in the drawer. Nothing is asked when there is already a set, or one on its way, or
+   * when there is nothing to plan around yet — the panel says why in its own words.
+   */
+  startIfNew(): void {
+    if (this.tracker.phase().kind === 'idle' && this.canAsk()) void this.ask();
+  }
+
   /** A deliberate new question, so the next ask takes a fresh key rather than replaying the last answer. */
   protected askAgain(): void {
     this.idempotency.clear();
@@ -326,7 +339,7 @@ export class ContentPipelineConceptPanelComponent implements OnInit {
       plannedSubject: subject,
       chosen: null,
     });
-    this.announced.emit('Looking for some looks to choose from.');
+    this.announced.emit(this.wording().asking);
   }
 
   /**

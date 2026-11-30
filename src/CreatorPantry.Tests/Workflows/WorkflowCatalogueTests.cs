@@ -19,22 +19,84 @@ public sealed partial class WorkflowCatalogueTests
     }
 
     [Fact]
-    public void The_catalogue_is_the_approved_ten_at_version_one_with_their_step_counts()
+    public void The_catalogue_is_the_approved_one_with_every_version_and_its_step_count()
     {
         Assert.Equal(
             [
                 ("recipe.create", 1, 5),
+                ("recipe.create", 2, 5),
                 ("recipe.improve", 1, 5),
                 ("recipe.test-and-approve", 1, 6),
+                ("recipe.test-and-approve", 2, 6),
                 ("brand.voice", 1, 5),
                 ("content.blog-and-seo", 1, 6),
                 ("images.create", 1, 4),
+                ("images.create", 2, 3),
+                ("images.recipe", 1, 4),
                 ("social.create", 1, 4),
                 ("assets.organize", 1, 4),
                 ("publishing.plan-and-publish", 1, 4),
                 ("planning.day-and-week", 1, 3),
             ],
             WorkflowCatalogue.All.Select(definition => (definition.Key.Value, definition.Version, definition.Steps.Count)));
+    }
+
+    /// <summary>
+    /// "Create food images" gave its recipe option to "Recipe food images". The first is a new version, because a
+    /// shipped one is frozen; what a run started on version 1 shows is unchanged.
+    /// </summary>
+    [Fact]
+    public void Create_food_images_no_longer_has_a_recipe_and_Recipe_food_images_has_nothing_else()
+    {
+        var create = WorkflowCatalogue.Latest().Single(definition => definition.Key.Value == WorkflowCatalogue.ImagesKey);
+        var recipe = WorkflowCatalogue.Latest().Single(definition => definition.Key.Value == WorkflowCatalogue.RecipeImagesKey);
+
+        // What a new run of each starts on.
+        Assert.Equal(2, create.Version);
+        Assert.Equal(1, recipe.Version);
+
+        // The original takes no recipe in and offers none a picture: no start from one, no step that writes to one.
+        Assert.Empty(create.StartsFrom);
+        Assert.DoesNotContain(create.Steps, step => step.Capability.Primary == WorkflowCapabilities.RecipesLeadPicture);
+        Assert.DoesNotContain(
+            create.Steps,
+            step => step.Prerequisites.OfType<WorkflowPrerequisite.ResourceLinked>().Any(need => need.Kind == WorkflowResourceKind.Recipe));
+        Assert.DoesNotContain("recipe", create.ExpectedOutcome, StringComparison.OrdinalIgnoreCase);
+
+        // Its first step is the same studio with the same fact: the work is filed.
+        var filed = Assert.IsType<WorkflowCompletionRule.ResourceLinked>(create.Steps[0].CompletionRule);
+        Assert.Equal([WorkflowResourceKind.CreativeContext], filed.Kinds);
+
+        // The new one starts from a recipe and is not done choosing until the work is filed *and* a recipe is on the run.
+        Assert.Equal([WorkflowResourceKind.Recipe], recipe.StartsFrom);
+        var choose = Assert.IsType<WorkflowCompletionRule.ResourceLinked>(recipe.Steps[0].CompletionRule);
+        Assert.Equal([WorkflowResourceKind.CreativeContext, WorkflowResourceKind.Recipe], choose.Kinds);
+        Assert.Equal("choose", recipe.Steps[0].Key.Value);
+        Assert.Contains(recipe.Steps, step => step.Capability.Primary == WorkflowCapabilities.RecipesLeadPicture);
+
+        // The making and keeping is the same work in both: one studio, not two.
+        Assert.Equal(
+            create.Steps.Select(step => (step.Key.Value, step.Capability.Primary, step.Requirement)),
+            recipe.Steps
+                .Where(step => step.Key.Value != "lead-picture")
+                .Select(step => (step.Key.Value == "choose" ? "about" : step.Key.Value, step.Capability.Primary, step.Requirement)));
+    }
+
+    /// <summary>
+    /// The journeys that end with a recipe in hand suggest the one that takes a recipe, so the recipe the run was about
+    /// is carried over rather than dropped on the way to a picture of it.
+    /// </summary>
+    [Fact]
+    public void A_picture_of_the_finished_dish_is_suggested_through_the_workflow_that_takes_the_recipe()
+    {
+        foreach (var key in new[] { WorkflowCatalogue.RecipeCreateKey, WorkflowCatalogue.RecipeTestAndApproveKey })
+        {
+            var newest = WorkflowCatalogue.Latest().Single(definition => definition.Key.Value == key);
+            var suggested = newest.NextSuggestions.OfType<WorkflowSuggestion.Workflow>().Select(suggestion => suggestion.Key.Value).ToList();
+
+            Assert.Contains(WorkflowCatalogue.RecipeImagesKey, suggested);
+            Assert.DoesNotContain(WorkflowCatalogue.ImagesKey, suggested);
+        }
     }
 
     [Fact]
@@ -118,9 +180,20 @@ public sealed partial class WorkflowCatalogueTests
     public void Find_resolves_a_pinned_version_and_nothing_else()
     {
         Assert.Same(WorkflowCatalogue.RecipeCreateV1, WorkflowCatalogue.Find(WorkflowCatalogue.RecipeCreateKey, 1));
-        Assert.Null(WorkflowCatalogue.Find(WorkflowCatalogue.RecipeCreateKey, 2));
+        Assert.Same(WorkflowCatalogue.RecipeCreateV2, WorkflowCatalogue.Find(WorkflowCatalogue.RecipeCreateKey, 2));
+        Assert.Null(WorkflowCatalogue.Find(WorkflowCatalogue.RecipeCreateKey, 3));
         Assert.Null(WorkflowCatalogue.Find("recipe.nowhere", 1));
-        Assert.Equal(WorkflowCatalogue.All.Count, WorkflowCatalogue.Latest().Count);
+
+        // One per workflow, each at the newest version shipped.
+        var newest = WorkflowCatalogue.All
+            .GroupBy(definition => definition.Key)
+            .Select(family => (Key: family.Key.Value, Version: family.Max(definition => definition.Version)))
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal);
+        Assert.Equal(
+            newest,
+            WorkflowCatalogue.Latest()
+                .Select(definition => (Key: definition.Key.Value, definition.Version))
+                .OrderBy(entry => entry.Key, StringComparer.Ordinal));
     }
 
     /// <summary>

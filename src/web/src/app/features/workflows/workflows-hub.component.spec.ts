@@ -346,6 +346,7 @@ describe('WorkflowsHubComponent', () => {
         definitions: [
           definition('assets.organize', 'Organize your pictures'),
           definition('recipe.test-and-approve', 'Test and approve a recipe'),
+          definition('images.recipe', 'Recipe food images'),
           definition('images.create', 'Create food images'),
           definition('recipe.improve', 'Improve a recipe'),
           definition('recipe.create', 'Create a recipe'),
@@ -358,7 +359,7 @@ describe('WorkflowsHubComponent', () => {
         'Improve a recipe',
         'Test and approve a recipe',
       ]);
-      expect(goalsIn('Pictures')).toEqual(['Create food images', 'Organize your pictures']);
+      expect(goalsIn('Pictures')).toEqual(['Create food images', 'Recipe food images', 'Organize your pictures']);
     });
 
     it('puts a workflow the page has no place for last, in the server’s order', async () => {

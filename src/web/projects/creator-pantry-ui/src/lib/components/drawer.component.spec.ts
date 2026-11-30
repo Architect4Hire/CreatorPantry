@@ -93,6 +93,18 @@ describe('CpDrawerComponent', () => {
     expect(scrim()).toBeNull();
   });
 
+  // A shut drawer holds nothing and an open one is moved to <body>, so its host is never something the page lays
+  // out. As a plain inline element it would still be a row in a grid, and the gap either side of it a blank band.
+  it('takes no box of its own in the page it sits in, shut or open', () => {
+    mount();
+    const drawer = el.querySelector('cp-drawer') as HTMLElement;
+    expect(getComputedStyle(drawer).display).toBe('contents');
+
+    openFrom();
+    expect(getComputedStyle(drawer).display).toBe('contents');
+    expect(drawer.contains(panel())).toBeFalse();
+  });
+
   // Moved to <body>, the panel is outside the frame that sets the page's tone (AU.2.1), so it takes it along.
   it('keeps the tone of the page it was opened on', () => {
     mount();

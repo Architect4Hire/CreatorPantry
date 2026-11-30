@@ -896,15 +896,16 @@ public sealed class DashboardEndpointTests : IAsyncLifetime
         });
 
     /// <summary>
-    /// A run in progress of the shipped <c>recipe.create</c> v1, on its first step. Pinned to a real
+    /// A run in progress of the newest shipped <c>recipe.create</c>, on its first step. Pinned to a real
     /// definition because the dashboard reads the goal, the step's title and who may take it from the
-    /// catalogue rather than from the row.
+    /// catalogue rather than from the row. The newest, so it is not also a run "on an older version", which
+    /// the dashboard says of its own accord.
     /// </summary>
     private static WorkflowRun Run_(string title, Guid owner, DateTimeOffset updatedAt, Guid? assignee = null) => new()
     {
         Id = Guid.NewGuid(),
         DefinitionKey = WorkflowCatalogue.RecipeCreateKey,
-        DefinitionVersion = 1,
+        DefinitionVersion = WorkflowCatalogue.RecipeCreateV2.Version,
         Title = title,
         Status = WorkflowRunStatus.InProgress,
         CurrentStepKey = "start",

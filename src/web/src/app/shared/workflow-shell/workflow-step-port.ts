@@ -1,4 +1,5 @@
 import { Injectable, Signal, computed, signal } from '@angular/core';
+import { CpOverflowMenuItem } from '@creator-pantry/ui';
 
 import { WorkflowNextAction, WorkflowResourcePointer, WorkflowRun } from '../../models/workflow-run.models';
 
@@ -11,6 +12,19 @@ export interface WorkflowStepLead {
   readonly heading: string | null;
   /** The line under the heading, in place of the step's help; null shows none, for a screen saying it itself. */
   readonly hint: string | null;
+}
+
+/**
+ * The extras a step offers beside its main work — a brief to attach, settings to adjust — as the menu in the corner
+ * of its card. The shell draws the menu and the screen owns what each item opens, so a step that has none offers
+ * none and the card has no button.
+ */
+export interface WorkflowStepMenu {
+  /** Names the menu's button ("More for this step"); never shown. */
+  readonly label: string;
+  readonly items: readonly CpOverflowMenuItem[];
+  /** The screen acts on the item: usually opens a drawer of its own. */
+  chosen(id: string): void;
 }
 
 /** What a step still needs before Continue can finish it, in the creator's words, and how to show them where. */
@@ -32,6 +46,12 @@ export interface WorkflowStepRegistration {
   readonly saving?: Signal<boolean>;
   /** When the screen last kept its edits (ISO 8601), for "Saved at…". Falls back to the run's own time. */
   readonly savedAt?: Signal<string | null>;
+  /**
+   * True when the screen already says, in its own body, when and where its work is kept — so the shell leaves its
+   * footer line out rather than say "Saved at…" twice, one above the other. A screen that says nothing of the kind
+   * leaves this out and the shell's line is the one.
+   */
+  readonly saysSaveStatus?: boolean;
   /**
    * Keeps whatever the screen holds, now, and says whether it is kept. The shell calls it before every move —
    * Back, Continue, Skip, Save and exit, Start over, leaving — and moves only on true. A screen with nothing
@@ -67,6 +87,11 @@ export interface WorkflowStepRegistration {
    * the same. Null, or left out, keeps the step's name and help; the stepper always shows the step's name.
    */
   readonly lead?: Signal<WorkflowStepLead | null>;
+  /**
+   * Optional extras for the step, shown as a menu in the corner of its card. Null, or left out, draws none. Hidden
+   * from someone who can only read the run, as every other way of changing it is.
+   */
+  readonly menu?: Signal<WorkflowStepMenu | null>;
   /**
    * What the step still plainly needs before it can be finished, read after the screen's work is kept. While it is
    * set, Continue says it — and reveals it — instead of asking the server, whose answer would name the missing

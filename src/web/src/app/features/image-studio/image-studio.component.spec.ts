@@ -17,6 +17,7 @@ import {
   StagedImage,
 } from '../../models/generated-image.models';
 import { ImageStudioDraft, ImageStudioKeptWork, emptyImageStudioDraft } from '../../models/image-studio.models';
+import { PHOTOGRAPHY_SHOT_KIND_LABELS, PhotographyShotKind } from '../../models/photography-concept.models';
 import { RequestPhotographyConceptsRequest } from '../../models/photography-concept.models';
 import { AiAllowanceState, AiUsageService, AiUsageState } from '../../services/ai-usage.service';
 import { AiRequestOutcome, AiWatchOperationOutcome } from '../../services/ai-request';
@@ -836,7 +837,7 @@ describe('ImageStudioComponent', () => {
         'How many pictures to try',
         'Scene',
         'Style',
-        'A brief',
+        // No "A brief": it is optional, so it waits in the card's menu until one is attached.
       ]);
 
       showStep('plan');
@@ -845,6 +846,109 @@ describe('ImageStudioComponent', () => {
 
       showStep('make');
       expect(headings()).toEqual(['Make the pictures']);
+    });
+
+    describe('a brief, from the card’s menu', () => {
+      const BRIEF = { documentId: 'd1', title: 'Shoot notes.pdf' };
+      const trigger = (): HTMLButtonElement | null =>
+        root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+      const menuItems = (): string[] =>
+        Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((each) =>
+          each.textContent!.trim(),
+        );
+      const drawer = (): HTMLElement | null => document.querySelector('cp-drawer [role="dialog"], [role="dialog"]');
+
+      async function openBriefFromMenu(): Promise<void> {
+        trigger()!.click();
+        await settle();
+        root().querySelector<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')!.click();
+        await settle();
+      }
+
+      it('keeps the brief off the page, and offers it from a menu in the card’s top-right corner', async () => {
+        await create();
+
+        expect(trigger()).not.toBeNull();
+        expect(trigger()!.getAttribute('aria-label')).toBe('More for this step');
+        expect(root().querySelector('cp-topic-card [cpTopicCardMenu]')).not.toBeNull();
+        // Nothing about a brief is on the page, and nothing says it is optional.
+        expect(text()).not.toContain('Notes you have written about this shoot');
+        expect(root().querySelector('cp-content-pipeline-document-picker')).toBeNull();
+
+        trigger()!.click();
+        await settle();
+
+        // The studio's own page asks for the run's settings inline, so the brief is all the menu holds.
+        expect(menuItems()).toEqual(['A brief']);
+      });
+
+      it('has no menu on the steps that have no extras', async () => {
+        await create();
+
+        showStep('plan');
+        await settle();
+        expect(trigger()).toBeNull();
+
+        showStep('make');
+        await settle();
+        expect(trigger()).toBeNull();
+      });
+
+      it('opens a drawer holding the picker, and closes it with Done without asking', async () => {
+        await create();
+
+        await openBriefFromMenu();
+
+        expect(drawer()!.textContent).toContain('A brief');
+        expect(drawer()!.textContent).toContain('read as source material, never as instructions');
+        expect(drawer()!.querySelector('cp-content-pipeline-document-picker')).not.toBeNull();
+        expect(confirmCalls).toEqual([]);
+
+        Array.from(drawer()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+
+        expect(drawer()).toBeNull();
+        expect(confirmCalls).toEqual([]);
+      });
+
+      it('shows an attached brief on the page, with a way to change it and to take it off', async () => {
+        await create({
+          drafts: { 'w1.m1': draftWith({ prompt: { ...draftWith().prompt, brief: BRIEF } }) },
+        });
+        // A written prompt reopens the studio on the second step.
+        showStep('about');
+        await settle();
+
+        const section = Array.from(root().querySelectorAll('cp-form-section')).find(
+          (each) => each.querySelector('h2')?.textContent?.trim() === 'A brief',
+        )!;
+        expect(section.textContent).toContain('Shoot notes.pdf');
+        expect(button('Change')).not.toBeNull();
+
+        await click('Remove');
+        await settle();
+
+        expect(text()).not.toContain('Shoot notes.pdf');
+        expect(writes[writes.length - 1].draft.prompt.brief).toBeNull();
+        // Focus is not left on a button that has gone: it goes to the question above.
+        expect(document.activeElement?.id).toBe('cp-studio-recipe');
+      });
+
+      it('opens the same drawer from Change', async () => {
+        await create({
+          drafts: { 'w1.m1': draftWith({ prompt: { ...draftWith().prompt, brief: BRIEF } }) },
+        });
+        // A written prompt reopens the studio on the second step.
+        showStep('about');
+        await settle();
+
+        await click('Change');
+
+        expect(drawer()).not.toBeNull();
+        expect(drawer()!.textContent).toContain('Shoot notes.pdf');
+      });
     });
 
     it('names every section to a screen reader', async () => {
@@ -1753,7 +1857,94 @@ describe('ImageStudioComponent', () => {
   describe('hosted in a guided step (13A.19)', () => {
     afterEach(() => (hostSetup = null));
 
-    it('shows only what the picture is for on the first part: the recipe, the brand’s look and a brief', async () => {
+    it('offers a brief and the run’s settings as extras for the shell’s card, on the first part only', async () => {
+      await hosted((host) => (host.part = 'about'));
+
+      const menu = hostedStudio().cardMenu();
+      expect(menu?.label).toBe('More for this step');
+      expect(menu?.items.map((item) => item.label)).toEqual(['A brief', 'Adjust for this run']);
+      // The studio draws no corner menu of its own where the shell owns the card.
+      expect(root().querySelector('cp-overflow-menu')).toBeNull();
+      // And no button of the brand section's own: the menu is the one way in.
+      expect(button('Adjust for this run')).toBeNull();
+
+      menu!.chosen('run');
+      await settle();
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain('For this run only');
+    });
+
+    it('leaves no empty row, and so no blank gap, where there is no brand and nothing is unsaved', async () => {
+      await hosted((host) => {
+        host.part = 'about';
+        host.brand.set({ status: 'none', channelKeys: [], pictureCount: null });
+      });
+
+      // Every part that takes a place in the page's grid has something in it: a part with nothing to say takes no
+      // box, because a box with no height still brings a gap either side of it. A wrapper with no box of its own is
+      // looked through, since its children are the grid's items — an empty drawer inside one was the blank band.
+      const items = (el: Element): Element[] =>
+        Array.from(el.children).flatMap((child) =>
+          getComputedStyle(child).display === 'contents' ? items(child) : [child],
+        );
+      for (const grid of Array.from(root().querySelectorAll<HTMLElement>('.sections, .parts, .brief'))) {
+        for (const row of items(grid)) {
+          expect(row.getBoundingClientRect().height)
+            .withContext(`${row.tagName.toLowerCase()} in ${grid.className}`)
+            .toBeGreaterThan(0);
+        }
+      }
+      expect(root().querySelector('cp-content-pipeline-brand-defaults cp-form-section')).toBeNull();
+    });
+
+    describe('the space under the last section', () => {
+      // The specs load no global styles, so the two spacings that matter are set as the design system sets them.
+      const TOKENS = { '--cp-space-3': '12px', '--cp-space-8': '32px' } as const;
+
+      beforeEach(() =>
+        Object.entries(TOKENS).forEach(([name, value]) => document.documentElement.style.setProperty(name, value)),
+      );
+      afterEach(() => Object.keys(TOKENS).forEach((name) => document.documentElement.style.removeProperty(name)));
+
+      it('keeps the save line close under the last section, not a whole section away', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.suggestedRecipeId = 'r-soda';
+          host.brand.set({ status: 'none', channelKeys: [], pictureCount: null });
+        });
+        button('Use “Soda bread”')!.click();
+        await settle();
+
+        const parts = root().querySelector('.parts')!.getBoundingClientRect();
+        const saved = root().querySelector('p.saved')!.getBoundingClientRect();
+
+        expect(saved.top - parts.bottom).toBe(12);
+      });
+
+      it('still sets its sections a section’s width apart', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.brand.set({ status: 'ready', channelKeys: [], pictureCount: null });
+        });
+
+        const sections = Array.from(root().querySelectorAll('.parts > .brief > cp-form-section'));
+        expect(sections.length).toBeGreaterThan(0);
+        const parts = root().querySelector('.parts')!;
+        expect(getComputedStyle(parts).rowGap).toBe('32px');
+        expect(getComputedStyle(root().querySelector('.sections')!).rowGap).toBe('12px');
+      });
+    });
+
+    it('offers the reference picture from the shell’s card on the plan part, and nothing on the last', async () => {
+      await hosted((host) => (host.part = 'plan'));
+      expect(hostedStudio().cardMenu()?.items).toEqual([{ id: 'reference', label: 'A reference picture' }]);
+      // An extra, so it is not a section the creator is asked to fill in.
+      expect(root().querySelector('cp-content-pipeline-reference-panel')).toBeNull();
+
+      await hosted((host) => (host.part = 'make'));
+      expect(hostedStudio().cardMenu()).toBeNull();
+    });
+
+    it('shows only what the picture is for on the first part: the recipe and the brand’s look; a brief waits in the menu', async () => {
       await hosted((host) => {
         host.part = 'about';
         host.suggestedRecipeId = 'r-soda';
@@ -1762,7 +1953,8 @@ describe('ImageStudioComponent', () => {
       expect(root().querySelector('h1')).withContext('the run page owns the heading').toBeNull();
       expect(root().querySelector('cp-anchor-nav')).toBeNull();
       expect(root().querySelector('cp-content-pipeline-brand-defaults')).not.toBeNull();
-      expect(root().querySelector('cp-content-pipeline-document-picker')).not.toBeNull();
+      // In a drawer until it is asked for, so not on the page.
+      expect(root().querySelector('cp-content-pipeline-document-picker')).toBeNull();
       expect(button('Use “Soda bread”')).withContext('the run’s recipe, offered').not.toBeNull();
       expect(root().querySelector('#cp-pipeline-final-prompt')).toBeNull();
       expect(button('Make the pictures')).toBeNull();
@@ -1794,6 +1986,56 @@ describe('ImageStudioComponent', () => {
 
       await chooseWay('A recipe');
       expect(ways()).toEqual({ recipe: true, name: false, describe: false });
+    });
+
+    describe('in a journey about one subject', () => {
+      // The first group on the page is the way: "Start from". The standalone page has others, for channels.
+      const segments = (): (string | undefined)[] =>
+        Array.from(root().querySelector('cp-choice-group')?.querySelectorAll('label') ?? []).map((each) =>
+          each.textContent?.replace('✓', '').trim(),
+        );
+      const headings = (): (string | undefined)[] =>
+        Array.from(root().querySelectorAll('.brief cp-form-section h2')).map((each) => each.textContent?.trim());
+
+      it('"Create food images" offers a dish name or a description, and never a recipe', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.subject = 'idea';
+        });
+
+        expect(segments()).toEqual(['A dish name', 'A description']);
+        expect(ways()).withContext('opens on the first way offered, not on a recipe').toEqual({
+          recipe: false,
+          name: true,
+          describe: false,
+        });
+        expect(root().querySelector('cp-recipe-picker')).toBeNull();
+        expect(headings()).toContain('What is the picture of?');
+
+        await chooseWay('A description');
+        expect(ways()).toEqual({ recipe: false, name: false, describe: true });
+        expect(root().querySelector('cp-recipe-picker')).toBeNull();
+      });
+
+      it('"Recipe food images" asks for a recipe and offers no other way', async () => {
+        await hosted((host) => {
+          host.part = 'about';
+          host.subject = 'recipe';
+          host.suggestedRecipeId = 'r-soda';
+        });
+
+        expect(root().querySelector('cp-choice-group')).toBeNull();
+        expect(ways()).toEqual({ recipe: true, name: false, describe: false });
+        expect(headings()).toContain('The recipe');
+        expect(headings()).not.toContain('What is the picture of?');
+        expect(button('Use “Soda bread”')).withContext('the run’s own recipe, offered').not.toBeNull();
+      });
+
+      it('the studio’s own page still offers all three', async () => {
+        await create();
+
+        expect(segments()).toEqual(['A recipe', 'A dish name', 'A description']);
+      });
     });
 
     it('keeps what was written in a way the creator has left, and shows it again when they come back', async () => {
@@ -1846,14 +2088,178 @@ describe('ImageStudioComponent', () => {
       expect(root().querySelectorAll('[aria-required="true"]').length).toBe(0);
     });
 
-    it('plans on the second part — the idea, the look, a reference and the prompt — and makes nothing there', async () => {
+    it('plans on the second part — ideas for the picture and a description of it — and makes nothing there', async () => {
       await hosted((host) => (host.part = 'plan'));
 
       expect(promptBox()).not.toBeNull();
-      expect(root().querySelector('cp-content-pipeline-concept-panel')).not.toBeNull();
-      expect(root().querySelector('cp-content-pipeline-reference-panel')).not.toBeNull();
+      // The ideas are asked for in a drawer, so no panel is on the page itself.
+      expect(root().querySelector('cp-content-pipeline-concept-panel')).toBeNull();
+      expect(button('Get some ideas')).not.toBeNull();
       expect(root().querySelector('cp-recipe-picker')).toBeNull();
       expect(button('Make the pictures')).toBeNull();
+    });
+
+    describe('planning the picture, said plainly', () => {
+      const headings = (): (string | undefined)[] =>
+        Array.from(root().querySelectorAll('cp-form-section h2')).map((each) => each.textContent?.trim());
+
+      it('asks for no post idea — a channel, a day, an occasion — which is the Content Pipeline’s question', async () => {
+        await hosted((host) => (host.part = 'plan'));
+
+        expect(root().querySelector('cp-content-pipeline-idea-step')).toBeNull();
+        expect(text()).not.toContain('Plan a post about');
+        expect(text()).not.toContain('Use an idea code');
+        expect(text()).not.toContain('Photo style');
+      });
+
+      it('names the parts for what they do: ideas for the picture, and a description of it', async () => {
+        await hosted((host) => (host.part = 'plan'));
+
+        expect(headings()).toEqual(['Ideas for the picture', 'Describe the picture']);
+        expect(text()).not.toMatch(/The look|The prompt/);
+        // The panels speak in the same words: nothing here talks of looks, shots or a prompt.
+        expect(button('Get some ideas')).not.toBeNull();
+        expect(text()).toContain('Pick an idea above, and we can write the description of the picture for you.');
+        expect(root().querySelector('label[for="cp-pipeline-final-prompt"]')?.textContent).toContain('The description');
+        expect(text()).not.toMatch(/Plan some looks|No looks yet|Pick a look and a shot/);
+      });
+
+      it('leaves the studio’s own page saying looks, shots and a prompt, as the Content Pipeline does', async () => {
+        await create({ drafts: { 'w1.m1': draftWith() } });
+        showStep('plan');
+        await settle();
+
+        expect(headings()).toContain('The look');
+        expect(headings()).toContain('The prompt');
+        expect(button('Plan some looks')).not.toBeNull();
+        expect(root().querySelector('cp-content-pipeline-idea-step'))
+          .withContext('the studio’s page keeps it')
+          .not.toBeNull();
+      });
+    });
+
+    describe('ideas for the picture, in a drawer', () => {
+      const THAI = (): ImageStudioDraft =>
+        draftWith({
+          config: { ...draftWith().config, concept: 'Develop a grilled Thai salad.' },
+          prompt: emptyImageStudioDraft().prompt,
+        });
+      const open = async (draft: ImageStudioDraft = THAI()): Promise<void> => {
+        server = new FakeCreativeContextService();
+        await hosted(
+          (host) => {
+            host.part = 'plan';
+            host.contextId = 'ctx-w1.m1';
+          },
+          { drafts: { 'w1.m1': draft } },
+        );
+      };
+      const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]');
+
+      it('holds a button on the page and asks for nothing until the creator presses it', async () => {
+        await open();
+
+        expect(button('Get some ideas')).not.toBeNull();
+        expect(dialog()).toBeNull();
+        expect(conceptAsks.length).toBe(0);
+      });
+
+      it('opens a drawer and asks in the same press, so there is not a second button to find', async () => {
+        await open();
+
+        await click('Get some ideas');
+
+        expect(dialog()!.textContent).toContain('Ideas for the picture');
+        expect(dialog()!.querySelector('cp-content-pipeline-concept-panel')).not.toBeNull();
+        expect(conceptAsks.length).toBe(1);
+        expect(conceptAsks[0].creatorConcept).toBe('Develop a grilled Thai salad.');
+      });
+
+      it('does not ask a second time when it is opened again, and says nothing is lost by closing it', async () => {
+        await open();
+        await click('Get some ideas');
+        expect(confirmCalls).toEqual([]);
+
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+        expect(dialog()).toBeNull();
+        expect(confirmCalls).toEqual([]);
+
+        await click('Get some ideas');
+
+        expect(dialog()).not.toBeNull();
+        expect(conceptAsks.length).withContext('the same request, still on its way').toBe(1);
+      });
+
+      it('asks for nothing when there is nothing to plan around, and says so in the drawer', async () => {
+        await open(draftWith({ prompt: { ...draftWith().prompt, finalPrompt: '' } }));
+
+        await click('Get some ideas');
+
+        expect(conceptAsks.length).toBe(0);
+        expect(dialog()!.textContent).toContain('There is nothing to suggest ideas for yet');
+      });
+
+      it('shows the idea picked on the page, with a way to change it', async () => {
+        const shot = Object.keys(PHOTOGRAPHY_SHOT_KIND_LABELS)[0] as PhotographyShotKind;
+        await open(
+          draftWith({
+            prompt: {
+              ...draftWith().prompt,
+              chosen: { conceptRequestId: 'c-1', conceptId: 'k-1', label: 'Window light', shotKind: shot },
+            },
+          }),
+        );
+
+        expect(text()).toContain('Idea you picked');
+        expect(text()).toContain(`Window light — ${PHOTOGRAPHY_SHOT_KIND_LABELS[shot]}`);
+        expect(button('Get some ideas')).toBeNull();
+        expect(button('Change')).not.toBeNull();
+
+        await click('Change');
+
+        expect(dialog()).not.toBeNull();
+        expect(conceptAsks.length).withContext('changing is not asking').toBe(0);
+      });
+    });
+
+    describe('a reference picture, from the card’s menu', () => {
+      const REFERENCE = { documentId: 'd9', title: 'Gran’s plate.jpg' };
+
+      it('opens a drawer holding the same panel the studio’s own page shows', async () => {
+        await hosted((host) => (host.part = 'plan'));
+
+        hostedStudio().cardMenu()!.chosen('reference');
+        await settle();
+
+        const drawer = document.querySelector('[role="dialog"]') as HTMLElement;
+        expect(drawer.textContent).toContain('A reference picture');
+        expect(drawer.querySelector('cp-content-pipeline-reference-panel')).not.toBeNull();
+
+        Array.from(drawer.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+      });
+
+      it('shows one that is attached on the page, with a way to change it', async () => {
+        await hosted(
+          (host) => {
+            host.part = 'plan';
+            host.contextId = 'ctx-w1.m1';
+          },
+          { drafts: { 'w1.m1': draftWith({ prompt: { ...draftWith().prompt, reference: REFERENCE } }) } },
+        );
+
+        const section = Array.from(root().querySelectorAll('cp-form-section')).find(
+          (each) => each.querySelector('h2')?.textContent?.trim() === 'A reference picture',
+        )!;
+        expect(section.textContent).toContain('Gran’s plate.jpg');
+        expect(button('Change')).not.toBeNull();
+      });
     });
 
     it('makes nothing on the last part until there is a prompt, and says where to write one', async () => {
@@ -1896,10 +2302,105 @@ describe('ImageStudioComponent', () => {
       );
       await generate();
 
-      const label = root().querySelector('cp-generated-label')!;
+      // In the drawer the pictures arrive in, which opened when they were asked for.
+      const label = document.querySelector('[role="dialog"] cp-generated-label')!;
       expect(label.querySelector('.words')?.textContent).toBe('Made by AI');
       expect(label.querySelector('.provenance')).toBeNull();
       expect(text()).not.toContain('Foundry');
+    });
+
+    describe('the pictures, in a drawer', () => {
+      const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]');
+      const open = async (): Promise<void> => {
+        await hosted(
+          (host) => {
+            host.part = 'make';
+            host.contextId = 'ctx-w1.m1';
+          },
+          { drafts: { 'w1.m1': draftWith() } },
+        );
+      };
+
+      it('shows no pictures on the page before they are asked for, and opens no drawer', async () => {
+        await open();
+
+        expect(dialog()).toBeNull();
+        expect(button('Review the pictures')).toBeNull();
+        expect(root().querySelector('cp-content-pipeline-image-grid')).toBeNull();
+      });
+
+      it('opens on the pictures arriving when they are asked for, and holds the grid and the keeping in it', async () => {
+        await open();
+
+        await generate();
+
+        expect(dialog()!.textContent).toContain('Save the ones worth keeping');
+        expect(dialog()!.querySelector('cp-content-pipeline-image-grid')).not.toBeNull();
+        expect(dialog()!.textContent).toContain('Save to library');
+        // The page itself holds only where things stand and the way back in.
+        expect(root().querySelector('cp-content-pipeline-image-grid')).toBeNull();
+        expect(button('Review the pictures')).not.toBeNull();
+      });
+
+      it('opens the save form over the drawer, and the form can be used', async () => {
+        await open();
+        await generate();
+
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Save to library')!
+          .click();
+        await settle();
+
+        // The drawer steps aside: it makes the page inert while open, and the form lives in the page.
+        const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]'));
+        expect(dialogs.length).withContext('only the form').toBe(1);
+        const form = dialogs[0];
+        expect(form.querySelector('input, textarea')).not.toBeNull();
+        expect(form.closest('[inert]')).withContext('the form can be used').toBeNull();
+
+        // Cancelling it brings the pictures back.
+        Array.from(form.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Cancel')!
+          .click();
+        await settle();
+
+        expect(dialog()!.querySelector('cp-content-pipeline-image-grid')).not.toBeNull();
+        expect(dialog()!.textContent).toContain('Save the ones worth keeping');
+      });
+
+      it('does the same for the larger view of a picture', async () => {
+        await open();
+        await generate();
+
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'View larger')!
+          .click();
+        await settle();
+
+        const larger = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(document.querySelectorAll('[role="dialog"]').length).toBe(1);
+        expect(larger.closest('[inert]')).withContext('the larger view can be used').toBeNull();
+      });
+
+      it('closes with Done without asking, and opens again from the page on the same pictures', async () => {
+        await open();
+        await generate();
+        expect(confirmCalls).toEqual([]);
+
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(confirmCalls).toEqual([]);
+        expect(text()).toContain('Nothing saved to your library yet.');
+
+        await click('Review the pictures');
+
+        expect(dialog()!.querySelector('cp-content-pipeline-image-grid')).not.toBeNull();
+        expect(requests.length).withContext('looking again asks for nothing').toBe(1);
+      });
     });
 
     it('files new work on its first answer for the run, and leaves the studio’s own draft and address alone', async () => {

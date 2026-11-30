@@ -11,12 +11,20 @@
 
 /* A form is named sections a --cp-space-8 apart (.claude/rules/frontend.md). The two shared panels that bring
    several sections of their own are given the same rhythm between them, so the page reads as one form. */
-.sections,
+.parts,
 .brief,
 cp-content-pipeline-setup-step {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cp-space-8);
+}
+
+/* What the form says about itself — a notice that the work is not saved, and when it was — is not another section
+   of it: it sits close under the last one, not a section's width away. */
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-3);
 }
 
 /* The flow's frame, as the Content Pipeline's: the steps beside the step's card when there is room for both. */

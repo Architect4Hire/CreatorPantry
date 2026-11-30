@@ -33,7 +33,11 @@ import { RecipeTestReadinessStepComponent } from './recipe-test/recipe-test-read
 import { RecipeChooseStepComponent } from './recipe-steps/recipe-choose-step.component';
 import { RecipeSizesStepComponent } from './recipe-steps/recipe-sizes-step.component';
 import { RecipeCreateStartStepComponent } from './recipe-create/recipe-create-start-step.component';
-import { IMAGES_DEFINITION_KEY, SOCIAL_POSTS_DEFINITION_KEY } from './creative-work/creative-work-run';
+import {
+  IMAGES_DEFINITION_KEY,
+  RECIPE_IMAGES_DEFINITION_KEY,
+  SOCIAL_POSTS_DEFINITION_KEY,
+} from './creative-work/creative-work-run';
 import { SocialBoardStepComponent } from './social/social-board-step.component';
 import { AssetsAddStepComponent } from './assets/assets-add-step.component';
 import { AssetsDetailStepComponent } from './assets/assets-detail-step.component';
@@ -55,8 +59,8 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
  * Each journey with screens of its own projects them here, one `ng-template[cpWorkflowStep]` per step, gated on the
  * run's definition — step keys repeat across journeys. A step with no screen is shown through the shell's own
  * fallback. "Create a recipe", "Improve a recipe", "Test and approve", "Create my brand voice" "Create food images",
- * "Create social posts", "Organize your pictures" and "Plan and publish content" (13A.14–13A.17,
- * 13A.19–13A.22) have screens.
+ * "Recipe food images", "Create social posts", "Organize your pictures" and "Plan and publish content"
+ * (13A.14–13A.17, 13A.19–13A.22) have screens.
  */
 @Component({
   selector: 'cp-workflow-run-page',
@@ -187,13 +191,28 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
           </ng-template>
         } @else if (definitionKey() === images) {
           <ng-template cpWorkflowStep="about" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="about" [run]="run" [workspaceSlug]="slug" />
+            <cp-images-studio-step part="about" subject="idea" [run]="run" [workspaceSlug]="slug" />
           </ng-template>
           <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="plan" [run]="run" [workspaceSlug]="slug" />
+            <cp-images-studio-step part="plan" subject="idea" [run]="run" [workspaceSlug]="slug" />
           </ng-template>
           <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="make" [run]="run" [workspaceSlug]="slug" />
+            <cp-images-studio-step part="make" subject="idea" [run]="run" [workspaceSlug]="slug" />
+          </ng-template>
+          <!-- Only a run begun on version 1 has this step, which put the best picture on a recipe. A run begun now has
+               no recipe and no fourth step; it moved to "Recipe food images". -->
+          <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
+            <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
+          </ng-template>
+        } @else if (definitionKey() === recipeImages) {
+          <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
+            <cp-images-studio-step part="about" subject="recipe" [run]="run" [workspaceSlug]="slug" />
+          </ng-template>
+          <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
+            <cp-images-studio-step part="plan" subject="recipe" [run]="run" [workspaceSlug]="slug" />
+          </ng-template>
+          <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
+            <cp-images-studio-step part="make" subject="recipe" [run]="run" [workspaceSlug]="slug" />
           </ng-template>
           <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
             <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
@@ -255,6 +274,7 @@ export class WorkflowRunPageComponent {
   protected readonly brandVoice = BRAND_VOICE_DEFINITION_KEY;
   protected readonly longForm = LONG_FORM_DEFINITION_KEY;
   protected readonly images = IMAGES_DEFINITION_KEY;
+  protected readonly recipeImages = RECIPE_IMAGES_DEFINITION_KEY;
   protected readonly socialPosts = SOCIAL_POSTS_DEFINITION_KEY;
   protected readonly organizeAssets = ORGANIZE_ASSETS_DEFINITION_KEY;
   protected readonly planAndPublish = PLAN_AND_PUBLISH_DEFINITION_KEY;

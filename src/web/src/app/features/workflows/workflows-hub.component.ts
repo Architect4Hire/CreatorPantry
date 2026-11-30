@@ -110,6 +110,7 @@ const GOAL_PLACES: Readonly<Record<string, { readonly group: GoalGroupId; readon
   'recipe.improve': { group: 'recipes', rank: 30 },
   'recipe.test-and-approve': { group: 'recipes', rank: 40 },
   'images.create': { group: 'pictures', rank: 10 },
+  'images.recipe': { group: 'pictures', rank: 15 },
   'assets.organize': { group: 'pictures', rank: 20 },
   'content-pipeline': { group: 'posts', rank: 10 },
   [LONG_FORM_DEFINITION_KEY]: { group: 'posts', rank: 20 },

@@ -127,6 +127,8 @@ describe('AiOperationTracker', () => {
 
     expect(subject.observed).toBeFalse();
     expect(tracker.stopped()).toBeTrue();
+    // Said, so what is on screen is not read as still being kept up to date.
+    expect(tracker.connection()).toBe('stopped');
     // The request id is kept: the generation is still running server-side and can be picked back up.
     expect(tracker.requestId()).toBe('r-1');
   });

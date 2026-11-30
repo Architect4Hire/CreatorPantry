@@ -1,0 +1,24 @@
+@if (items().length > 0) {
+  <button
+    #trigger
+    type="button"
+    class="trigger"
+    aria-haspopup="menu"
+    [attr.aria-controls]="open() ? menuId : null"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="label()"
+    (click)="toggle()"
+    (keydown)="onTriggerKeydown($event)"
+  >
+    <cp-icon name="more" />
+  </button>
+  @if (open()) {
+    <div class="menu" role="menu" [id]="menuId" [attr.aria-label]="label()" (keydown)="onMenuKeydown($event)">
+      @for (item of items(); track item.id) {
+        <button #entry type="button" class="item" role="menuitem" tabindex="-1" (click)="choose(item)">
+          {{ item.label }}
+        </button>
+      }
+    </div>
+  }
+}

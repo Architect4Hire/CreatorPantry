@@ -11,8 +11,7 @@
 
 @if (needsSubject()) {
   <cp-notice tone="warning" role="note">
-    There is nothing to plan a look around yet. Say what the picture is of — a description, a scene or a style — and we
-    can plan some looks for it.
+    {{ wording().needsSubject }}
   </cp-notice>
 }
 
@@ -27,7 +26,7 @@
   <cp-notice tone="warning" role="status">
     The brief has changed since these looks were planned, so they were planned from the earlier one.
     <button cpButton type="button" variant="secondary" size="sm" [disabled]="!canAsk()" (click)="askAgain()">
-      Plan looks from the brief as it is now
+      {{ wording().replanBrief }}
     </button>
   </cp-notice>
 }
@@ -36,7 +35,7 @@
   <cp-notice tone="warning" role="status">
     The linked recipe has changed since these looks were planned, so they were planned around the earlier one.
     <button cpButton type="button" variant="secondary" size="sm" [disabled]="!canAsk()" (click)="askAgain()">
-      Plan looks around the recipe as it is now
+      {{ wording().replanRecipe }}
     </button>
   </cp-notice>
 }
@@ -46,7 +45,7 @@
     You have renamed what this picture is of since these looks were planned, so they were planned under the earlier
     name.
     <button cpButton type="button" variant="secondary" size="sm" [disabled]="!canAsk()" (click)="askAgain()">
-      Plan looks for the new name
+      {{ wording().replanSubject }}
     </button>
   </cp-notice>
 }
@@ -57,13 +56,9 @@
 @switch (tracker.phase().kind) {
   @case ('idle') {
     <!-- Where the looks will be, before there are any: a first use, drawn (AU.5.4). -->
-    <cp-empty-state
-      illustration="picture"
-      title="No looks yet"
-      description="We can plan a few looks for this, using the channel, the scene and the words you gave on the step before."
-    >
+    <cp-empty-state illustration="picture" [title]="wording().emptyTitle" [description]="wording().emptyDescription">
       <button cpEmptyStateActions cpButton type="button" variant="primary" [disabled]="!canAsk()" (click)="ask()">
-        Plan some looks
+        {{ wording().ask }}
       </button>
     </cp-empty-state>
   }
@@ -71,9 +66,7 @@
     <ng-container *ngTemplateOutlet="planning" />
   }
   @case ('not_enabled') {
-    <cp-notice tone="warning" role="note">
-      Planning looks is switched off for this installation. Nothing you have filled in is lost.
-    </cp-notice>
+    <cp-notice tone="warning" role="note">{{ wording().notEnabled }}</cp-notice>
   }
   @case ('forbidden') {
     <cp-notice tone="error" role="alert"> You need Contributor access in this workspace to plan a shoot. </cp-notice>
@@ -82,7 +75,7 @@
     <cp-notice tone="warning" role="alert">
       That set of looks is no longer there.
       <button cpButton type="button" variant="secondary" size="sm" [disabled]="!canAsk()" (click)="ask()">
-        Plan some looks
+        {{ wording().ask }}
       </button>
     </cp-notice>
   }
@@ -222,24 +215,24 @@
     @if (shotChoices().length > 0) {
       <div cpGeneratedActions class="cp-actions">
         <button cpButton type="button" variant="text" size="sm" [disabled]="!canAsk()" (click)="askAgain()">
-          Plan different looks
+          {{ wording().askDifferent }}
         </button>
       </div>
     }
   </cp-generated>
 
   @if (shotChoices().length === 0) {
-    <cp-notice role="note">No shots came back to choose from. Plan some looks again.</cp-notice>
+    <cp-notice role="note">{{ wording().noChoices }}</cp-notice>
     <div class="cp-actions">
       <button cpButton type="button" variant="secondary" [disabled]="!canAsk()" (click)="askAgain()">
-        Plan some looks
+        {{ wording().ask }}
       </button>
     </div>
   } @else {
     <!-- One group over every shot of every look, so there is exactly one answer: IMG-002 refuses a shot its
          concept did not plan, and two separate picks would let a creator build that refusal by hand. -->
     <cp-choice-group
-      label="Which shot shall we write a prompt for?"
+      [label]="wording().choiceLabel"
       [options]="shotChoices()"
       [value]="pickValue()"
       (valueChange)="pick($event)"

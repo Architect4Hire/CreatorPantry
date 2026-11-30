@@ -72,6 +72,22 @@ public static partial class WorkflowCatalogue
         ],
     };
 
+    /// <summary>
+    /// Version 2 of "Create a recipe": the same journey, with "make pictures of the finished dish" now going to
+    /// <see cref="RecipeImagesV1"/>, the journey for a recipe, so the recipe the run is about is carried over. Version 1
+    /// pointed at <see cref="ImagesKey"/>, which no longer starts from a recipe.
+    /// </summary>
+    public static WorkflowDefinition RecipeCreateV2 { get; } = RecipeCreateV1 with
+    {
+        Version = 2,
+        NextSuggestions =
+        [
+            new WorkflowSuggestion.Workflow(RecipeTestAndApproveKey, "Cook it, note what happened, and approve it when it is right."),
+            new WorkflowSuggestion.Workflow(BlogPostKey, "Turn it into a blog post people can find."),
+            new WorkflowSuggestion.Workflow(RecipeImagesKey, "Make pictures of the finished dish."),
+        ],
+    };
+
     public static WorkflowDefinition RecipeImproveV1 { get; } = new()
     {
         Key = RecipeImproveKey,
@@ -196,6 +212,22 @@ public static partial class WorkflowCatalogue
         [
             new WorkflowSuggestion.Workflow(BlogPostKey, "Share the finished recipe in a blog post."),
             new WorkflowSuggestion.Workflow(ImagesKey, "Make pictures of the finished dish."),
+            new WorkflowSuggestion.Workflow(SocialPostsKey, "Tell your followers it is ready."),
+        ],
+    };
+
+    /// <summary>
+    /// Version 2 of "Test and approve": the same journey, with "make pictures of the finished dish" now going to
+    /// <see cref="RecipeImagesV1"/>, the journey for a recipe, so the recipe the run is about is carried over. Version 1
+    /// pointed at <see cref="ImagesKey"/>, which no longer starts from a recipe.
+    /// </summary>
+    public static WorkflowDefinition RecipeTestAndApproveV2 { get; } = RecipeTestAndApproveV1 with
+    {
+        Version = 2,
+        NextSuggestions =
+        [
+            new WorkflowSuggestion.Workflow(BlogPostKey, "Share the finished recipe in a blog post."),
+            new WorkflowSuggestion.Workflow(RecipeImagesKey, "Make pictures of the finished dish."),
             new WorkflowSuggestion.Workflow(SocialPostsKey, "Tell your followers it is ready."),
         ],
     };

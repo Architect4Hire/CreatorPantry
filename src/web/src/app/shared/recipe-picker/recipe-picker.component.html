@@ -72,9 +72,6 @@
                 The version it was at when you linked it.
               }
             </span>
-            @if (recipeLink(); as target) {
-              <a [routerLink]="target">Open the recipe</a>
-            }
           </p>
 
           @if (state.newer; as newer) {
@@ -96,7 +93,11 @@
           }
         }
 
-        <div class="cp-actions">
+        <!-- The two things to do with a linked recipe, in one row of the same small buttons. -->
+        <div class="cp-actions links">
+          @if (state.status === 'ready' && recipeLink(); as target) {
+            <a cpButton variant="text" size="sm" [routerLink]="target">Open the recipe</a>
+          }
           <button
             cpButton
             type="button"

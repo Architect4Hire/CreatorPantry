@@ -37,11 +37,13 @@ const GUIDE: BrandVisualGuide = {
     [brandStatus]="status()"
     [brandChannelKeys]="channelKeys()"
     [brandPictureCount]="pictureCount()"
+    [showAdjust]="showAdjust()"
     (changed)="apply($event)"
   />`,
 })
 class HostComponent {
   readonly slug = signal('cozy-fall');
+  readonly showAdjust = signal(true);
   readonly config = signal<ContentPipelineConfig>(emptyContentPipelineConfig());
   readonly status = signal<ContentPipelineBrandStatus>('ready');
   readonly channelKeys = signal<readonly string[]>(['instagram', 'blog']);
@@ -167,18 +169,79 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
       each.pictureCount.set(null);
     });
 
-    expect(text()).toContain('No brand settings yet');
+    // No brand, so nothing is said about one: no heading, no notice, no link to settings for it.
+    expect(text()).not.toContain('From your brand');
+    expect(text()).not.toContain('No brand settings yet');
+    expect(panel().querySelector('a[href$="/brand"]')).toBeNull();
     // A fact with nothing behind it is left out, not printed as an absence.
     expect(fact('Posts are written for')).toBe('');
     expect(panel().textContent).not.toContain('No default channels');
+    // The run's own picture count, and the way to change it, stay, under a heading that already says whose they are.
+    expect(text()).toContain('For this run');
     expect(fact('Pictures to try')).toBe('2 pictures');
+    expect(buttonWith('Adjust for this run', panel())).toBeTruthy();
 
     host.status.set('unavailable');
     await settle();
 
+    // A brand that could not be read may still exist, so it is still called the brand's.
+    expect(text()).toContain('From your brand');
     expect(text()).toContain('could not be loaded');
     expect(text()).not.toContain('No brand settings yet');
+    expect(panel().querySelector('a[href$="/brand"]')).not.toBeNull();
     expect(buttonWith('Adjust for this run', panel())).toBeTruthy();
+  });
+
+  describe('for a host that opens the adjustments from a menu of its own', () => {
+    it('draws no Adjust button of its own, and keeps what the brand says', async () => {
+      await mount((each) => each.showAdjust.set(false));
+
+      expect(buttonWith('Adjust for this run', panel())).toBeUndefined();
+      expect(fact('Pictures to try')).toBe('3 pictures');
+      expect(text()).toContain('From your brand');
+      expect(panel().querySelector('a[href$="/brand"]')).not.toBeNull();
+    });
+
+    it('draws no section at all when there is no brand, since there is nothing left to put in it', async () => {
+      await mount((each) => {
+        each.showAdjust.set(false);
+        each.status.set('none');
+        each.channelKeys.set([]);
+        each.pictureCount.set(null);
+      });
+
+      expect(fixture.nativeElement.querySelector('cp-form-section')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Pictures to try');
+      expect(fixture.nativeElement.textContent).not.toContain('No brand settings yet');
+    });
+
+    it('opens the same drawer when the host asks, and the choices in it are kept as they are made', async () => {
+      await mount((each) => {
+        each.showAdjust.set(false);
+        each.status.set('none');
+      });
+
+      fixture.debugElement.children[0].componentInstance.openAdjust();
+      await settle();
+
+      const drawer = document.querySelector('[role="dialog"]') as HTMLElement;
+      expect(drawer.textContent).toContain('Adjust for this run');
+      expect(drawer.textContent).toContain('For this run only. Your brand settings stay as they are.');
+
+      const four = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="radio"]')).find(
+        (each) => each.value === '4',
+      )!;
+      four.click();
+      await settle();
+
+      expect(host.emitted[host.emitted.length - 1]).toEqual(
+        jasmine.objectContaining({ variantCount: 4, variantCountChosen: true }),
+      );
+
+      buttonWith('Done').click();
+      await settle();
+      expect(document.querySelector('cp-content-pipeline-setup-step')).toBeNull();
+    });
   });
 
   it('leaves the look out when no style guide is active, rather than inventing one', async () => {

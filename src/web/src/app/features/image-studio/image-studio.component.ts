@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,8 +19,13 @@ import {
   CpCardComponent,
   CpChoiceGroupComponent,
   CpChoiceOption,
+  CpDrawerComponent,
+  CpFactComponent,
+  CpFactsComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpPageHeadComponent,
   CpProgressComponent,
   CpSkeletonComponent,
@@ -32,6 +38,7 @@ import { injectRouteTitle } from '../../core/route-title';
 
 import { ConfirmService } from '../../core/confirm.service';
 import {
+  ContentPipelineChosenShot,
   ContentPipelineConfig,
   ContentPipelineDocumentRef,
   ContentPipelineDraft,
@@ -55,6 +62,7 @@ import { WorkspaceMembershipService } from '../../services/workspace-membership.
 import { CreativeContextSaveNoticeComponent } from '../../shared/creative-context-save-notice/creative-context-save-notice.component';
 import { RecipePickerComponent } from '../../shared/recipe-picker/recipe-picker.component';
 import { WORKFLOW_RUN_PARAM, workflowRunFrom } from '../../shared/workflow-shell/workflow-return';
+import { WorkflowStepMenu } from '../../shared/workflow-shell/workflow-step-port';
 import { WorkflowReturnNoticeComponent } from '../../shared/workflow-shell/workflow-return-notice.component';
 import { CONTEXT_ROUTE_PARAM, HANDOFF_ROUTES } from '../../shared/use-this-in/handoff-destinations';
 import { ContentPipelineBrandDefaultsComponent } from '../content-pipeline/content-pipeline-brand-defaults.component';
@@ -70,7 +78,14 @@ import {
   GeneratedImageRunWording,
 } from '../content-pipeline/generated-image-run.component';
 import { ShellNavIconComponent } from '../../shared/nav-icon/shell-nav-icon.component';
-import { ImageStudioHost, ImageStudioPart } from './image-studio-host';
+import { PHOTOGRAPHY_SHOT_KIND_LABELS } from '../../models/photography-concept.models';
+import {
+  DEFAULT_CONCEPT_WORDING,
+  DEFAULT_PROMPT_WORDING,
+  PLAIN_CONCEPT_WORDING,
+  PLAIN_PROMPT_WORDING,
+} from '../content-pipeline/content-pipeline-panel-wording';
+import { ImageStudioHost, ImageStudioPart, ImageStudioSubject } from './image-studio-host';
 
 /**
  * `loading` and `unavailable` are how reading the creator's memberships can end; `not_found` and `read_only`
@@ -91,6 +106,13 @@ const WAY_CHOICES: readonly CpChoiceOption[] = [
   { value: 'name', label: 'A dish name' },
   { value: 'describe', label: 'A description' },
 ];
+
+/** The ways each subject offers, in the order they are asked. See {@link ImageStudioSubject}. */
+const WAYS_OFFERED: Readonly<Record<ImageStudioSubject, readonly StudioWay[]>> = {
+  any: ['recipe', 'name', 'describe'],
+  recipe: ['recipe'],
+  idea: ['name', 'describe'],
+};
 
 type Phase =
   | 'loading'
@@ -230,8 +252,12 @@ function memoryFiling(): CreativeContextFilingStore {
     CpButtonComponent,
     CpCardComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
+    CpFactComponent,
+    CpFactsComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
+    CpOverflowMenuComponent,
     CpProgressComponent,
     CpStepperComponent,
     CpTopicCardComponent,
@@ -348,15 +374,113 @@ export class ImageStudioComponent {
     this.hosted || this.currentPart() !== 'plan' ? null : 'Only the prompt is needed to make pictures.',
   );
 
-  protected readonly extrasHeading = computed(() =>
-    this.currentPart() === 'about' ? 'A brief' : 'A reference picture',
-  );
+  private readonly brandDefaults = viewChild(ContentPipelineBrandDefaultsComponent);
 
-  protected readonly extrasIntro = computed(() =>
-    this.currentPart() === 'about'
-      ? 'Notes you have written about this shoot. They are read as source material, never as instructions.'
-      : 'A photograph to take cues from.',
-  );
+  /** True while the drawer holding the brief's picker is open. */
+  protected readonly briefOpen = signal(false);
+
+  /** True while the drawer holding the reference picture's panel is open. */
+  protected readonly referenceOpen = signal(false);
+
+  /** True while the drawer holding the ideas for the picture is open. */
+  protected readonly ideasOpen = signal(false);
+
+  private readonly ideasPanel = viewChild(ContentPipelineConceptPanelComponent);
+
+  /**
+   * How the plan part speaks. A guided workflow is for someone who wants a picture, so it asks them to pick an *idea*
+   * and read a *description*; the studio's own page keeps the looks, shots and prompt it has always had.
+   */
+  protected readonly conceptWording = this.hosted ? PLAIN_CONCEPT_WORDING : DEFAULT_CONCEPT_WORDING;
+  protected readonly promptWording = this.hosted ? PLAIN_PROMPT_WORDING : DEFAULT_PROMPT_WORDING;
+  protected readonly lookHeading = this.hosted ? 'Ideas for the picture' : 'The look';
+  protected readonly lookIntro = this.hosted
+    ? 'Not sure how to shoot it? We can suggest a few ways, from what you told us.'
+    : 'A few looks planned from your brief, and the one shot a prompt can be written for.';
+  protected readonly promptHeading = this.hosted ? 'Describe the picture' : 'The prompt';
+  protected readonly promptIntro = this.hosted
+    ? 'These are the words used to make it. Write your own, or have them written for the idea you picked. Either way they are yours to change.'
+    : 'Write your own, or have one written for the shot you picked. Either way it is yours to change.';
+
+  /**
+   * The first step's optional extras, behind the menu in its card's corner rather than on the page: a brief to
+   * attach, and — where the brand's look is shown instead of asked, a guided step — the run's own settings. Nothing
+   * is required, so none of it is labelled so; a brief that is attached shows on the page, where it cannot be forgotten.
+   */
+  protected readonly menuItems = computed<readonly CpOverflowMenuItem[]>(() => {
+    // The plan part's one extra, in a guided workflow: a reference picture. The studio's own page shows it inline.
+    if (this.shows('plan')) return this.hosted ? [{ id: 'reference', label: 'A reference picture' }] : [];
+    if (!this.shows('about')) return [];
+
+    return [{ id: 'brief', label: 'A brief' }, ...(this.hosted ? [{ id: 'run', label: 'Adjust for this run' }] : [])];
+  });
+
+  protected readonly menuLabel = 'More for this step';
+
+  /**
+   * The same menu, for a host that draws the card — the guided step's, whose shell owns the corner. Null when the
+   * part on show has no extras.
+   */
+  readonly cardMenu = computed<WorkflowStepMenu | null>(() => {
+    const items = this.menuItems();
+
+    return items.length === 0
+      ? null
+      : { label: this.menuLabel, items, chosen: (id: string) => this.chooseMenuItem(id) };
+  });
+
+  protected chooseMenuItem(id: string): void {
+    if (id === 'brief') this.briefOpen.set(true);
+    else if (id === 'reference') this.referenceOpen.set(true);
+    else if (id === 'run') this.brandDefaults()?.openAdjust();
+  }
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openBrief(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.briefOpen.set(true);
+  }
+
+  protected closeBrief(): void {
+    this.briefOpen.set(false);
+  }
+
+  /**
+   * Focus goes to the button first, so that is where it returns when the drawer closes. A press on "Get some ideas" is
+   * the ask: the drawer opens on ideas on their way, not on a second button to press. "Change", with ideas already
+   * there, only opens it.
+   */
+  protected openIdeas(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.ideasOpen.set(true);
+    this.ideasPanel()?.startIfNew();
+  }
+
+  protected closeIdeas(): void {
+    this.ideasOpen.set(false);
+  }
+
+  /** The idea the creator picked, in words: the look, and which of its shots. */
+  protected ideaPicked(chosen: ContentPipelineChosenShot): string {
+    return `${chosen.label} — ${PHOTOGRAPHY_SHOT_KIND_LABELS[chosen.shotKind]}`;
+  }
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openReference(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.referenceOpen.set(true);
+  }
+
+  protected closeReference(): void {
+    this.referenceOpen.set(false);
+  }
+
+  /** Taking the brief off takes its section with it, so focus goes to the question above, not to nowhere. */
+  protected removeBrief(): void {
+    this.onBrief(null);
+    this.announcement.set('Brief removed.');
+    afterNextRender(() => document.getElementById('cp-studio-recipe')?.focus(), { injector: this.injector });
+  }
 
   /** The piece of work as the server last answered it, for a step that names what it made. */
   readonly workContext = computed(() => this.session.context());
@@ -522,23 +646,43 @@ export class ImageStudioComponent {
    */
   private readonly chosenWay = signal<StudioWay | null>(null);
 
-  protected readonly wayChoices = WAY_CHOICES;
+  /**
+   * The ways this studio offers. All three on its own page. A guided run offers the ones its workflow is about:
+   * "Recipe food images" a recipe and nothing else, "Create food images" a dish name or a description and never a
+   * recipe — which has a workflow of its own — so a creator is not asked to choose between things that are separate.
+   */
+  private readonly waysOffered: readonly StudioWay[] = WAYS_OFFERED[this.hosted?.subject ?? 'any'];
+
+  protected readonly wayChoices = WAY_CHOICES.filter((choice) => this.waysOffered.includes(choice.value as StudioWay));
+
+  /** Heads the question: a recipe is picked, not asked about, so a studio that offers only that says so. */
+  protected readonly questionHeading = this.waysOffered.length === 1 ? 'The recipe' : 'What is the picture of?';
 
   /**
    * The way on screen. A linked recipe is always the way: it is what the run is planned around, and it is shown with
    * its Remove button rather than hidden behind another choice, so no link works unseen. Otherwise the creator's
-   * choice, else whatever they had already written, else a recipe.
+   * choice, else whatever they had already written, else the first way offered.
    */
   protected readonly way = computed<StudioWay>(() => {
     if (this.linkedRecipe() !== null) return 'recipe';
 
     const chosen = this.chosenWay();
-    if (chosen !== null) return chosen;
+    if (chosen !== null && this.waysOffered.includes(chosen)) return chosen;
 
     const { subject, concept } = this.config();
-    if (subject.trim() !== '') return 'name';
-    return concept.trim() !== '' ? 'describe' : 'recipe';
+    if (subject.trim() !== '' && this.waysOffered.includes('name')) return 'name';
+    if (concept.trim() !== '' && this.waysOffered.includes('describe')) return 'describe';
+
+    return this.waysOffered[0];
   });
+
+  /** The recipe this work is about, by id, for a guided step that is not done until one is chosen. */
+  readonly linkedRecipeId = computed(() => this.linkedRecipe()?.recipeId ?? null);
+
+  /** Takes the creator to the question, for a step that says what it still needs. */
+  focusQuestion(): void {
+    document.getElementById('cp-studio-recipe')?.focus();
+  }
 
   protected chooseWay(values: readonly string[]): void {
     const value = values[0];

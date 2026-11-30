@@ -7,6 +7,10 @@
       <!-- Said, not implied by the panel going quiet: what follows is the last thing we heard, not the
            current state. -->
       <cp-status-pill tone="stale">Not up to date</cp-status-pill>
+    } @else if (connection() === 'stopped') {
+      <!-- Not asking any more, which is not the same as nothing having been heard: said beside the status it
+           qualifies, so a "Working" with no spinner is not a puzzle. -->
+      <cp-status-pill tone="stale">Not checking</cp-status-pill>
     }
 
     <span class="status-time">asked at {{ requestedAtLabel() }}</span>

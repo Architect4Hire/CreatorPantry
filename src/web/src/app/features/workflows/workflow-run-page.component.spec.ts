@@ -157,6 +157,30 @@ describe('WorkflowRunPageComponent', () => {
     expect(page.querySelector('cp-workflow-step-fallback')).toBeNull();
   });
 
+  it('shows "Recipe food images" through its own step screens, asking for a recipe', async () => {
+    get.and.resolveTo({ status: 'found', run: freshOn('images.recipe', 'choose') });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/sams-kitchen/workflows/runs/run-1', WorkflowRunPageComponent);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const page = harness.routeNativeElement!;
+    const step = page.querySelector('cp-images-studio-step');
+    expect(step).not.toBeNull();
+    expect(step!.getAttribute('subject')).toBe('recipe');
+    expect(page.querySelector('cp-workflow-step-fallback')).toBeNull();
+  });
+
+  it('shows "Create food images" asking for an idea and never a recipe', async () => {
+    get.and.resolveTo({ status: 'found', run: freshOn('images.create', 'about') });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/sams-kitchen/workflows/runs/run-1', WorkflowRunPageComponent);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelector('cp-images-studio-step')!.getAttribute('subject')).toBe('idea');
+  });
+
   it('shows "Create social posts" through its own step screens', async () => {
     get.and.resolveTo({ status: 'found', run: freshOn('social.create', 'about') });
     const harness = await RouterTestingHarness.create();

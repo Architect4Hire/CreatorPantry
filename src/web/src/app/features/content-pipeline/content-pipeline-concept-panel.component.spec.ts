@@ -1,3 +1,4 @@
+import { ConceptPanelWording, DEFAULT_CONCEPT_WORDING, PLAIN_CONCEPT_WORDING } from './content-pipeline-panel-wording';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -81,6 +82,7 @@ const TWO_LOOKS = proposal([
     [recipe]="recipe()"
     [creativeContextId]="contextId()"
     [themeKey]="themeKey()"
+    [wording]="wording()"
     (changed)="apply($event)"
     (announced)="announcements.push($event)"
   />`,
@@ -94,6 +96,7 @@ class HostComponent {
   /** The work the looks are for, and its themed day. Neither is set unless a test sets it. */
   readonly contextId = signal<string | null>(null);
   readonly themeKey = signal<string | null>(null);
+  readonly wording = signal<ConceptPanelWording>(DEFAULT_CONCEPT_WORDING);
   readonly announcements: string[] = [];
 
   apply(next: ContentPipelinePromptState): void {
@@ -411,6 +414,22 @@ describe('ContentPipelineConceptPanelComponent', () => {
     expect(empty.querySelector('button')?.textContent?.trim()).toBe('Plan some looks');
   });
 
+  it('says ideas, not looks, when a screen passes the plain wording, and asks for the same thing', async () => {
+    await mount();
+    host.wording.set(PLAIN_CONCEPT_WORDING);
+    fixture.detectChanges();
+
+    const empty = el.querySelector('cp-empty-state') as HTMLElement;
+    expect(empty.textContent).toContain('No ideas yet');
+    expect(empty.textContent).not.toContain('looks');
+    expect(empty.querySelector('button')?.textContent?.trim()).toBe('Suggest some ideas');
+
+    await click('Suggest some ideas');
+
+    expect(host.announcements).toEqual(['Looking for some ideas to choose from.']);
+    expect(el.textContent).not.toMatch(/Plan some looks|Plan different looks/);
+  });
+
   it('draws the looks coming while they are planned, and stops drawing them once the page stops checking', async () => {
     await mount();
     await click('Plan some looks');
@@ -601,6 +620,36 @@ describe('ContentPipelineConceptPanelComponent', () => {
 
     expect(watches[0].observed).toBeFalse();
     expect(buttonWith('Check again')).not.toBeNull();
+  });
+
+  it('stops claiming it updates on its own once the page has stopped checking, and says how to find out', async () => {
+    await mount();
+    await click('Plan some looks');
+    await answerWatch(null, 'Running');
+    expect(el.textContent).toContain('updates on its own');
+    expect(el.querySelector('cp-status-pill cp-spinner')).not.toBeNull();
+
+    await click('Stop checking');
+
+    expect(el.textContent).toContain('Not checking');
+    expect(el.textContent).toContain('has stopped checking, so it will not update');
+    expect(el.textContent).not.toContain('updates on its own');
+    expect(el.querySelector('cp-status-pill cp-spinner')).toBeNull();
+    expect(buttonWith('Check again')).not.toBeNull();
+    expect(buttonWith('Stop checking')).toBeNull();
+  });
+
+  it('asks on its own when told to start and there is nothing yet, and never a second time', async () => {
+    await mount();
+    const panel = fixture.debugElement.children[0].componentInstance as { startIfNew(): void };
+
+    panel.startIfNew();
+    await settle();
+    panel.startIfNew();
+    await settle();
+
+    expect(watches.length).toBe(1);
+    expect(el.querySelector('cp-empty-state')).toBeNull();
   });
 
   it('retries a failed ask under the same key, so a lost answer is replayed rather than bought twice', async () => {

@@ -32,6 +32,9 @@ public static partial class WorkflowCatalogue
 
     public const string ImagesKey = "images.create";
 
+    /// <summary>Pictures of one of the creator's recipes: the journey "Create food images" gave up its recipe option to.</summary>
+    public const string RecipeImagesKey = "images.recipe";
+
     public const string SocialPostsKey = "social.create";
 
     public const string OrganizeAssetsKey = "assets.organize";
@@ -50,11 +53,15 @@ public static partial class WorkflowCatalogue
     private static readonly Lazy<IReadOnlyList<WorkflowDefinition>> Everything = new(() =>
     [
         RecipeCreateV1,
+        RecipeCreateV2,
         RecipeImproveV1,
         RecipeTestAndApproveV1,
+        RecipeTestAndApproveV2,
         BrandVoiceV1,
         BlogPostV1,
         ImagesV1,
+        ImagesV2,
+        RecipeImagesV1,
         SocialPostsV1,
         OrganizeAssetsV1,
         PlanAndPublishV1,

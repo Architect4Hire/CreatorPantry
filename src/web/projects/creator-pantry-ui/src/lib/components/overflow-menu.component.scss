@@ -1,0 +1,94 @@
+:host {
+  position: relative;
+  display: block;
+}
+/* No items, no button: nothing to take room in the corner. */
+:host:not(:has(> .trigger)) {
+  display: none;
+}
+
+/* A 40px square, the minimum target. At rest it is a ghost: three dots are a quiet thing in a corner and should not
+   compete with the step's own action. The edge appears on hover and while open; focus draws the action-colour ring
+   inside a transparent outline, so a forced-colours user still gets the system's own focus line. */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--cp-radius-md);
+  background: transparent;
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-md);
+  cursor: pointer;
+  transition:
+    background var(--cp-duration-fast) var(--cp-ease),
+    border-color var(--cp-duration-fast) var(--cp-ease),
+    color var(--cp-duration-fast) var(--cp-ease);
+}
+.trigger:hover {
+  border-color: var(--cp-border-control);
+  background: var(--cp-surface-subtle);
+  color: var(--cp-text);
+}
+.trigger[aria-expanded='true'] {
+  border-color: var(--cp-border-control);
+  background: var(--cp-surface-subtle);
+  color: var(--cp-text);
+}
+.trigger:focus-visible {
+  border-color: var(--cp-primary);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  box-shadow: 0 0 0 var(--cp-ring-width) var(--cp-focus);
+  color: var(--cp-text);
+}
+
+/* Opens from the button's right edge and grows leftwards: the button sits in a corner, so growing rightwards would
+   leave the card. Wide enough for a short label on one line; a long one wraps rather than widening the list. */
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--cp-space-1));
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  min-width: 12rem;
+  max-width: min(20rem, calc(100vw - 2 * var(--cp-space-4)));
+  padding: var(--cp-space-1);
+  border: 1px solid var(--cp-card-edge);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-surface);
+  box-shadow: var(--cp-shadow-md);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border: 0;
+  border-radius: var(--cp-radius-sm);
+  background: transparent;
+  color: var(--cp-text);
+  font: 500 var(--cp-font-size-sm) / 1.3 var(--cp-font-sans);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--cp-duration-fast);
+}
+.item:is(:hover, :focus-visible) {
+  background: var(--cp-surface-subtle);
+}
+.item:focus-visible {
+  outline: 2px solid var(--cp-focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .item {
+    transition: none;
+  }
+}

@@ -1278,6 +1278,30 @@
     </div>
   </section>
 
+  <section aria-labelledby="overflow-menu-heading">
+    <h2 id="overflow-menu-heading">Overflow menu</h2>
+    <p class="section-note">
+      A few extras for the card it sits in, behind one three-dot button in its top-right corner — a brief to attach,
+      settings to adjust — so the step itself holds only what it asks of everyone. Nothing in it is a value being chosen
+      (that is the menu select); each item does something, usually opens a drawer, and the menu closes as it does. The
+      button is named by its <code>label</code> because three dots say nothing, and it follows the menu-button pattern:
+      ArrowDown or ArrowUp open it, arrow keys, Home and End move, Escape returns focus to the button. It draws nothing
+      when it has no items.
+    </p>
+    <cp-topic-card heading="Choose what the picture is for" [headingLevel]="3" wide>
+      <cp-overflow-menu
+        cpTopicCardMenu
+        label="More for this step"
+        [items]="overflowMenuItems"
+        (itemChosen)="overflowMenuLastItem.set($event)"
+      />
+      <p>A recipe or an idea. Your brand’s look is used unless you change it.</p>
+      <p class="cp-muted" role="status">
+        {{ overflowMenuLastItem() ? 'Chose “' + overflowMenuLastItem() + '”.' : '' }}
+      </p>
+    </cp-topic-card>
+  </section>
+
   <section aria-labelledby="sheet-heading">
     <h2 id="sheet-heading">Sheet and ruled list</h2>
     <p class="section-note">

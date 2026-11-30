@@ -34,6 +34,10 @@ let nextId = 0;
  * as the page's table of contents. `headingId` lets a page point something else at the same heading — a
  * scrolling table named by its card's title — and is generated when not given.
  *
+ * **A menu in the corner.** `[cpTopicCardMenu]` places one control — a `cp-overflow-menu` — level with the
+ * heading at the card's top right, for extras that are optional and not the card's point. It takes no room
+ * when nothing is projected.
+ *
  * **What it does not own.** Anything in the body, and which actions there are. The actions slot only places
  * them: last, in a row that wraps, and absent when nothing is projected.
  */
@@ -44,17 +48,20 @@ let nextId = 0;
   host: { '[class.cp-topic-card--wide]': 'wide()' },
   template: `<cp-card [featured]="featured()">
     <section [attr.aria-labelledby]="resolvedHeadingId()">
-      @switch (headingLevel()) {
-        @case (3) {
-          <h3 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h3>
+      <div class="head">
+        @switch (headingLevel()) {
+          @case (3) {
+            <h3 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h3>
+          }
+          @case (4) {
+            <h4 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h4>
+          }
+          @default {
+            <h2 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h2>
+          }
         }
-        @case (4) {
-          <h4 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h4>
-        }
-        @default {
-          <h2 #title class="heading" tabindex="-1" [id]="resolvedHeadingId()">{{ heading() }}</h2>
-        }
-      }
+        <div class="corner"><ng-content select="[cpTopicCardMenu]" /></div>
+      </div>
       <ng-content />
       <div class="actions"><ng-content select="[cpTopicCardActions]" /></div>
     </section>
@@ -73,6 +80,27 @@ let nextId = 0;
       }
       :host(.cp-topic-card--wide) section {
         max-width: none;
+      }
+      /* The heading and, when one is projected, the card's menu in its top-right corner. The heading takes the
+         room and wraps; the menu keeps its own size and stays level with the first line. */
+      .head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--cp-space-3);
+      }
+      .head .heading {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .corner {
+        flex: none;
+        /* The button is 40px and the heading's first line a little less, so lift it to sit level, not hang below. */
+        margin-block: calc(var(--cp-space-2) * -1);
+        margin-inline-end: calc(var(--cp-space-2) * -1);
+      }
+      .corner:not(:has(> *)) {
+        display: none;
       }
       .heading {
         margin: 0;

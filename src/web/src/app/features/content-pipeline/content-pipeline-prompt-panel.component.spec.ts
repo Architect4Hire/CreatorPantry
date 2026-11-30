@@ -1,3 +1,4 @@
+import { DEFAULT_PROMPT_WORDING, PLAIN_PROMPT_WORDING, PromptPanelWording } from './content-pipeline-panel-wording';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -86,6 +87,7 @@ function readyOperation(
     [recipe]="recipe()"
     [creativeContextId]="contextId()"
     [themeKey]="themeKey()"
+    [wording]="wording()"
     (changed)="apply($event)"
   />`,
 })
@@ -96,6 +98,7 @@ class HostComponent {
   readonly themeKey = signal<string | null>(null);
   readonly config = signal<ContentPipelineConfig>(emptyContentPipelineConfig());
   readonly prompt = signal<ContentPipelinePromptState>({ ...emptyContentPipelinePromptState(), chosen: CHOSEN });
+  readonly wording = signal<PromptPanelWording>(DEFAULT_PROMPT_WORDING);
 
   apply(next: ContentPipelinePromptState): void {
     this.prompt.set(next);
@@ -252,8 +255,33 @@ describe('ContentPipelinePromptPanelComponent', () => {
     expect(requests[0].applyDayNotes).toBeFalse();
   });
 
+  it('says description, not prompt, when a screen passes the plain wording, and asks for the same thing', async () => {
+    await mount();
+    host.wording.set(PLAIN_PROMPT_WORDING);
+    fixture.detectChanges();
+
+    expect(buttonWith('Write the description')).not.toBeNull();
+    expect(buttonWith('Write the prompt')).toBeNull();
+    expect(el.querySelector('label[for="cp-pipeline-final-prompt"]')?.textContent).toContain('The description');
+    expect(box().placeholder).toBe(
+      'This is what will be used to make the picture. Change anything you like — your words win.',
+    );
+    // Only there, not again under the box.
+    expect(el.textContent).not.toContain('This is what will be used to make the picture.');
+
+    // Nothing picked yet: what to do first, in the same words.
+    host.prompt.set({ ...emptyContentPipelinePromptState() });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Pick an idea above, and we can write the description of the picture for you.');
+    expect(el.textContent).not.toMatch(/Pick a look and a shot/);
+  });
+
   it('offers the prompt box before anything has been written, so a creator can write their own', async () => {
     await mount();
+
+    // The Content Pipeline keeps its hint under the box and puts nothing inside it.
+    expect(box().placeholder).toBe('');
+    expect(el.textContent).toContain('This is the prompt that will be used.');
 
     expect(box()).not.toBeNull();
     expect(box().value).toBe('');

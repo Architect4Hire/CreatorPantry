@@ -1,6 +1,6 @@
 import { Component, Type, inject, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { WorkspaceRole } from '../../../models/auth.models';
@@ -14,7 +14,7 @@ import { DamAssetService } from '../../../services/dam-asset.service';
 import { RecipeAssetLinkService } from '../../../services/recipe-asset-link.service';
 import { RecipeService } from '../../../services/recipe.service';
 import { WorkspaceMembershipService } from '../../../services/workspace-membership.service';
-import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
+import { WorkflowStepMenu, WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { ImageStudioComponent } from '../../image-studio/image-studio.component';
 import { ImageStudioHost } from '../../image-studio/image-studio-host';
 import { RecipeMediaComponent } from '../../recipes/recipe-media.component';
@@ -34,12 +34,25 @@ class StubStudioComponent {
   readonly host = inject(ImageStudioHost);
   /** Read as the studio reads it: once, when it is made. */
   readonly seenPart = this.host.part;
+  readonly seenSubject = this.host.subject;
   readonly seenContextId = this.host.contextId;
   readonly seenSuggestion = this.host.suggestedRecipeId;
   readonly workContext = signal<CreativeContext | null>(null);
   readonly sending = signal(false);
+  readonly linkedRecipeId = signal<string | null>(null);
+  /** What the studio offers in the card's corner, set by a spec; the real one is a computed of its own. */
+  readonly menu = signal<WorkflowStepMenu | null>(null);
+  questionFocused = 0;
   flushed = 0;
   flushAnswer = true;
+
+  cardMenu(): WorkflowStepMenu | null {
+    return this.menu();
+  }
+
+  focusQuestion(): void {
+    this.questionFocused += 1;
+  }
 
   flushWork(): Promise<boolean> {
     this.flushed += 1;
@@ -101,11 +114,12 @@ function context(references: readonly CreativeContextReference[]): CreativeConte
 function imagesRun(
   links: readonly { kind: string; resourceId: string; stepKey: string | null }[],
   steps?: unknown[],
+  definitionKey = 'images.create',
 ): WorkflowRun {
   return decodeWorkflowRun(
     wireRun({
       id: RUN_ID,
-      definitionKey: 'images.create',
+      definitionKey,
       links,
       ...(steps ? { steps } : {}),
     }),
@@ -237,7 +251,8 @@ describe('"Create food images" step screens (13A.19)', () => {
     it('opens the first part on new work, offering the run’s recipe and claiming nothing made yet', async () => {
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
-        run: imagesRun([{ kind: 'Recipe', resourceId: 'recipe-1', stepKey: null }]),
+        subject: 'recipe',
+        run: imagesRun([{ kind: 'Recipe', resourceId: 'recipe-1', stepKey: null }], undefined, 'images.recipe'),
         workspaceSlug: SLUG,
       });
 
@@ -250,9 +265,100 @@ describe('"Create food images" step screens (13A.19)', () => {
       expect(port.registration()!.results!()).toEqual([]);
     });
 
+    describe('what the first part asks about', () => {
+      it('tells the studio, so it offers a recipe only, or a dish name and a description only', async () => {
+        const recipe = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'recipe',
+          run: imagesRun([], undefined, 'images.recipe'),
+          workspaceSlug: SLUG,
+        });
+        expect(studio(recipe).seenSubject).toBe('recipe');
+        recipe.destroy();
+
+        const idea = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'idea',
+          run: imagesRun([]),
+          workspaceSlug: SLUG,
+        });
+        expect(studio(idea).seenSubject).toBe('idea');
+      });
+
+      it('offers a journey about an idea no recipe, though the run holds one', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'idea',
+          run: imagesRun([{ kind: 'Recipe', resourceId: 'recipe-1', stepKey: null }]),
+          workspaceSlug: SLUG,
+        });
+
+        expect(studio(fixture).seenSuggestion).toBeNull();
+      });
+
+      it('is not ready, and says what it needs, until a journey about a recipe has one chosen', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'recipe',
+          run: imagesRun([], undefined, 'images.recipe'),
+          workspaceSlug: SLUG,
+        });
+
+        // The work is filed, which alone is not enough: the first step is the recipe.
+        studio(fixture).host.filed('ctx-9');
+        await settle(fixture);
+
+        expect(port.registration()!.ready!()).toBeFalse();
+        expect(port.registration()!.needs!()?.message).toBe('Choose the recipe the picture is of.');
+        expect(port.registration()!.results!()).toEqual([{ kind: 'CreativeContext', id: 'ctx-9' }]);
+
+        port.registration()!.needs!()!.reveal!();
+        expect(studio(fixture).questionFocused).toBe(1);
+      });
+
+      it('names the recipe to the run beside the work once it is chosen, and is then ready', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'recipe',
+          run: imagesRun([], undefined, 'images.recipe'),
+          workspaceSlug: SLUG,
+        });
+
+        studio(fixture).host.filed('ctx-9');
+        studio(fixture).linkedRecipeId.set('recipe-1');
+        await settle(fixture);
+
+        expect(port.registration()!.needs!()).toBeNull();
+        expect(port.registration()!.ready!()).toBeTrue();
+        expect(port.registration()!.results!()).toEqual([
+          { kind: 'CreativeContext', id: 'ctx-9' },
+          { kind: 'Recipe', id: 'recipe-1' },
+        ]);
+      });
+
+      it('asks a journey about an idea for no recipe, and names none to the run', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'idea',
+          run: imagesRun([]),
+          workspaceSlug: SLUG,
+        });
+
+        studio(fixture).host.filed('ctx-9');
+        // A recipe the work happens to hold — from a run begun before the recipe had its own journey — is not asked for.
+        studio(fixture).linkedRecipeId.set('recipe-1');
+        await settle(fixture);
+
+        expect(port.registration()!.needs!()).toBeNull();
+        expect(port.registration()!.ready!()).toBeTrue();
+        expect(port.registration()!.results!()).toEqual([{ kind: 'CreativeContext', id: 'ctx-9' }]);
+      });
+    });
+
     it('keeps new work on the run the moment it is filed, and names it as what the step made', async () => {
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
+        subject: 'idea',
         run: imagesRun([]),
         workspaceSlug: SLUG,
       });
@@ -265,14 +371,79 @@ describe('"Create food images" step screens (13A.19)', () => {
       expect(port.registration()!.results!()).toEqual([{ kind: 'CreativeContext', id: 'ctx-9' }]);
       expect(port.registration()!.ready!()).toBeTrue();
 
-      const elsewhere = (fixture.nativeElement as HTMLElement).querySelector('a')!;
-      expect(elsewhere.getAttribute('href')).toBe(`/${SLUG}/image-studio/context/ctx-9?workflowRun=${RUN_ID}`);
+      // Carrying on in the Image Studio is an extra, so it is not a line under the work.
+      expect((fixture.nativeElement as HTMLElement).querySelector('a')).toBeNull();
+      expect(text(fixture)).not.toContain('to carry on with it there');
+    });
+
+    describe('carrying the work on in the Image Studio, from the corner menu', () => {
+      it('offers it once there is work, beside whatever the studio offers, and not before', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'plan',
+          subject: 'idea',
+          run: imagesRun([]),
+          workspaceSlug: SLUG,
+        });
+        expect(port.registration()!.menu!()).withContext('nothing filed, nothing to open').toBeNull();
+        fixture.destroy();
+
+        const later = await render(ImagesStudioStepComponent, {
+          part: 'plan',
+          subject: 'idea',
+          run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
+          workspaceSlug: SLUG,
+        });
+
+        const menu = port.registration()!.menu!()!;
+        expect(menu.label).toBe('More for this step');
+        expect(menu.items).toEqual([{ id: 'open-in-studio', label: 'Open in the Image Studio' }]);
+        later.destroy();
+      });
+
+      it('adds it after the studio’s own extras when the studio has some', async () => {
+        const fixture = await render(ImagesStudioStepComponent, {
+          part: 'about',
+          subject: 'idea',
+          run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
+          workspaceSlug: SLUG,
+        });
+        const asked: string[] = [];
+        studio(fixture).menu.set({
+          label: 'More for this step',
+          items: [{ id: 'brief', label: 'A brief' }],
+          chosen: (id) => asked.push(id),
+        });
+        await settle(fixture);
+
+        const menu = port.registration()!.menu!()!;
+        expect(menu.items.map((item) => item.label)).toEqual(['A brief', 'Open in the Image Studio']);
+
+        menu.chosen('brief');
+        expect(asked).withContext('the studio’s own items are the studio’s').toEqual(['brief']);
+      });
+
+      it('goes to the studio on the same work, with the way back to this run', async () => {
+        const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+        await render(ImagesStudioStepComponent, {
+          part: 'make',
+          subject: 'idea',
+          run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
+          workspaceSlug: SLUG,
+        });
+
+        port.registration()!.menu!()!.chosen('open-in-studio');
+
+        expect(navigate).toHaveBeenCalledOnceWith(['/', SLUG, 'image-studio', 'context', 'ctx-1'], {
+          queryParams: { workflowRun: RUN_ID },
+        });
+      });
     });
 
     it('says so when the run could not be pointed at the work, and still says the work is saved', async () => {
       keepDraft.and.resolveTo(false);
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
+        subject: 'idea',
         run: imagesRun([]),
         workspaceSlug: SLUG,
       });
@@ -286,6 +457,7 @@ describe('"Create food images" step screens (13A.19)', () => {
     it('opens a later part on the work the run holds, from its link or from the first step’s draft', async () => {
       let fixture = await render(ImagesStudioStepComponent, {
         part: 'plan',
+        subject: 'idea',
         run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
         workspaceSlug: SLUG,
       });
@@ -298,6 +470,7 @@ describe('"Create food images" step screens (13A.19)', () => {
 
       fixture = await render(ImagesStudioStepComponent, {
         part: 'plan',
+        subject: 'idea',
         run: imagesRun(
           [],
           [
@@ -320,6 +493,7 @@ describe('"Create food images" step screens (13A.19)', () => {
     it('says where the work is when a later part opens with none, and shows no studio', async () => {
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'make',
+        subject: 'idea',
         run: imagesRun([]),
         workspaceSlug: SLUG,
       });
@@ -331,6 +505,7 @@ describe('"Create food images" step screens (13A.19)', () => {
     it('names the pictures saved to the library as what making and keeping made, and nothing else the work names', async () => {
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'make',
+        subject: 'idea',
         run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
         workspaceSlug: SLUG,
       });
@@ -354,6 +529,7 @@ describe('"Create food images" step screens (13A.19)', () => {
       keepDraft.and.returnValue(new Promise((resolve) => (answer = resolve)));
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
+        subject: 'idea',
         run: imagesRun([]),
         workspaceSlug: SLUG,
       });
@@ -377,6 +553,7 @@ describe('"Create food images" step screens (13A.19)', () => {
       keepDraft.and.resolveTo(false);
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
+        subject: 'idea',
         run: imagesRun([]),
         workspaceSlug: SLUG,
       });
@@ -391,6 +568,7 @@ describe('"Create food images" step screens (13A.19)', () => {
     it('does not move on while what the work is about could not be saved', async () => {
       const fixture = await render(ImagesStudioStepComponent, {
         part: 'about',
+        subject: 'idea',
         run: imagesRun([{ kind: 'CreativeContext', resourceId: 'ctx-1', stepKey: 'about' }]),
         workspaceSlug: SLUG,
       });
@@ -404,12 +582,22 @@ describe('"Create food images" step screens (13A.19)', () => {
         status: 'found',
         profile: { channelDefaults: ['instagram'], defaultPictureCount: 3 },
       });
-      let fixture = await render(ImagesStudioStepComponent, { part: 'about', run: imagesRun([]), workspaceSlug: SLUG });
+      let fixture = await render(ImagesStudioStepComponent, {
+        part: 'about',
+        subject: 'idea',
+        run: imagesRun([]),
+        workspaceSlug: SLUG,
+      });
       expect(studio(fixture).host.brand()).toEqual({ status: 'ready', channelKeys: ['instagram'], pictureCount: 3 });
       fixture.destroy();
 
       getBrandProfile.and.resolveTo({ status: 'unavailable' });
-      fixture = await render(ImagesStudioStepComponent, { part: 'about', run: imagesRun([]), workspaceSlug: SLUG });
+      fixture = await render(ImagesStudioStepComponent, {
+        part: 'about',
+        subject: 'idea',
+        run: imagesRun([]),
+        workspaceSlug: SLUG,
+      });
       expect(studio(fixture).host.brand().status).toBe('unavailable');
       expect((fixture.nativeElement as HTMLElement).querySelector('.stub-studio')).not.toBeNull();
     });

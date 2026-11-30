@@ -433,6 +433,27 @@ describe('DesignSystemShowcaseComponent', () => {
     expect(trigger.textContent).toContain('Weeknight Suppers');
   });
 
+  it('shows an overflow menu in a card’s corner that says what was chosen and returns focus to its button', async () => {
+    const fixture = await createFixture();
+    const trigger = fixture.nativeElement.querySelector(
+      'cp-topic-card cp-overflow-menu button[aria-haspopup="menu"]',
+    ) as HTMLButtonElement;
+
+    expect(trigger.getAttribute('aria-label')).toBe('More for this step');
+
+    trigger.click();
+    fixture.detectChanges();
+    const rows = Array.from(
+      fixture.nativeElement.querySelectorAll('cp-overflow-menu [role="menuitem"]'),
+    ) as HTMLButtonElement[];
+    expect(rows.map((row) => row.textContent?.trim())).toEqual(['A brief', 'Adjust for this run']);
+    rows[1].click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Chose “run”.');
+    expect(fixture.nativeElement.querySelector('cp-overflow-menu [role="menu"]')).toBeNull();
+  });
+
   it('shows a stepper that says each state in a word and follows Back and Continue', async () => {
     const fixture = await createFixture();
     const stepper = fixture.nativeElement.querySelector('cp-stepper') as HTMLElement;

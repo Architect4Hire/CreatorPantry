@@ -23,3 +23,12 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* Text buttons carry their own side padding; pulled back by it, the first one's words line up with the title above
+   rather than sitting indented from it. The row sits a little closer to the summary it is about than the rest of
+   the block is spaced. */
+.links {
+  gap: var(--cp-space-1);
+  margin-inline-start: calc(var(--cp-space-2) * -1);
+  margin-block-start: calc(var(--cp-space-1) * -1);
+}

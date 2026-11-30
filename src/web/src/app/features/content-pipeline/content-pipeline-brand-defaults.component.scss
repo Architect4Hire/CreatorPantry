@@ -1,5 +1,7 @@
+/* No box of its own: its section sits in the page's grid as if it were the page's, and when a host leaves the
+   section out (no brand, nothing to say) it takes no row, and so no gap, either side of nothing. */
 :host {
-  display: block;
+  display: contents;
 }
 
 /* A value and the few words about whose it is, on one line where there is room. */
@@ -13,6 +15,15 @@
 /* The badge's own padding is tuned for a card's tag row; a value read on its own wants more room round it. */
 .values cp-badge {
   padding: var(--cp-space-1) var(--cp-space-3);
+}
+
+/* No brand: the run's own facts and its one button on a line, the button level with the value it changes.
+   Wraps, so a narrow page or a long fact stacks them rather than overflowing. */
+.run-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cp-space-4) var(--cp-space-6);
 }
 
 .lines {

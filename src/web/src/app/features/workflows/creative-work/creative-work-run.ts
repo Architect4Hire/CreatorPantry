@@ -1,7 +1,10 @@
 import { WorkflowResourcePointer, WorkflowRun } from '../../../models/workflow-run.models';
 
-/** The key of the "Create food images" journey (`WorkflowCatalogue.ImagesKey`). */
+/** The key of the "Create food images" journey (`WorkflowCatalogue.ImagesKey`): a dish name or a description. */
 export const IMAGES_DEFINITION_KEY = 'images.create';
+
+/** The key of the "Recipe food images" journey (`WorkflowCatalogue.RecipeImagesKey`): pictures of a recipe. */
+export const RECIPE_IMAGES_DEFINITION_KEY = 'images.recipe';
 
 /** The key of the "Create social posts" journey (`WorkflowCatalogue.SocialPostsKey`). */
 export const SOCIAL_POSTS_DEFINITION_KEY = 'social.create';

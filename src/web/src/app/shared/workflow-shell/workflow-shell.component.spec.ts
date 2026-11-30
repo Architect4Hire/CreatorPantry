@@ -15,7 +15,7 @@ import {
   WorkflowShellDescription,
 } from './workflow-shell.component';
 import { continueRunState } from './workflow-continue';
-import { WorkflowStepLead, WorkflowStepNeed, WorkflowStepPort } from './workflow-step-port';
+import { WorkflowStepLead, WorkflowStepMenu, WorkflowStepNeed, WorkflowStepPort } from './workflow-step-port';
 import { WorkflowStepDirective } from './workflow-step.directive';
 
 const SLUG = 'sams-kitchen';
@@ -25,11 +25,13 @@ const screen = {
   unsaved: signal(false),
   saving: signal(false),
   savedAt: signal<string | null>(null),
+  saysSaveStatus: false,
   draft: signal<WorkflowResourcePointer | null>(null),
   capabilityKey: signal<string | null>(null),
   results: signal<readonly WorkflowResourcePointer[]>([]),
   ready: signal(true),
   lead: signal<WorkflowStepLead | null>(null),
+  menu: signal<WorkflowStepMenu | null>(null),
   needs: signal<WorkflowStepNeed | null>(null),
   flushResult: true,
   flushes: 0,
@@ -61,11 +63,13 @@ class TestStepScreenComponent {
       unsaved: screen.unsaved,
       saving: screen.saving,
       savedAt: screen.savedAt,
+      saysSaveStatus: screen.saysSaveStatus,
       draft: screen.draft,
       capabilityKey: screen.capabilityKey,
       results: screen.results,
       ready: screen.ready,
       lead: screen.lead,
+      menu: screen.menu,
       needs: screen.needs,
       flush: async () => {
         screen.flushes++;
@@ -239,6 +243,8 @@ describe('WorkflowShellComponent', () => {
     screen.onFlush = null;
     screen.ready.set(true);
     screen.lead.set(null);
+    screen.saysSaveStatus = false;
+    screen.menu.set(null);
     screen.needs.set(null);
     screenPort = null;
     role = 'Owner';
@@ -543,6 +549,74 @@ describe('WorkflowShellComponent', () => {
     expect(hint.textContent!.trim()).toBe('A picture helps.');
     expect(el().querySelector('details.help')).toBeNull();
     expect(text()).not.toContain('Need help with this step?');
+  });
+
+  describe('the menu in the card’s corner', () => {
+    const chosen: string[] = [];
+    const extras = (): WorkflowStepMenu => ({
+      label: 'More for this step',
+      items: [{ id: 'brief', label: 'A brief' }],
+      chosen: (id) => chosen.push(id),
+    });
+    const trigger = (): HTMLButtonElement | null =>
+      el().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+
+    beforeEach(() => (chosen.length = 0));
+
+    it('draws no button while the screen offers no extras', async () => {
+      await onIngredients();
+
+      expect(trigger()).toBeNull();
+      expect(el().querySelector('cp-overflow-menu')).toBeNull();
+    });
+
+    it('draws the screen’s extras at the card’s top right, level with its heading, and tells it what was chosen', async () => {
+      await onIngredients();
+      screen.menu.set(extras());
+      await settle();
+
+      expect(trigger()!.getAttribute('aria-label')).toBe('More for this step');
+      const heading = el().querySelector('#cp-workflow-step-heading')!.getBoundingClientRect();
+      expect(trigger()!.getBoundingClientRect().left).toBeGreaterThanOrEqual(heading.right);
+
+      trigger()!.click();
+      await settle();
+      el().querySelector<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')!.click();
+      await settle();
+
+      expect(chosen).toEqual(['brief']);
+    });
+
+    it('takes the button away when the screen stops offering extras', async () => {
+      await onIngredients();
+      screen.menu.set(extras());
+      await settle();
+      expect(trigger()).not.toBeNull();
+
+      screen.menu.set(null);
+      await settle();
+
+      expect(trigger()).toBeNull();
+    });
+
+    it('offers none to a Viewer, who can only read the run', async () => {
+      role = 'Viewer';
+      screen.menu.set(extras());
+      await onIngredients();
+
+      expect(trigger()).toBeNull();
+    });
+  });
+
+  it('leaves its own save line out when the screen already says when and where its work is kept', async () => {
+    // The footer's line is there for every other screen (see the footer spec above); this one says it itself.
+    screen.saysSaveStatus = true;
+    await onIngredients();
+
+    // Once, by the screen, not twice one above the other; the moves are still there.
+    expect(el().querySelector('.save-status')).toBeNull();
+    expect(text()).not.toContain('You can leave and pick up here later.');
+    expect(button('Continue')).not.toBeNull();
   });
 
   it('heads the card with the question the screen is asking, and goes back to the step when it stops', async () => {

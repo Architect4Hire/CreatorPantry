@@ -81,6 +81,11 @@ export class ContentPipelineBrandDefaultsComponent {
   readonly brandChannelKeys = input<readonly string[]>([]);
   /** The brand's default picture count, or null when it states none. */
   readonly brandPictureCount = input<number | null>(null);
+  /**
+   * Whether this draws its own "Adjust for this run" button. A host that offers it from a menu of its own turns
+   * this off and calls {@link openAdjust} instead, so the way to adjust is in one place, not two.
+   */
+  readonly showAdjust = input(true);
   readonly changed = output<ContentPipelineConfig>();
 
   protected readonly open = signal(false);
@@ -88,6 +93,12 @@ export class ContentPipelineBrandDefaultsComponent {
   protected readonly guide = signal<GuideState>({ status: 'loading' });
 
   protected readonly brandLink = computed(() => ['/', this.workspaceSlug(), 'brand']);
+
+  /**
+   * False only once the brand is known to be absent. Loading and unreadable still say "brand": one exists as far
+   * as anyone knows, so the heading does not flicker between names while it is read.
+   */
+  protected readonly hasBrand = computed(() => this.brandStatus() !== 'none');
 
   /** A key with no name to show is shown as the key: the creator chose it, so it is not hidden. */
   private nameOf(key: string): string {
@@ -156,6 +167,14 @@ export class ContentPipelineBrandDefaultsComponent {
   /** Focus goes to the button first, so that is where it returns when the drawer closes. */
   protected adjust(event: Event): void {
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.open.set(true);
+  }
+
+  /**
+   * Opens the drawer for a host that has its own control for it. That control has already taken focus, so the
+   * drawer hands focus back to it on close.
+   */
+  openAdjust(): void {
     this.open.set(true);
   }
 

@@ -36,6 +36,9 @@ function listed(words: readonly string[]): string {
   selector: 'cp-creative-context-save-notice',
   standalone: true,
   imports: [CpButtonComponent, CpNoticeComponent],
+  // Empty while everything is saved, which is nearly always: a box of its own would still take a row, and the gap
+  // either side of it, in the grid it sits in. The notice, when there is one, is the grid's item instead.
+  host: { style: 'display: contents' },
   template: `
     @switch (session().save()) {
       @case ('unsaved') {

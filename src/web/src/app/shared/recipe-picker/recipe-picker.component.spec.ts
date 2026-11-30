@@ -251,6 +251,34 @@ describe('RecipePickerComponent', () => {
       expect(el.querySelector('input[role="combobox"]')).withContext('one recipe per run').toBeNull();
     });
 
+    it('puts opening the recipe and removing the link in one row, lined up with the title', async () => {
+      // The specs load no global styles, so the spacings the layout rests on are set as the design system sets them.
+      const tokens = { '--cp-space-1': '4px', '--cp-space-2': '8px', '--cp-space-3': '12px' } as const;
+      Object.entries(tokens).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
+      try {
+        await mount();
+        await type('soda');
+        await pick('Soda bread');
+
+        const row = el.querySelector('.links')!;
+        const open = row.querySelector('a')!;
+        const remove = row.querySelector('button')!;
+        expect(open.textContent?.trim()).toBe('Open the recipe');
+        expect(remove.textContent?.trim()).toBe('Remove');
+        const centre = (box: DOMRect): number => box.top + box.height / 2;
+        expect(Math.abs(centre(open.getBoundingClientRect()) - centre(remove.getBoundingClientRect())))
+          .withContext('one row, not two')
+          .toBeLessThan(1);
+
+        // Text buttons pad their sides, so the row is pulled back by that padding: the words start where the title does.
+        const title = el.querySelector('.title')!.getBoundingClientRect();
+        const openWords = open.getBoundingClientRect().left + parseFloat(getComputedStyle(open).paddingLeft);
+        expect(Math.abs(openWords - title.left)).toBeLessThan(1);
+      } finally {
+        Object.keys(tokens).forEach((name) => document.documentElement.style.removeProperty(name));
+      }
+    });
+
     it('links a recipe with no saved version without pinning one', async () => {
       await mount();
       await type('new');

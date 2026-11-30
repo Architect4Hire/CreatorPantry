@@ -79,7 +79,13 @@ export class AiOperationTracker {
   readonly stopped: Signal<boolean> = this.stoppedSignal.asReadonly();
 
   /** `degraded` after a failed poll, so a status line says the reading is stale rather than implying it is live. */
-  readonly connection: Signal<AiStatusConnection> = computed(() => (this.failuresSignal() > 0 ? 'degraded' : 'live'));
+  /**
+   * Checks that failed come first: a page that gave up because it could not reach the server says that, as it always
+   * has. `stopped` is the creator's own Stop — the page was reaching the server and chose to stop asking.
+   */
+  readonly connection: Signal<AiStatusConnection> = computed(() =>
+    this.failuresSignal() > 0 ? 'degraded' : this.stoppedSignal() ? 'stopped' : 'live',
+  );
 
   /** The proposal, once there is one. Null in every other phase. */
   readonly proposal: Signal<AiProposalDetail | null> = computed(() => {

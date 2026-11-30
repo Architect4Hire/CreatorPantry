@@ -382,6 +382,159 @@
       }
     ]
   },
+  "images.create@2": {
+    "key": "images.create",
+    "version": 2,
+    "goal": "Create food images",
+    "description": "Plan a picture of your food, make a few, and keep the ones you like in your library.",
+    "expectedOutcome": "Pictures you chose, kept in your library.",
+    "prerequisites": [],
+    "startsFrom": [],
+    "steps": [
+      {
+        "key": "about",
+        "title": "Choose what the picture is for",
+        "help": "A dish name or an idea in your own words. Your brand's look is used unless you change it.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "images.studio",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "CreativeContext"
+          ]
+        }
+      },
+      {
+        "key": "plan",
+        "title": "Plan the picture",
+        "help": "Describe the scene, or start from a suggestion. You can change every word before anything is made.",
+        "requirement": "Optional",
+        "capability": {
+          "primary": "images.studio-context",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "acknowledged": true
+        }
+      },
+      {
+        "key": "make-and-keep",
+        "title": "Make pictures and keep the best",
+        "help": "You see what it will use up before anything is made. Keep the ones you like; the rest are not saved.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "images.studio-context",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "MediaAsset"
+          ]
+        }
+      }
+    ],
+    "nextSuggestions": [
+      {
+        "workflow": "social.create",
+        "why": "Write posts to go with your pictures."
+      },
+      {
+        "workflow": "assets.organize",
+        "why": "Describe and tag them so you can find them again."
+      }
+    ]
+  },
+  "images.recipe@1": {
+    "key": "images.recipe",
+    "version": 1,
+    "goal": "Recipe food images",
+    "description": "Plan a picture of one of your recipes, make a few, and keep the ones you like in your library.",
+    "expectedOutcome": "Pictures of your recipe, kept in your library, and the best one on the recipe if you like.",
+    "prerequisites": [],
+    "startsFrom": [
+      "Recipe"
+    ],
+    "steps": [
+      {
+        "key": "choose",
+        "title": "Choose the recipe",
+        "help": "Pick the recipe the picture is of. Your brand's look is used unless you change it.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "images.studio",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "CreativeContext",
+            "Recipe"
+          ]
+        }
+      },
+      {
+        "key": "plan",
+        "title": "Plan the picture",
+        "help": "Describe the scene, or start from a suggestion. You can change every word before anything is made.",
+        "requirement": "Optional",
+        "capability": {
+          "primary": "images.studio-context",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "acknowledged": true
+        }
+      },
+      {
+        "key": "make-and-keep",
+        "title": "Make pictures and keep the best",
+        "help": "You see what it will use up before anything is made. Keep the ones you like; the rest are not saved.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "images.studio-context",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "MediaAsset"
+          ]
+        }
+      },
+      {
+        "key": "lead-picture",
+        "title": "Use it as your recipe's lead picture",
+        "help": "Put your favourite at the top of the recipe.",
+        "requirement": "Optional",
+        "capability": {
+          "primary": "recipes.lead-picture",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.media.heroMissing"
+          ]
+        }
+      }
+    ],
+    "nextSuggestions": [
+      {
+        "workflow": "social.create",
+        "why": "Write posts to go with your pictures."
+      },
+      {
+        "workflow": "assets.organize",
+        "why": "Describe and tag them so you can find them again."
+      }
+    ]
+  },
   "planning.day-and-week@1": {
     "key": "planning.day-and-week",
     "version": 1,
@@ -645,6 +798,124 @@
       }
     ]
   },
+  "recipe.create@2": {
+    "key": "recipe.create",
+    "version": 2,
+    "goal": "Create a recipe",
+    "description": "Write a recipe yourself or start from a first draft, then fill in what a recipe needs before you test it.",
+    "expectedOutcome": "A recipe in your library with its ingredients, method, yield and time filled in, ready to test.",
+    "prerequisites": [],
+    "startsFrom": [],
+    "steps": [
+      {
+        "key": "start",
+        "title": "Start your recipe",
+        "help": "Write it yourself, or get a first draft to change however you like. Nothing becomes your recipe until you keep it.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.new",
+          "alternatives": [
+            "recipes.draft-with-help"
+          ]
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "Recipe"
+          ]
+        }
+      },
+      {
+        "key": "ingredients",
+        "title": "Check your ingredients",
+        "help": "List everything that goes in, in your own words. We keep exactly what you write.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.edit",
+          "alternatives": []
+        },
+        "prerequisites": [
+          {
+            "stepCompleted": "start"
+          }
+        ],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.ingredients.present"
+          ]
+        }
+      },
+      {
+        "key": "method",
+        "title": "Check your method",
+        "help": "Write the steps in the order you cook them, so someone else could follow along.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.edit",
+          "alternatives": []
+        },
+        "prerequisites": [
+          {
+            "stepCompleted": "start"
+          }
+        ],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.instructions.present"
+          ]
+        }
+      },
+      {
+        "key": "yield-and-time",
+        "title": "What it makes and how long it takes",
+        "help": "Say how much it makes or how many it serves, and how long it takes, so readers can plan.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.edit",
+          "alternatives": []
+        },
+        "prerequisites": [
+          {
+            "stepCompleted": "start"
+          }
+        ],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.yield.stated",
+            "recipe.time.stated"
+          ]
+        }
+      },
+      {
+        "key": "try-sizes",
+        "title": "Try it at another size",
+        "help": "See the amounts for a bigger or smaller batch. Nothing changes in your recipe unless you choose to keep it.",
+        "requirement": "Optional",
+        "capability": {
+          "primary": "recipes.scale-preview",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "acknowledged": true
+        }
+      }
+    ],
+    "nextSuggestions": [
+      {
+        "workflow": "recipe.test-and-approve",
+        "why": "Cook it, note what happened, and approve it when it is right."
+      },
+      {
+        "workflow": "content.blog-and-seo",
+        "why": "Turn it into a blog post people can find."
+      },
+      {
+        "workflow": "images.recipe",
+        "why": "Make pictures of the finished dish."
+      }
+    ]
+  },
   "recipe.improve@1": {
     "key": "recipe.improve",
     "version": 1,
@@ -867,6 +1138,136 @@
       },
       {
         "workflow": "images.create",
+        "why": "Make pictures of the finished dish."
+      },
+      {
+        "workflow": "social.create",
+        "why": "Tell your followers it is ready."
+      }
+    ]
+  },
+  "recipe.test-and-approve@2": {
+    "key": "recipe.test-and-approve",
+    "version": 2,
+    "goal": "Test and approve a recipe",
+    "description": "Cook it, write down what happened, fix what went wrong, and give it the final yes.",
+    "expectedOutcome": "A recipe you have cooked, fixed and approved, with your test notes kept.",
+    "prerequisites": [],
+    "startsFrom": [
+      "Recipe"
+    ],
+    "steps": [
+      {
+        "key": "choose",
+        "title": "Choose the recipe",
+        "help": "Pick the recipe from your library.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.library",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "resourceLinked": [
+            "Recipe"
+          ]
+        }
+      },
+      {
+        "key": "basics",
+        "title": "Fill in the basics",
+        "help": "A recipe needs its ingredients, method, yield and time before it can be tested.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.edit",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.ingredients.present",
+            "recipe.instructions.present",
+            "recipe.yield.stated",
+            "recipe.time.stated"
+          ]
+        }
+      },
+      {
+        "key": "cook",
+        "title": "Cook it and note what happened",
+        "help": "Make it from the recipe as written, then say how it turned out and anything that went wrong.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.test-kitchen",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.testing.currentVersionUntested"
+          ]
+        }
+      },
+      {
+        "key": "fix",
+        "title": "Sort out what went wrong",
+        "help": "Fix the recipe or close each problem you noted. If a test failed, cook it again once it is fixed.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.test-kitchen",
+          "alternatives": [
+            "recipes.edit"
+          ]
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "readinessRulesMet": [
+            "recipe.testing.lastOutcomeFailed",
+            "recipe.testing.blockingIssueOutstanding"
+          ]
+        }
+      },
+      {
+        "key": "send-for-review",
+        "title": "Send it for review",
+        "help": "Say it is ready, and see anything still in the way first.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.readiness",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "recipeStatusIn": [
+            "ReadyForReview",
+            "Approved"
+          ]
+        }
+      },
+      {
+        "key": "approve",
+        "title": "Approve it",
+        "help": "Someone with Editor access gives it the final yes. Approving keeps this exact version.",
+        "requirement": "Required",
+        "capability": {
+          "primary": "recipes.approve",
+          "alternatives": []
+        },
+        "prerequisites": [],
+        "completionRule": {
+          "recipeStatusIn": [
+            "Approved"
+          ]
+        }
+      }
+    ],
+    "nextSuggestions": [
+      {
+        "workflow": "content.blog-and-seo",
+        "why": "Share the finished recipe in a blog post."
+      },
+      {
+        "workflow": "images.recipe",
         "why": "Make pictures of the finished dish."
       },
       {

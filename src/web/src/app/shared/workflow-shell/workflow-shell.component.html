@@ -285,6 +285,15 @@
       <!-- One card for the step, headed by its name. Wide: a step's screen keeps its own measure. Its heading
            takes focus when the step changes. With every step done, the same card finishes the run. -->
       <cp-topic-card #stepCard [heading]="cardHeading()" headingId="cp-workflow-step-heading" wide>
+        <!-- The step's optional extras, out of the way of what it asks of everyone. -->
+        @if (stepMenu(); as extras) {
+          <cp-overflow-menu
+            cpTopicCardMenu
+            [label]="extras.label"
+            [items]="extras.items"
+            (itemChosen)="extras.chosen($event)"
+          />
+        }
         @if (step(); as here) {
           <!-- What the step is for, shown under its name rather than folded away: every step's help is a sentence
                or two, too short to be worth a click to read. While the screen asks a question, the question heads
@@ -377,7 +386,9 @@
 
             <!-- Saving is the step's own and leaving keeps the place, so there is no "Save and exit": the line says
                  so, and "Workflows" at the top, or any other way out, is how to leave. -->
-            <p class="save-status">{{ saveStatus() }} You can leave and pick up here later.</p>
+            @if (!saysSaveStatus()) {
+              <p class="save-status">{{ saveStatus() }} You can leave and pick up here later.</p>
+            }
 
             <!-- The moves through the steps, and nothing else: Back quiet at the start, the way on at the end. What
                  ends or restarts the run is the run's, beside its steps. -->
