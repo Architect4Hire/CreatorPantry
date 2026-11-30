@@ -219,50 +219,24 @@
 <!-- From the moment a run is asked for: the pictures made so far, and a skeleton tile for each still coming, in
      the one grid they will all end up in, so nothing moves when a picture lands. -->
 @if (hasPictures() || pendingCount() > 0) {
-  <cp-form-section
-    [heading]="wording().chooseHeading"
-    [intro]="wording().chooseIntro"
-    [sectionId]="sectionIdPrefix() + '-choose'"
-  >
-    @if (hasPictures()) {
-      <cp-notice role="note">
-        {{ wording().keepNote }}
-        @if (retentionText(); as deadline) {
-          These pictures stop being available after {{ deadline }}, {{ wording().expiryRemedy }}
-        }
-      </cp-notice>
-    }
-
-    @if (hasPictures()) {
-      <!-- The set of tiles takes the surface once, round the set (DESIGN-SYSTEM.md, "Generated content"): that
-           these pictures were made by a model is something a creator should not have to look for (12.10l), whether
-           or not the server named what made them. Not before the first one lands: a mark round skeletons alone
-           would name output that does not exist yet. -->
-      <cp-generated kind="picture" [provenance]="showMaker() ? provenance() : ''">
-        <ng-container [ngTemplateOutlet]="grid" />
-
-        <div cpGeneratedActions>
-          <button cpButton type="button" variant="secondary" [disabled]="!canTidyUp()" (click)="tidyUp()">
-            {{ tidyLabel() }}
-          </button>
-        </div>
-      </cp-generated>
-    } @else {
-      <ng-container [ngTemplateOutlet]="grid" />
-    }
-
-    @if (hasPictures()) {
-      @if (report(); as sentence) {
-        <cp-notice role="status">{{ sentence }}</cp-notice>
-      }
-
-      <p class="cp-muted">{{ chosenText() }}</p>
-
-      @if (nonKeepers().length === 0 && (keeperCount() > 0 || savedCount() > 0)) {
-        <p class="cp-muted">Nothing left to tidy away.</p>
-      }
-    }
-  </cp-form-section>
+  @if (inDrawer()) {
+    <!-- In a guided workflow the pictures are looked at, kept and declined in a drawer: the page holds where things
+         stand, in a sentence, and one button. -->
+    <cp-form-section [heading]="wording().chooseHeading" [sectionId]="sectionIdPrefix() + '-choose'">
+      <p class="cp-muted" role="status">{{ hasPictures() ? chosenText() : 'Your pictures are on their way.' }}</p>
+      <div class="cp-actions">
+        <button cpButton type="button" variant="secondary" (click)="openDrawer($event)">Review the pictures</button>
+      </div>
+    </cp-form-section>
+  } @else {
+    <cp-form-section
+      [heading]="wording().chooseHeading"
+      [intro]="wording().chooseIntro"
+      [sectionId]="sectionIdPrefix() + '-choose'"
+    >
+      <ng-container [ngTemplateOutlet]="choose" />
+    </cp-form-section>
+  }
 } @else {
   <!-- Where the pictures will land, before any have been asked for: a first use, not a blank. -->
   <cp-empty-state
@@ -271,6 +245,66 @@
     description="Make the pictures and they appear here, side by side, to look at larger and to keep or decline."
     illustration="picture"
   />
+}
+
+<!-- The pictures to look at, keep and decline, with what to do about the ones not kept. On the page, or in a drawer. -->
+<ng-template #choose>
+  @if (hasPictures()) {
+    <cp-notice role="note">
+      {{ wording().keepNote }}
+      @if (retentionText(); as deadline) {
+        These pictures stop being available after {{ deadline }}, {{ wording().expiryRemedy }}
+      }
+    </cp-notice>
+  }
+
+  @if (hasPictures()) {
+    <!-- The set of tiles takes the surface once, round the set (DESIGN-SYSTEM.md, "Generated content"): that
+         these pictures were made by a model is something a creator should not have to look for (12.10l), whether
+         or not the server named what made them. Not before the first one lands: a mark round skeletons alone
+         would name output that does not exist yet. -->
+    <cp-generated kind="picture" [provenance]="showMaker() ? provenance() : ''">
+      <ng-container [ngTemplateOutlet]="grid" />
+
+      <div cpGeneratedActions>
+        <button cpButton type="button" variant="secondary" [disabled]="!canTidyUp()" (click)="tidyUp()">
+          {{ tidyLabel() }}
+        </button>
+      </div>
+    </cp-generated>
+  } @else {
+    <ng-container [ngTemplateOutlet]="grid" />
+  }
+
+  @if (hasPictures()) {
+    @if (report(); as sentence) {
+      <cp-notice role="status">{{ sentence }}</cp-notice>
+    }
+
+    <p class="cp-muted">{{ chosenText() }}</p>
+
+    @if (nonKeepers().length === 0 && (keeperCount() > 0 || savedCount() > 0)) {
+      <p class="cp-muted">Nothing left to tidy away.</p>
+    }
+  }
+</ng-template>
+
+@if (inDrawer()) {
+  <!-- Every choice is kept as it is made, so there is nothing unsaved to discard and closing asks nothing. The pictures
+       stay mounted while the step is, so a run still being made is not lost by closing the drawer. The lightbox and the
+       save form below are modals of their own and open over it. -->
+  <cp-drawer
+    size="wide"
+    [open]="drawerOpen()"
+    [heading]="wording().chooseHeading"
+    [description]="wording().chooseIntro"
+    (closeRequested)="closeDrawer()"
+  >
+    <ng-container [ngTemplateOutlet]="choose" />
+    <div cpDrawerActions class="cp-actions">
+      <button cpButton type="button" variant="primary" (click)="closeDrawer()">Done</button>
+    </div>
+  </cp-drawer>
 }
 
 <ng-template #grid>

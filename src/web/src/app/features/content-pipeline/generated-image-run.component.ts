@@ -17,6 +17,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   CpButtonComponent,
   CpChoiceGroupComponent,
+  CpDrawerComponent,
   CpChoiceOption,
   CpEmptyStateComponent,
   CpFormSectionComponent,
@@ -244,6 +245,7 @@ const STAGED_SAVE: StagedImageSave = { state: 'staged', assetId: null, title: nu
     NgTemplateOutlet,
     CpButtonComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
     CpEmptyStateComponent,
     CpFormSectionComponent,
     CpGeneratedComponent,
@@ -293,6 +295,47 @@ export class GeneratedImageRunComponent {
    * (13A.19): the pictures are still marked as generated, and what made them stays recorded on the server.
    */
   readonly showMaker = input(true);
+  /**
+   * Whether the pictures are looked at, kept and declined in a drawer rather than on the page. A guided workflow turns
+   * this on: the page then holds a sentence on where things stand and a button, and pressing Make opens the drawer on
+   * the pictures arriving. The request, the keeps and the saves are the same either way.
+   */
+  readonly inDrawer = input(false);
+
+  /** True while the drawer holding the pictures is open. */
+  protected readonly drawerOpen = signal(false);
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openDrawer(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.drawerOpen.set(true);
+  }
+
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+    this.drawerSteppedAside = false;
+  }
+
+  /**
+   * The larger view and the save form are modals that sit in the page, and a drawer makes the page inert while it is
+   * open — a form drawn over it could not be used. So the drawer steps aside for them and comes back when they close,
+   * on the same pictures, rather than leaving either unreachable.
+   */
+  private drawerSteppedAside = false;
+
+  private stepAside(): void {
+    if (!this.drawerOpen()) return;
+
+    this.drawerOpen.set(false);
+    this.drawerSteppedAside = true;
+  }
+
+  private comeBack(): void {
+    if (!this.drawerSteppedAside || this.lightboxId() !== null || this.saveTarget() !== null) return;
+
+    this.drawerSteppedAside = false;
+    this.drawerOpen.set(true);
+  }
   /** What this surface needs to file pictures in the library, or null when it files none. */
   readonly library = input<GeneratedImageRunLibrary | null>(null);
 
@@ -1274,6 +1317,8 @@ export class GeneratedImageRunComponent {
     this.followedKey = `${this.workspaceSlug()}|${operationId}`;
     this.emitImages({ operationId });
     this.announced.emit(`Making ${this.count() === 1 ? 'one picture' : this.count() + ' pictures'}.`);
+    // Pressing Make is asking to see them arrive: the drawer opens on the pictures coming, only once the ask is accepted.
+    if (this.inDrawer()) this.drawerOpen.set(true);
 
     // What is left has moved by exactly this request's hold, so the next price is read again rather than kept —
     // and today's pictures with it, which count a held request in full.
@@ -1327,6 +1372,7 @@ export class GeneratedImageRunComponent {
   }
 
   protected onOpened(id: string): void {
+    this.stepAside();
     this.lightboxId.set(id);
   }
 
@@ -1341,6 +1387,7 @@ export class GeneratedImageRunComponent {
     if (state !== 'staged' && state !== 'failed') return;
 
     this.report.set('');
+    this.stepAside();
     this.saveTarget.set(id);
   }
 
@@ -1392,6 +1439,8 @@ export class GeneratedImageRunComponent {
     // Cancel is held while a save is in flight, so a form closed mid-save is not something a creator can do;
     // if it happens anyway, the picture goes back to offering a save rather than claiming one is running.
     if (id !== null && this.saveRecords().get(id)?.state === 'saving') this.record(id, null);
+
+    this.comeBack();
   }
 
   private record(id: string, save: SaveRecord | null): void {
@@ -1438,6 +1487,7 @@ export class GeneratedImageRunComponent {
 
   protected onLightboxClosed(): void {
     this.lightboxId.set(null);
+    this.comeBack();
   }
 
   /** Decline one picture. It asks, because the picture goes and a download is the only way to keep a copy. */
