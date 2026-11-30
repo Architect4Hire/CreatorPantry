@@ -3,8 +3,12 @@ import { CpStatusPillComponent, CpStatusPillTone } from '@creator-pantry/ui';
 
 import { AiFailureCategory, AiOperationStatus } from '../../models/ai-proposal.models';
 
-/** Whether the panel's own polling is currently reaching the server. */
-export type AiStatusConnection = 'live' | 'degraded';
+/**
+ * Whether the panel's own polling is currently reaching the server. `stopped` is the panel no longer asking at all —
+ * the creator pressed "Stop checking", or the page gave up on its own — so what is shown is the last answer and
+ * will not change until it is asked again.
+ */
+export type AiStatusConnection = 'live' | 'degraded' | 'stopped';
 
 /**
  * What each state is called to a creator.
@@ -53,6 +57,10 @@ const STATUS_DETAIL: Readonly<Record<AiOperationStatus, string>> = {
   Failed: 'This request stopped before it produced anything. Your recipe was not changed.',
   Expired: 'Too much time passed, so this request was closed. Your recipe was not changed.',
 };
+
+/** A request that was last seen queued or running, on a page that has stopped checking. */
+const STOPPED_DETAIL =
+  'This page has stopped checking, so it will not update. Your request may still be running — use Check again to see where it got to.';
 
 /**
  * Why a request stopped, in terms a creator can act on.
@@ -146,7 +154,15 @@ export class AiOperationStatusComponent {
 
   readonly label = computed(() => STATUS_LABELS[this.status()]);
   readonly tone = computed(() => STATUS_TONES[this.status()]);
-  readonly detail = computed(() => STATUS_DETAIL[this.status()]);
+  /**
+   * What the status says of itself. A request still going while this page is not checking is not one "this page
+   * updates on its own" is true of, so it says what is true: it may still be running, and how to find out.
+   */
+  readonly detail = computed(() =>
+    this.connection() === 'stopped' && (this.status() === 'Requested' || this.status() === 'Running')
+      ? STOPPED_DETAIL
+      : STATUS_DETAIL[this.status()],
+  );
 
   readonly failureDetail = computed(() => {
     const failure = this.failureCategory();

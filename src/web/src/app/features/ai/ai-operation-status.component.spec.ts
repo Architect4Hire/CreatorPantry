@@ -125,6 +125,26 @@ describe('AiOperationStatusComponent', () => {
     expect(element.querySelector('cp-status-pill')?.textContent).toContain('Working');
   });
 
+  // The page pressed Stop, or gave up: "this page updates on its own" is then not true of anything it shows.
+  it('says plainly that the page is no longer checking, and does not turn a spinner for a request it cannot see', async () => {
+    for (const status of ['Requested', 'Running'] as const) {
+      const element = await render({ status, connection: 'stopped' });
+
+      expect(element.textContent).withContext(status).toContain('Not checking');
+      expect(element.textContent).withContext(status).toContain('has stopped checking, so it will not update');
+      expect(element.textContent).withContext(status).toContain('use Check again');
+      expect(element.textContent).withContext(status).not.toContain('updates on its own');
+      expect(element.querySelector('cp-spinner')).withContext(status).toBeNull();
+    }
+  });
+
+  it('keeps what it says of a request that has finished, whether or not the page is checking', async () => {
+    const element = await render({ status: 'Proposed', connection: 'stopped' });
+
+    expect(element.textContent).toContain('Suggestions are ready for you to review');
+    expect(element.textContent).not.toContain('has stopped checking');
+  });
+
   describe('isRetryableAiOutcome', () => {
     it('offers another attempt for the failures that resolve themselves', () => {
       for (const category of ['Provider', 'RateLimited', 'Timeout', 'Cancelled', 'LeaseAbandoned'] as const) {
