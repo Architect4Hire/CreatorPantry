@@ -1,3 +1,4 @@
+import { DEFAULT_PROMPT_WORDING, PromptPanelWording } from './content-pipeline-panel-wording';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -98,6 +99,9 @@ export class ContentPipelinePromptPanelComponent implements OnInit {
   }
 
   readonly workspaceSlug = input.required<string>();
+
+  /** The panel's sentences. The Content Pipeline's own unless a screen passes another set. */
+  readonly wording = input<PromptPanelWording>(DEFAULT_PROMPT_WORDING);
   readonly config = input.required<ContentPipelineConfig>();
   readonly prompt = input.required<ContentPipelinePromptState>();
   /**
@@ -183,7 +187,7 @@ export class ContentPipelinePromptPanelComponent implements OnInit {
 
   /** Which of the two generated sources the box holds, for the sentence that labels it. */
   protected readonly generatedFrom = computed(() =>
-    this.prompt().promptSource === 'reference' ? 'your reference photograph' : 'the look you picked',
+    this.prompt().promptSource === 'reference' ? 'your reference photograph' : this.wording().pickedFrom,
   );
 
   protected readonly quotaRefusal = computed(() => {

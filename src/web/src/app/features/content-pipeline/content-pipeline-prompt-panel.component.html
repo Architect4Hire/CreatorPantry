@@ -13,7 +13,7 @@
     @case ('idle') {
       <div class="cp-actions">
         <button cpButton type="button" variant="primary" [disabled]="!canCompose()" (click)="compose()">
-          Write the prompt
+          {{ wording().write }}
         </button>
       </div>
     }
@@ -38,7 +38,7 @@
     }
     @case ('refused') {
       <cp-notice tone="error" role="alert">{{ refusalMessage() }}</cp-notice>
-      <p class="cp-muted">Pick a look and a shot again, and we can write a prompt for it.</p>
+      <p class="cp-muted">{{ wording().pickAgain }}</p>
     }
     @case ('unavailable') {
       <cp-notice tone="error" role="alert">
@@ -88,7 +88,7 @@
     }
   }
 } @else {
-  <cp-notice role="note">Pick a look and a shot above, and we can write a prompt for it.</cp-notice>
+  <cp-notice role="note">{{ wording().pickFirst }}</cp-notice>
 }
 
 <!-- Rendered off the proposal rather than off the prompt, so a Limitation explaining why nothing usable came
@@ -108,15 +108,12 @@
   <cp-generated-label [provenance]="'From ' + generatedFrom()" />
 }
 
-<cp-field
-  label="The prompt"
-  forId="cp-pipeline-final-prompt"
-  hint="This is the prompt that will be used. Change anything you like — your words win."
->
+<cp-field [label]="wording().fieldLabel" forId="cp-pipeline-final-prompt" [hint]="wording().fieldHint">
   <textarea
     id="cp-pipeline-final-prompt"
     name="pipelineFinalPrompt"
     rows="8"
+    [attr.placeholder]="wording().fieldPlaceholder || null"
     [attr.maxlength]="limits.promptMaxLength"
     [ngModel]="prompt().finalPrompt"
     (ngModelChange)="setFinalPrompt($event)"
