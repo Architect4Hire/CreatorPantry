@@ -18,7 +18,7 @@ namespace CreatorPantry.Tests.Workflows;
 #pragma warning disable MEAI001
 
 /// <summary>
-/// "Create food images" end to end through the real Gateway (13A.19), in the order the guided screens send it: a run
+/// "Recipe food images" end to end through the real Gateway (13A.19), in the order the guided screens send it: a run
 /// started from a recipe, the piece of work its first step files and keeps on the run, a plan passed through, a run
 /// of pictures that comes back short, the one that arrived kept to the library on that work, and that picture put at
 /// the top of the recipe — and a neighbouring workspace that reaches none of it.
@@ -79,30 +79,30 @@ public sealed partial class ImagesJourneyEndToEndTests : IAsyncLifetime
         // ---- Started from the recipe, as "What next?" and the hub start it ----
         var started = await owner.PostAsJsonAsync(
             In(A, "workflow-runs"),
-            new { definitionKey = "images.create", startingResource = new { kind = "Recipe", id = recipe.Id } },
+            new { definitionKey = "images.recipe", startingResource = new { kind = "Recipe", id = recipe.Id } },
             Guid.NewGuid().ToString(),
             Ct);
         Assert.Equal(HttpStatusCode.Created, started.StatusCode);
         var runId = (await BodyOf(started)).GetProperty("id").GetGuid();
-        Assert.Equal("about", NextStep(await ReadRunAsync(owner, A, runId)));
+        Assert.Equal("choose", NextStep(await ReadRunAsync(owner, A, runId)));
 
-        // ---- 1. What the picture is for: nothing filed is nothing done ----
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await CompleteAsync(owner, A, runId, "about")).StatusCode);
+        // ---- 1. Choosing the recipe: the recipe is on the run from the start, so what is missing is the filed work ----
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await CompleteAsync(owner, A, runId, "choose")).StatusCode);
 
         // The first answer files the work, the recipe offered is linked by the creator's choice, and the step keeps
         // the work on the run straight away — which is what a reload or another device opens on.
         var contextId = await ContextAsync(owner, A, "Plum galette");
         await AddRecipeAsync(owner, A, contextId, recipe.Id);
         var kept = await owner.PutAsJsonAsync(
-            In(A, $"workflow-runs/{runId}/steps/about/draft"),
+            In(A, $"workflow-runs/{runId}/steps/choose/draft"),
             new { kind = "CreativeContext", id = contextId, expectedConcurrencyToken = await TokenAsync(owner, A, runId) },
             Ct);
         Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
-        var resumed = Step(await ReadRunAsync(owner, A, runId), "about");
+        var resumed = Step(await ReadRunAsync(owner, A, runId), "choose");
         Assert.Equal("CreativeContext", resumed.GetProperty("draftKind").GetString());
         Assert.Equal(contextId, resumed.GetProperty("draftResourceId").GetGuid());
 
-        Assert.Equal(HttpStatusCode.OK, (await CompleteAsync(owner, A, runId, "about", [new { kind = "CreativeContext", id = contextId }])).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CompleteAsync(owner, A, runId, "choose", [new { kind = "CreativeContext", id = contextId }])).StatusCode);
         Assert.Equal("plan", NextStep(await ReadRunAsync(owner, A, runId)));
 
         // Save and exit on a later step names no draft — its actions keep none — and the run still holds the work.
@@ -215,6 +215,74 @@ public sealed partial class ImagesJourneyEndToEndTests : IAsyncLifetime
             new { kind = "CreativeContext", id = contextId, expectedConcurrencyToken = await TokenAsync(neighbour, B, theirRunId) },
             Ct);
         Assert.NotEqual(HttpStatusCode.OK, theirDraft.StatusCode);
+    }
+
+    [Fact]
+    public async Task Choosing_the_recipe_is_not_done_until_a_recipe_is_on_the_run_and_the_server_says_so()
+    {
+        using var owner = await _fixture.SignInAsync(A.OwnerEmail, cancellationToken: Ct);
+        var recipe = await CreateRecipeAsync(owner, A);
+
+        // Started from the hub, with no recipe yet: the work can be filed, and that alone is not enough.
+        var runId = (await BodyOf(await owner.PostAsJsonAsync(
+            In(A, "workflow-runs"), new { definitionKey = "images.recipe" }, Guid.NewGuid().ToString(), Ct))).GetProperty("id").GetGuid();
+        var contextId = await ContextAsync(owner, A, "Plum galette");
+
+        var withoutRecipe = await CompleteAsync(owner, A, runId, "choose", [new { kind = "CreativeContext", id = contextId }]);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, withoutRecipe.StatusCode);
+        Assert.Equal("choose", NextStep(await ReadRunAsync(owner, A, runId)));
+
+        // The recipe, named with the work, finishes the step; both are then on the run for the steps that follow.
+        var chosen = await CompleteAsync(
+            owner, A, runId, "choose",
+            [new { kind = "CreativeContext", id = contextId }, new { kind = "Recipe", id = recipe.Id }]);
+
+        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
+        var run = await ReadRunAsync(owner, A, runId);
+        Assert.Equal("plan", NextStep(run));
+        var kinds = run.GetProperty("links").EnumerateArray().Select(link => link.GetProperty("kind").GetString()).ToList();
+        Assert.Contains("CreativeContext", kinds);
+        Assert.Contains("Recipe", kinds);
+
+        // A recipe of the neighbour's is no recipe of ours to choose.
+        using var neighbour = await _fixture.SignInAsync(B.OwnerEmail, cancellationToken: Ct);
+        var theirs = await CreateRecipeAsync(neighbour, B);
+        var secondRun = (await BodyOf(await owner.PostAsJsonAsync(
+            In(A, "workflow-runs"), new { definitionKey = "images.recipe" }, Guid.NewGuid().ToString(), Ct))).GetProperty("id").GetGuid();
+        var secondContext = await ContextAsync(owner, A, "Another");
+
+        var crossing = await CompleteAsync(
+            owner, A, secondRun, "choose",
+            [new { kind = "CreativeContext", id = secondContext }, new { kind = "Recipe", id = theirs.Id }]);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, crossing.StatusCode);
+        Assert.Equal("choose", NextStep(await ReadRunAsync(owner, A, secondRun)));
+    }
+
+    [Fact]
+    public async Task Create_food_images_takes_no_recipe_and_has_no_step_that_writes_to_one()
+    {
+        using var owner = await _fixture.SignInAsync(A.OwnerEmail, cancellationToken: Ct);
+        var recipe = await CreateRecipeAsync(owner, A);
+
+        // The recipe has a journey of its own; this one will not start from one.
+        var refused = await owner.PostAsJsonAsync(
+            In(A, "workflow-runs"),
+            new { definitionKey = "images.create", startingResource = new { kind = "Recipe", id = recipe.Id } },
+            Guid.NewGuid().ToString(),
+            Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+
+        var started = await owner.PostAsJsonAsync(
+            In(A, "workflow-runs"), new { definitionKey = "images.create" }, Guid.NewGuid().ToString(), Ct);
+        Assert.Equal(HttpStatusCode.Created, started.StatusCode);
+        var run = await BodyOf(started);
+
+        Assert.Equal(2, run.GetProperty("definitionVersion").GetInt32());
+        Assert.Equal(
+            ["about", "plan", "make-and-keep"],
+            run.GetProperty("steps").EnumerateArray().Select(step => step.GetProperty("key").GetString()));
     }
 
     [Fact]

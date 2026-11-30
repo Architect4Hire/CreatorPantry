@@ -304,7 +304,7 @@ public sealed class WorkflowRunSaveAndExitEndpointTests : IAsyncLifetime
     public async Task An_action_whose_page_needs_a_record_the_run_does_not_hold_has_nowhere_to_come_back_to()
     {
         using var client = await OwnerAsync();
-        var runId = await StartAsync(client, "images.create");
+        var runId = await StartAsync(client, "images.recipe");
 
         // On the lead-picture step with no recipe linked: its page is the recipe's, and there is none.
         await InWorkspaceAsync(async db =>
@@ -340,7 +340,7 @@ public sealed class WorkflowRunSaveAndExitEndpointTests : IAsyncLifetime
     public async Task A_finished_run_and_a_finished_step_are_not_saved_for_later()
     {
         using var client = await OwnerAsync();
-        var (runId, contextId) = await RunOnPlanAsync(client);
+        var (runId, contextId) = await RunOnPlanAsync(client, ofARecipe: true);
 
         // Every step done, the run waiting on its last: there is no work on it to come back to.
         await InWorkspaceAsync(async db =>
@@ -563,12 +563,23 @@ public sealed class WorkflowRunSaveAndExitEndpointTests : IAsyncLifetime
     private Task<HttpResponseMessage> SaveAndExitAsync(GatewayClient client, Guid runId, string stepKey, object body) =>
         client.PostAsJsonAsync($"{RunsIn}/{runId}/steps/{stepKey}/save-and-exit", body, Ct);
 
-    private async Task<Guid> StartAsync(GatewayClient client, string definitionKey)
+    private async Task<Guid> StartAsync(GatewayClient client, string definitionKey, Guid? fromRecipe = null)
     {
-        var response = await client.PostAsJsonAsync(RunsIn, new { definitionKey }, Guid.NewGuid().ToString(), Ct);
+        var response = fromRecipe is { } recipeId
+            ? await client.PostAsJsonAsync(
+                RunsIn, new { definitionKey, startingResource = new { kind = "Recipe", id = recipeId } }, Guid.NewGuid().ToString(), Ct)
+            : await client.PostAsJsonAsync(RunsIn, new { definitionKey }, Guid.NewGuid().ToString(), Ct);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         return (await BodyOf(response)).GetProperty("id").GetGuid();
+    }
+
+    private async Task<Guid> RecipeAsync(GatewayClient client)
+    {
+        var response = await client.PostAsJsonAsync($"/api/v1/workspaces/{_fixture.WorkspaceA.Slug}/recipes", new { title = "Plum galette" }, Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return (await BodyOf(response)).GetProperty("recipeId").GetGuid();
     }
 
     private Task<Guid> SeedContextAsync() =>
@@ -582,17 +593,24 @@ public sealed class WorkflowRunSaveAndExitEndpointTests : IAsyncLifetime
         });
 
     /// <summary>A pictures run on its plan step, as a creator gets there: the idea saved as the first step's draft and the step completed from it.</summary>
-    private async Task<(Guid RunId, Guid ContextId)> RunOnPlanAsync(GatewayClient client)
+    /// <summary>
+    /// A pictures run with its first step done, on the plan step — on an idea, or with <paramref name="ofARecipe"/> on
+    /// a recipe, whose journey has a last, optional step (the lead picture) after the one that makes pictures.
+    /// </summary>
+    private async Task<(Guid RunId, Guid ContextId)> RunOnPlanAsync(GatewayClient client, bool ofARecipe = false)
     {
-        var runId = await StartAsync(client, "images.create");
+        var runId = ofARecipe
+            ? await StartAsync(client, "images.recipe", await RecipeAsync(client))
+            : await StartAsync(client, "images.create");
+        var first = ofARecipe ? "choose" : "about";
         var contextId = await SeedContextAsync();
 
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(
-            $"{RunsIn}/{runId}/steps/about/draft",
+            $"{RunsIn}/{runId}/steps/{first}/draft",
             new { kind = "CreativeContext", id = contextId, expectedConcurrencyToken = await TokenAsync(client, runId) },
             Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(
-            $"{RunsIn}/{runId}/steps/about/completion", new { expectedConcurrencyToken = await TokenAsync(client, runId) }, Ct)).StatusCode);
+            $"{RunsIn}/{runId}/steps/{first}/completion", new { expectedConcurrencyToken = await TokenAsync(client, runId) }, Ct)).StatusCode);
 
         return (runId, contextId);
     }

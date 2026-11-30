@@ -65,7 +65,7 @@ public sealed class WorkflowRunStartEndpointTests : IAsyncLifetime
         Assert.EndsWith($"{RunsIn(_fixture.WorkspaceA)}/{id}", response.Headers.Location!.ToString(), StringComparison.Ordinal);
 
         Assert.Equal("recipe.create", run.GetProperty("definitionKey").GetString());
-        Assert.Equal(1, run.GetProperty("definitionVersion").GetInt32());
+        Assert.Equal(WorkflowCatalogue.RecipeCreateV2.Version, run.GetProperty("definitionVersion").GetInt32());
         Assert.Equal("Create a recipe", run.GetProperty("title").GetString());
         Assert.Equal("InProgress", run.GetProperty("status").GetString());
         Assert.Equal(5, run.GetProperty("stepCount").GetInt32());
@@ -164,18 +164,19 @@ public sealed class WorkflowRunStartEndpointTests : IAsyncLifetime
     [Fact]
     public async Task A_record_the_first_step_does_not_link_is_held_without_ticking_anything_off()
     {
-        // Pictures start from a recipe for the sake of its lead-picture step; their first step files a context.
+        // Pictures of a recipe start from it for the sake of the lead-picture step; their first step files a context
+        // and is not done until the work is filed.
         var recipeId = await CreateRecipeAsync(_fixture.WorkspaceA);
         using var client = await SignInAsync(_fixture.WorkspaceA.OwnerEmail);
 
         var run = await BodyOf(await StartAsync(client, _fixture.WorkspaceA, new
         {
-            definitionKey = "images.create",
+            definitionKey = "images.recipe",
             startingResource = new { kind = "Recipe", id = recipeId },
         }));
 
         Assert.Equal(0, run.GetProperty("completedStepCount").GetInt32());
-        Assert.Equal("about", run.GetProperty("nextAction").GetProperty("stepKey").GetString());
+        Assert.Equal("choose", run.GetProperty("nextAction").GetProperty("stepKey").GetString());
         Assert.Equal(recipeId, Assert.Single(run.GetProperty("links").EnumerateArray()).GetProperty("resourceId").GetGuid());
     }
 
@@ -196,6 +197,7 @@ public sealed class WorkflowRunStartEndpointTests : IAsyncLifetime
     [InlineData("{}", "definitionKey")]
     [InlineData("{\"definitionKey\":\"recipe.create\",\"title\":\"   \"}", "title")]
     [InlineData("{\"definitionKey\":\"recipe.create\",\"startingResource\":{\"kind\":\"Recipe\",\"id\":\"8f5a2b0e-0000-4000-8000-000000000001\"}}", "startingResource.kind")]
+    [InlineData("{\"definitionKey\":\"images.create\",\"startingResource\":{\"kind\":\"Recipe\",\"id\":\"8f5a2b0e-0000-4000-8000-000000000001\"}}", "startingResource.kind")]
     [InlineData("{\"definitionKey\":\"recipe.improve\",\"startingResource\":{\"kind\":\"Recipe\",\"id\":\"00000000-0000-0000-0000-000000000000\"}}", "startingResource.id")]
     public async Task A_misshapen_start_names_the_field_at_fault(string json, string field)
     {
@@ -277,7 +279,7 @@ public sealed class WorkflowRunStartEndpointTests : IAsyncLifetime
             status = "Completed",
         }));
 
-        Assert.Equal(1, run.GetProperty("definitionVersion").GetInt32());
+        Assert.Equal(WorkflowCatalogue.RecipeCreateV2.Version, run.GetProperty("definitionVersion").GetInt32());
         Assert.Equal("InProgress", run.GetProperty("status").GetString());
 
         var id = run.GetProperty("id").GetGuid();

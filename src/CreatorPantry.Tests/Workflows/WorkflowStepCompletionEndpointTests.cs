@@ -254,11 +254,12 @@ public sealed class WorkflowStepCompletionEndpointTests : IAsyncLifetime
     public async Task Ready_to_finish_once_every_required_step_is_done_while_an_optional_one_is_still_offered()
     {
         using var client = await OwnerAAsync();
-        var runId = await StartAsync(client, "images.create");
+        // Pictures of a recipe: the journey with an optional last step, the lead picture, after the required ones.
+        var runId = await StartAsync(client, "images.recipe", new { kind = "Recipe", id = await CreateRecipeAsync(client) });
         var contextId = await SeedContextAsync(_fixture.WorkspaceA);
         var assetId = await SeedAsync(_fixture.WorkspaceA, "MediaAsset");
 
-        await CompleteAsync(client, runId, "about", await TokenAsync(client, runId), [new { kind = "CreativeContext", id = contextId }]);
+        await CompleteAsync(client, runId, "choose", await TokenAsync(client, runId), [new { kind = "CreativeContext", id = contextId }]);
         await CompleteAsync(client, runId, "plan", await TokenAsync(client, runId));
         var response = await CompleteAsync(client, runId, "make-and-keep", await TokenAsync(client, runId), [new { kind = "MediaAsset", id = assetId }]);
 

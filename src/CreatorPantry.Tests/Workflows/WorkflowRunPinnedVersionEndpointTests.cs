@@ -14,8 +14,8 @@ namespace CreatorPantry.Tests.Workflows;
 
 /// <summary>
 /// A run pinned to an older version of its workflow (13A.6): it reads as it began and is told a newer one exists,
-/// while a new run starts on the newest. The shipped catalogue has only ever had one version, so this host serves
-/// one with a second version of <c>recipe.create</c> beside the first.
+/// while a new run starts on the newest. This host serves the shipped catalogue with a further version of
+/// <c>recipe.create</c> on top of its two, whose copy differs, so the newest is one no real run has been started on.
 /// </summary>
 public sealed class WorkflowRunPinnedVersionEndpointTests : IAsyncLifetime
 {
@@ -53,7 +53,7 @@ public sealed class WorkflowRunPinnedVersionEndpointTests : IAsyncLifetime
 
         var warning = Assert.Single(run.GetProperty("warnings").EnumerateArray());
         Assert.Equal(WorkflowRunWarningCodes.NewerVersion, warning.GetProperty("code").GetString());
-        Assert.Equal(2, warning.GetProperty("latestVersion").GetInt32());
+        Assert.Equal(3, warning.GetProperty("latestVersion").GetInt32());
 
         // And it is still the first version afterwards: reading never moves a run.
         Assert.Equal(1, await InWorkspaceAsync(db => db.WorkflowRuns.Where(row => row.Id == runId).Select(row => row.DefinitionVersion).SingleAsync(Ct)));
@@ -80,7 +80,7 @@ public sealed class WorkflowRunPinnedVersionEndpointTests : IAsyncLifetime
         var run = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(2, run.GetProperty("definitionVersion").GetInt32());
+        Assert.Equal(3, run.GetProperty("definitionVersion").GetInt32());
         Assert.Equal("Make a recipe", run.GetProperty("goal").GetString());
         Assert.Equal("Begin your recipe", run.GetProperty("nextAction").GetProperty("title").GetString());
     }
@@ -127,21 +127,21 @@ public sealed class WorkflowRunPinnedVersionEndpointTests : IAsyncLifetime
         return await work(scope.ServiceProvider.GetRequiredService<CreatorPantryDbContext>());
     }
 
-    /// <summary>The shipped catalogue plus a second version of <c>recipe.create</c> whose copy differs.</summary>
+    /// <summary>The shipped catalogue plus a further version of <c>recipe.create</c> whose copy differs.</summary>
     private sealed class CatalogueWithASecondVersion : IWorkflowCatalogue
     {
-        private static readonly WorkflowDefinition RecipeCreateV2 = WorkflowCatalogue.RecipeCreateV1 with
+        private static readonly WorkflowDefinition RecipeCreateV3 = WorkflowCatalogue.RecipeCreateV2 with
         {
-            Version = 2,
+            Version = 3,
             Goal = "Make a recipe",
             Steps =
             [
-                WorkflowCatalogue.RecipeCreateV1.Steps[0] with { Title = "Begin your recipe" },
-                .. WorkflowCatalogue.RecipeCreateV1.Steps.Skip(1),
+                WorkflowCatalogue.RecipeCreateV2.Steps[0] with { Title = "Begin your recipe" },
+                .. WorkflowCatalogue.RecipeCreateV2.Steps.Skip(1),
             ],
         };
 
-        public IReadOnlyList<WorkflowDefinition> All { get; } = [.. WorkflowCatalogue.All, RecipeCreateV2];
+        public IReadOnlyList<WorkflowDefinition> All { get; } = [.. WorkflowCatalogue.All, RecipeCreateV3];
 
         public WorkflowDefinition? Find(WorkflowKey key, int version) =>
             All.FirstOrDefault(definition => definition.Key == key && definition.Version == version);

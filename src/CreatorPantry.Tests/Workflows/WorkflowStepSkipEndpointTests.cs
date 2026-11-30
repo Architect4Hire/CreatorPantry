@@ -109,7 +109,7 @@ public sealed class WorkflowStepSkipEndpointTests : IAsyncLifetime
     public async Task Passing_over_the_last_open_step_leaves_the_run_ready_to_be_finished()
     {
         using var client = await OwnerAsync();
-        var runId = await RunOnPlanAsync(client);
+        var runId = await RunOnPlanAsync(client, ofARecipe: true);
         await SkipAsync(client, runId, "plan", await TokenAsync(client, runId));
         var assetId = await InWorkspaceAsync(async db =>
         {
@@ -188,7 +188,7 @@ public sealed class WorkflowStepSkipEndpointTests : IAsyncLifetime
     public async Task Only_the_current_open_step_of_a_run_in_progress_is_passed_over()
     {
         using var client = await OwnerAsync();
-        var runId = await RunOnPlanAsync(client);
+        var runId = await RunOnPlanAsync(client, ofARecipe: true);
         var token = await TokenAsync(client, runId);
 
         var later = await SkipAsync(client, runId, "lead-picture", token);
@@ -375,18 +375,26 @@ public sealed class WorkflowStepSkipEndpointTests : IAsyncLifetime
     private static JsonElement Step(JsonElement run, string key) =>
         run.GetProperty("steps").EnumerateArray().Single(step => step.GetProperty("key").GetString() == key);
 
-    private async Task<Guid> StartAsync(GatewayClient client, string definitionKey)
+    private async Task<Guid> StartAsync(GatewayClient client, string definitionKey, Guid? fromRecipe = null)
     {
-        var response = await client.PostAsJsonAsync(RunsIn, new { definitionKey }, Guid.NewGuid().ToString(), Ct);
+        var response = fromRecipe is { } recipeId
+            ? await client.PostAsJsonAsync(
+                RunsIn, new { definitionKey, startingResource = new { kind = "Recipe", id = recipeId } }, Guid.NewGuid().ToString(), Ct)
+            : await client.PostAsJsonAsync(RunsIn, new { definitionKey }, Guid.NewGuid().ToString(), Ct);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         return (await BodyOf(response)).GetProperty("id").GetGuid();
     }
 
-    /// <summary>A pictures run with its first step done on an idea, now on the optional plan step.</summary>
-    private async Task<Guid> RunOnPlanAsync(GatewayClient client)
+    /// <summary>
+    /// A pictures run with its first step done, now on the optional plan step — on an idea, or with <paramref name="ofARecipe"/>
+    /// on a recipe, whose journey has a last, optional step (the lead picture) after the one that makes pictures.
+    /// </summary>
+    private async Task<Guid> RunOnPlanAsync(GatewayClient client, bool ofARecipe = false)
     {
-        var runId = await StartAsync(client, "images.create");
+        var runId = ofARecipe
+            ? await StartAsync(client, "images.recipe", await RecipeAsync(client))
+            : await StartAsync(client, "images.create");
         var contextId = await InWorkspaceAsync(async db =>
         {
             var context = CreativeContextSeeds.NewContext(DateTimeOffset.UtcNow);
@@ -397,12 +405,20 @@ public sealed class WorkflowStepSkipEndpointTests : IAsyncLifetime
         });
 
         var completed = await client.PostAsJsonAsync(
-            $"{RunsIn}/{runId}/steps/about/completion",
+            $"{RunsIn}/{runId}/steps/{(ofARecipe ? "choose" : "about")}/completion",
             new { results = new[] { new { kind = "CreativeContext", id = contextId } }, expectedConcurrencyToken = await TokenAsync(client, runId) },
             Ct);
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
 
         return runId;
+    }
+
+    private async Task<Guid> RecipeAsync(GatewayClient client)
+    {
+        var response = await client.PostAsJsonAsync($"/api/v1/workspaces/{_fixture.WorkspaceA.Slug}/recipes", new { title = "Plum galette" }, Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return (await BodyOf(response)).GetProperty("recipeId").GetGuid();
     }
 
     private async Task<string> TokenAsync(GatewayClient client, Guid runId) =>

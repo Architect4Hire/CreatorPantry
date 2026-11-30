@@ -225,7 +225,7 @@ public sealed class WorkflowRunListEndpointTests : IAsyncLifetime
         Assert.Equal("Grandma's soda bread", item.GetProperty("title").GetString());
         Assert.Equal("InProgress", item.GetProperty("status").GetString());
         Assert.Equal("recipe.create", item.GetProperty("definitionKey").GetString());
-        Assert.Equal(2, item.GetProperty("definitionVersion").GetInt32());
+        Assert.Equal(3, item.GetProperty("definitionVersion").GetInt32());
         Assert.Equal("Make a recipe", item.GetProperty("goal").GetString());
         Assert.Equal(me, item.GetProperty("owner").GetProperty("membershipId").GetGuid());
         Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("owner").GetProperty("displayName").GetString()));
@@ -521,7 +521,7 @@ public sealed class WorkflowRunListEndpointTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A run of <c>recipe.create</c> on its newest version here (2), on its first step, touched just now — shaped by
+    /// A run of <c>recipe.create</c> on its newest version here (3), on its first step, touched just now — shaped by
     /// <paramref name="shape"/> — written straight to the store, as no request could set its dates.
     /// </summary>
     private Task<Guid> SeedAsync(
@@ -531,7 +531,7 @@ public sealed class WorkflowRunListEndpointTests : IAsyncLifetime
         InWorkspaceAsync(workspace, async db =>
         {
             var run = WorkflowRunSeeds.Run(Now);
-            run.DefinitionVersion = 2;
+            run.DefinitionVersion = 3;
             run.StepCount = WorkflowCatalogue.RecipeCreateV1.Steps.Count;
             shape?.Invoke(run);
             db.WorkflowRuns.Add(run);
@@ -586,12 +586,12 @@ public sealed class WorkflowRunListEndpointTests : IAsyncLifetime
             string.CompareOrdinal(x.ToString("D").ToUpperInvariant(), y.ToString("D").ToUpperInvariant());
     }
 
-    /// <summary>The shipped catalogue plus a second version of <c>recipe.create</c> with its own goal and first step's title.</summary>
+    /// <summary>The shipped catalogue plus a further version of <c>recipe.create</c> with its own goal and first step's title.</summary>
     private sealed class CatalogueWithASecondVersion : IWorkflowCatalogue
     {
-        private static readonly WorkflowDefinition RecipeCreateV2 = WorkflowCatalogue.RecipeCreateV1 with
+        private static readonly WorkflowDefinition RecipeCreateV3 = WorkflowCatalogue.RecipeCreateV2 with
         {
-            Version = 2,
+            Version = 3,
             Goal = "Make a recipe",
             Steps =
             [
@@ -600,7 +600,7 @@ public sealed class WorkflowRunListEndpointTests : IAsyncLifetime
             ],
         };
 
-        public IReadOnlyList<WorkflowDefinition> All { get; } = [.. WorkflowCatalogue.All, RecipeCreateV2];
+        public IReadOnlyList<WorkflowDefinition> All { get; } = [.. WorkflowCatalogue.All, RecipeCreateV3];
 
         public WorkflowDefinition? Find(WorkflowKey key, int version) =>
             All.FirstOrDefault(definition => definition.Key == key && definition.Version == version);
