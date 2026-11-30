@@ -5,6 +5,13 @@ import { ContentPipelineBrandStatus } from '../content-pipeline/content-pipeline
 /** One part of the studio, for a guided step that shows only that part (13A.19). */
 export type ImageStudioPart = 'about' | 'plan' | 'make';
 
+/**
+ * What the first part asks about. `any` is the studio's own page: a recipe, a dish name or a description. A guided
+ * run is one of the other two — `recipe`, "Recipe food images", asks for a recipe and nothing else; `idea`, "Create
+ * food images", asks for a dish name or a description and never a recipe, which has a workflow of its own.
+ */
+export type ImageStudioSubject = 'any' | 'recipe' | 'idea';
+
 /** What the brand says a run starts with, as the host read it. */
 export interface ImageStudioHostBrand {
   readonly status: ContentPipelineBrandStatus;
@@ -29,6 +36,8 @@ export interface ImageStudioHostBrand {
 @Injectable()
 export class ImageStudioHost {
   part: ImageStudioPart = 'about';
+  /** What the first part asks about. The studio's own page, with no host, asks about any of them. */
+  subject: ImageStudioSubject = 'any';
   /** The piece of work, in place of the address's. Null begins one, filed on the creator's first answer. */
   contextId: string | null = null;
   /** A recipe to offer in the picker — the run's own — linked only when the creator chooses it. */

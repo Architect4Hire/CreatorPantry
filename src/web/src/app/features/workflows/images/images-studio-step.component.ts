@@ -9,21 +9,29 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CpNoticeComponent } from '@creator-pantry/ui';
 
 import { WorkflowResourcePointer, WorkflowRun } from '../../../models/workflow-run.models';
 import { BrandProfileService } from '../../../services/brand-profile.service';
 import { HANDOFF_ROUTES } from '../../../shared/use-this-in/handoff-destinations';
 import { workflowRunQuery } from '../../../shared/workflow-shell/workflow-return';
-import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
+import { WorkflowStepMenu, WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { ImageStudioComponent } from '../../image-studio/image-studio.component';
-import { ImageStudioHost, ImageStudioPart } from '../../image-studio/image-studio-host';
+import { ImageStudioHost, ImageStudioPart, ImageStudioSubject } from '../../image-studio/image-studio-host';
 import { contextPointer, newestLinked, runContextId } from '../creative-work/creative-work-run';
 
+/** The corner menu's item that carries this work on in the Image Studio. */
+const OPEN_IN_STUDIO = 'open-in-studio';
+
 /**
- * The first three steps of "Create food images" (13A.19) — what the picture is for, planning it, and making and
- * keeping pictures — each one part of the Image Studio, hosted ({@link ImageStudioHost}).
+ * The first three steps of "Create food images" and of "Recipe food images" (13A.19) — what the picture is for (or
+ * which recipe it is of), planning it, and making and keeping pictures — each one part of the Image Studio, hosted
+ * ({@link ImageStudioHost}).
+ *
+ * <p><strong>One studio, two journeys.</strong> They differ in one thing, the {@link subject}: "Create food images"
+ * asks for a dish name or a description and never a recipe, and "Recipe food images" asks for a recipe and is not done
+ * choosing until one is, which this step reports as well as the work so the run — and the server — hold both.</p>
  *
  * <p><strong>Orchestration only.</strong> Every field, request, cost notice and save is the studio's own panels',
  * so a picture made here and one made in the studio are the same work under the same piece of work. The step
@@ -40,7 +48,7 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
 @Component({
   selector: 'cp-images-studio-step',
   standalone: true,
-  imports: [RouterLink, CpNoticeComponent, ImageStudioComponent],
+  imports: [CpNoticeComponent, ImageStudioComponent],
   providers: [ImageStudioHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -59,13 +67,6 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
             here. It is still in the Image Studio.
           </cp-notice>
         }
-
-        @if (contextId(); as id) {
-          <p class="cp-muted elsewhere">
-            <a [routerLink]="studioLink(id)" [queryParams]="returnQuery()">Open this in the Image Studio</a>
-            to carry on with it there.
-          </p>
-        }
       }
     }
   `,
@@ -74,14 +75,15 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
       display: grid;
       gap: var(--cp-space-4);
     }
-
-    .elsewhere {
-      margin: 0;
-    }
   `,
 })
 export class ImagesStudioStepComponent implements OnInit {
   readonly part = input.required<ImageStudioPart>();
+  /**
+   * What the first part asks about: `recipe` for "Recipe food images", which is not done until a recipe is chosen, and
+   * `idea` for "Create food images", which asks for a dish name or a description and never a recipe.
+   */
+  readonly subject = input.required<Exclude<ImageStudioSubject, 'any'>>();
   readonly run = input.required<WorkflowRun>();
   readonly workspaceSlug = input.required<string>();
 
@@ -98,7 +100,39 @@ export class ImagesStudioStepComponent implements OnInit {
   /** A later part with no work to show: the first step's, which the run does not hold. */
   protected readonly missingWork = computed(() => this.part() !== 'about' && this.contextId() === null);
 
+  /**
+   * The recipe the work is about, when this journey is about one. It is what the first step names to the run beside the
+   * work, so the run holds the recipe for the steps after it and the server can say a recipe was chosen.
+   */
+  private readonly chosenRecipeId = computed(() =>
+    this.subject() === 'recipe' ? (this.studio()?.linkedRecipeId() ?? null) : null,
+  );
+
   protected readonly returnQuery = computed(() => workflowRunQuery(this.run().id));
+
+  private readonly router = inject(Router);
+
+  /**
+   * What the corner menu holds on any part: whatever the studio offers there, and, once the work is filed, "Open in the
+   * Image Studio" — somewhere to carry on with this same work, with the way back to this run. It is an extra, not a
+   * step, so it lives in the menu rather than as a line under the work.
+   */
+  private readonly menu = computed<WorkflowStepMenu | null>(() => {
+    const studio = this.studio()?.cardMenu() ?? null;
+    const id = this.contextId();
+    const items = [
+      ...(studio?.items ?? []),
+      ...(id === null ? [] : [{ id: OPEN_IN_STUDIO, label: 'Open in the Image Studio' }]),
+    ];
+
+    return items.length === 0
+      ? null
+      : {
+          label: studio?.label ?? 'More for this step',
+          items,
+          chosen: (chosen) => (chosen === OPEN_IN_STUDIO ? this.openInStudio() : studio?.chosen(chosen)),
+        };
+  });
 
   /** The pointer on its way to the run, which a move waits for. */
   private keeping: Promise<boolean> = Promise.resolve(true);
@@ -125,8 +159,9 @@ export class ImagesStudioStepComponent implements OnInit {
       // The studio says when and where the work is kept on every part, so the shell's footer line is left out.
       saysSaveStatus: true,
       flush: () => this.flush(),
-      // The studio's optional extras, in the corner of the shell's card: a brief, the run's own settings.
-      menu: computed(() => this.studio()?.cardMenu() ?? null),
+      // The extras in the corner of the shell's card: the studio's own (a brief, the run's settings) and, once there
+      // is work, the way to carry on with it in the Image Studio.
+      menu: this.menu,
       // Only the first part keeps its work in a draft: the later parts' actions take none, and the run already
       // links the piece of work the first part made.
       draft: computed(() => {
@@ -136,18 +171,27 @@ export class ImagesStudioStepComponent implements OnInit {
       results: computed(() => {
         const id = this.contextId();
         switch (this.part()) {
-          case 'about':
-            return id === null ? [] : [contextPointer(id)];
+          case 'about': {
+            if (id === null) return [];
+            const recipeId = this.chosenRecipeId();
+            return recipeId === null ? [contextPointer(id)] : [contextPointer(id), { kind: 'Recipe', id: recipeId }];
+          }
           case 'make':
             return this.kept();
           default:
             return [];
         }
       }),
+      // A journey about a recipe is not done choosing until one is chosen: Continue says so and takes the creator to it.
+      needs: computed(() =>
+        this.part() === 'about' && this.subject() === 'recipe' && this.chosenRecipeId() === null
+          ? { message: 'Choose the recipe the picture is of.', reveal: () => this.studio()?.focusQuestion() }
+          : null,
+      ),
       ready: computed(() => {
         switch (this.part()) {
           case 'about':
-            return this.contextId() !== null;
+            return this.contextId() !== null && (this.subject() !== 'recipe' || this.chosenRecipeId() !== null);
           case 'make':
             return this.kept().length > 0;
           default:
@@ -164,13 +208,21 @@ export class ImagesStudioStepComponent implements OnInit {
 
     this.contextId.set(contextId);
     this.host.part = this.part();
+    this.host.subject = this.subject();
     this.host.contextId = contextId;
-    // Offered on the first step only, and only offered: the run's recipe is linked when the creator chooses it.
-    this.host.suggestedRecipeId = this.part() === 'about' ? newestLinked(run, 'Recipe') : null;
+    // Offered on the first step of a journey about a recipe, and only offered: the run's recipe is linked when the
+    // creator chooses it. A journey about an idea has no recipe to offer.
+    this.host.suggestedRecipeId =
+      this.part() === 'about' && this.subject() === 'recipe' ? newestLinked(run, 'Recipe') : null;
     this.host.filed = (id) => this.filed(id);
     void this.readBrand(this.workspaceSlug());
 
     this.configured.set(true);
+  }
+
+  private openInStudio(): void {
+    const id = this.contextId();
+    if (id !== null) void this.router.navigate([...this.studioLink(id)], { queryParams: this.returnQuery() });
   }
 
   protected studioLink(contextId: string): readonly string[] {
