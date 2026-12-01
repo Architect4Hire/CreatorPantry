@@ -629,12 +629,41 @@ describe('DamAssetEditComponent', () => {
     expect(root().querySelector('[id="cp-dam-edit-add-tag"]')).toBeTruthy();
   });
 
-  it('says where tags come from when the workspace has none', async () => {
+  it('leaves the Tags part out when the picture has no tag and the workspace has none', async () => {
     await create({ tags: { status: 'found', tags: [] }, asset: asset({ tags: [] }) });
 
-    expect(text()).toContain('no tags yet');
-    expect(text()).toContain('when you tag a recipe');
+    expect(text()).not.toContain('Tags');
+    expect(text()).not.toContain('no tags yet');
     expect(root().querySelector('[id="cp-dam-edit-add-tag"]')).toBeNull();
+    // The rest of the form is untouched.
+    expect(field('title').value).toBe('Soda bread hero');
+  });
+
+  it('draws the Tags part for a picture that has a tag even when the workspace list is empty', async () => {
+    await create({ tags: { status: 'found', tags: [] } });
+
+    expect(chosenTags()).toEqual(['Weeknight']);
+  });
+
+  it('draws the Tags part, and the picker, when the workspace has tags though the picture has none', async () => {
+    await create({ asset: asset({ tags: [] }) });
+
+    expect(text()).toContain('No tags on this picture.');
+    expect(root().querySelector('[id="cp-dam-edit-add-tag"]')).toBeTruthy();
+  });
+
+  it('waits for the workspace’s tags before drawing the Tags part of a picture with none, so it does not flash', async () => {
+    await create({ tags: 'pending', asset: asset({ tags: [] }) });
+
+    expect(text()).not.toContain('Tags');
+    expect(root().querySelector('.tags-loading')).toBeNull();
+  });
+
+  it('still shows the way to try again when the workspace’s tags cannot be read, whatever the picture has', async () => {
+    await create({ tags: { status: 'unavailable' }, asset: asset({ tags: [] }) });
+
+    expect(text()).toContain("couldn't be loaded");
+    expect(hasButton('Try again')).toBeTrue();
   });
 
   it('names a retired tag the picture already carries, though the list no longer offers it', async () => {

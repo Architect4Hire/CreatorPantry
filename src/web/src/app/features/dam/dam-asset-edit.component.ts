@@ -176,6 +176,21 @@ export class DamAssetEditComponent {
   protected readonly showsDescribe = computed(() => this.sections() !== 'tags');
   protected readonly showsTags = computed(() => this.sections() !== 'describe');
 
+  /**
+   * Whether the Tags part is drawn. With no tag on the picture and none in the workspace there is nothing to
+   * remove and nothing to pick, so it is left out rather than shown empty. While the vocabulary is still being
+   * read it waits, so it does not appear and vanish; a failed read still shows, with its way to try again. A
+   * step that is only about tags always draws it.
+   */
+  protected readonly showsTagSection = computed(
+    () =>
+      this.showsTags() &&
+      (this.sections() === 'tags' ||
+        this.chosenTags().length > 0 ||
+        this.vocabulary().length > 0 ||
+        this.tagPhase() === 'unavailable'),
+  );
+
   /** True while a save is on its way, for a step's "Saving…". */
   readonly saving = computed(() => this.saveState() === 'saving');
 

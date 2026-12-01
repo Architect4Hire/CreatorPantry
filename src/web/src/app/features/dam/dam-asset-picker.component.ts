@@ -38,8 +38,13 @@ const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_ID = 'cp-dam-picker-search';
 
 /**
- * Choosing one picture that is already in the workspace's library: a search, a grid, and a Choose button on
- * each card.
+ * Choosing one picture that is already in the workspace's library: a search, and a grid in which clicking a
+ * picture chooses it.
+ *
+ * **The whole tile is the target, and the title is the control.** A click anywhere on a tile chooses it, but the
+ * one real control is the title, a button named "Choose …" — what a keyboard or a screen reader reaches, and
+ * what a click on the tile lands on. The picture's own "Try again", shown when it could not load, is its own
+ * control and chooses nothing.
  *
  * **It chooses and does nothing else.** There is no upload, no edit and no removal here, and it writes
  * nothing: what choosing a picture *means* — a recipe's step picture, a brand's logo — belongs to whoever
@@ -131,23 +136,22 @@ const SEARCH_ID = 'cp-dam-picker-search';
         @default {
           <ul cpCardGrid minColumn="9.5rem" aria-label="Library pictures">
             @for (asset of items(); track asset.id) {
-              <li class="tile">
+              <li class="tile choosable" (click)="onTileClick($event, asset)">
                 <!-- A grid: the picker says once that the library is loading, so its tiles stay quiet. -->
-                <cp-dam-asset-thumbnail [workspaceSlug]="workspaceSlug()" [asset]="asset" [announce]="false" />
-                <p class="tile-title">{{ asset.title }}</p>
+                <div class="picture">
+                  <cp-dam-asset-thumbnail [workspaceSlug]="workspaceSlug()" [asset]="asset" [announce]="false" />
+                </div>
+                <p class="tile-title">
+                  <button
+                    type="button"
+                    class="choose"
+                    [attr.data-choose]="asset.id"
+                    [attr.aria-label]="'Choose ' + asset.title"
+                  >
+                    {{ asset.title }}
+                  </button>
+                </p>
                 <p class="tile-facts">{{ versionCountText(asset) }}</p>
-                <button
-                  cpButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  [fullWidth]="true"
-                  [attr.data-choose]="asset.id"
-                  [attr.aria-label]="'Choose ' + asset.title"
-                  (click)="chosen.emit(asset)"
-                >
-                  Choose
-                </button>
               </li>
             }
           </ul>
@@ -191,10 +195,37 @@ const SEARCH_ID = 'cp-dam-picker-search';
         align-content: start;
         min-width: 0;
       }
+      .choosable {
+        padding: var(--cp-space-2);
+        border: 1px solid transparent;
+        border-radius: var(--cp-radius-lg);
+        cursor: pointer;
+        transition:
+          background var(--cp-duration-fast) var(--cp-ease),
+          border-color var(--cp-duration-fast) var(--cp-ease);
+      }
+      .choosable:hover {
+        border-color: var(--cp-card-edge);
+        background: var(--cp-surface-subtle);
+      }
+      .picture {
+        border-radius: var(--cp-radius-md);
+        overflow: hidden;
+      }
       .tile-title {
         margin: 0;
         font-weight: 600;
         overflow-wrap: anywhere;
+      }
+      .choose {
+        appearance: none;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
       }
       .tile-facts,
       .more {
@@ -312,6 +343,17 @@ export class DamAssetPickerComponent {
     this.loadingMore.set(true);
     this.loadMoreFailed.set(false);
     this.requests$.next({ cursor, generation: this.generation });
+  }
+
+  /**
+   * A click on a tile chooses it. The one thing on a tile that is not a choice is the picture's own retry, so a
+   * click that began on that button is left to it; the title button's click arrives here too, once, by bubbling.
+   */
+  protected onTileClick(event: Event, asset: DamAssetSummary): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest('button:not([data-choose])') !== null) return;
+
+    this.chosen.emit(asset);
   }
 
   protected versionCountText(asset: DamAssetSummary): string {

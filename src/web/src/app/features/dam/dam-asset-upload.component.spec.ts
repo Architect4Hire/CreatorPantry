@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject } from 'rxjs';
 
@@ -250,5 +250,171 @@ describe('DamAssetUploadComponent', () => {
 
     expect(text()).toContain('not a picture the library takes');
     expect(host.uploaded).toEqual([]);
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [DamAssetUploadComponent],
+  template: `<cp-dam-asset-upload [inline]="true" workspaceSlug="cozy-fall" (uploaded)="uploaded.push($event)" />`,
+})
+class InlineHostComponent {
+  readonly form = viewChild.required(DamAssetUploadComponent);
+  readonly uploaded: DamCreatedAsset[] = [];
+}
+
+describe('DamAssetUploadComponent, inline', () => {
+  let fixture: ComponentFixture<InlineHostComponent>;
+  let uploads: Subject<DamAssetUploadEvent>[];
+  let spy: jasmine.Spy;
+
+  const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const form = (): DamAssetUploadComponent => fixture.componentInstance.form();
+  const buttons = (): (string | undefined)[] =>
+    Array.from(root().querySelectorAll('button')).map((each) => each.textContent?.trim());
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i += 1) {
+      await delay(0);
+      fixture.detectChanges();
+    }
+  }
+
+  function chooseFile(): void {
+    const input = root().querySelector('input[type="file"]') as HTMLInputElement;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'IMG_0042.png', { type: 'image/png' }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+  }
+
+  function typeTitle(value: string): void {
+    const field = root().querySelector('#cp-dam-upload-title-field') as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  beforeEach(async () => {
+    uploads = [];
+    spy = jasmine.createSpy('upload').and.callFake(() => {
+      const subject = new Subject<DamAssetUploadEvent>();
+      uploads.push(subject);
+
+      return subject;
+    });
+
+    await TestBed.configureTestingModule({
+      imports: [InlineHostComponent],
+      providers: [{ provide: DamAssetService, useValue: { upload: spy } }],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(InlineHostComponent);
+    await settle();
+  });
+
+  it('opens as a drop zone and nothing else: no dialog, no button of its own, no fields yet', () => {
+    expect(root().querySelector('input[type="file"]')).not.toBeNull();
+    expect(root().querySelector('cp-dialog')).toBeNull();
+    expect(root().querySelector('#cp-dam-upload-title-field')).toBeNull();
+    expect(buttons()).toEqual(['Browse files']);
+    expect(form().dirty()).toBeFalse();
+  });
+
+  it('shows the chosen file with its preview and asks for the title then, taking focus to it', async () => {
+    chooseFile();
+    await settle();
+
+    expect(root().querySelector('input[type="file"]')).toBeNull();
+    expect(root().querySelector('.chosen-name')?.textContent).toContain('IMG_0042.png');
+    expect(root().querySelector('img.thumb')).not.toBeNull();
+    expect(root().querySelector('#cp-dam-upload-title-field')).not.toBeNull();
+    expect(document.activeElement).toBe(root().querySelector('#cp-dam-upload-title-field'));
+    expect(buttons()).toEqual(['Remove']);
+    expect(form().hasFile()).toBeTrue();
+    expect(form().dirty()).toBeTrue();
+    expect(form().readyToAdd()).withContext('a file is not enough, it needs its title').toBeFalse();
+  });
+
+  it('goes back to the drop zone when the file is removed', async () => {
+    chooseFile();
+    await settle();
+
+    (root().querySelector('.chosen button') as HTMLButtonElement).click();
+    await settle();
+
+    expect(root().querySelector('input[type="file"]')).not.toBeNull();
+    expect(form().dirty()).toBeFalse();
+  });
+
+  it('adds nothing for a step until there is a file and a title', async () => {
+    expect(await form().submitForStep()).toBeFalse();
+
+    chooseFile();
+    await settle();
+    expect(await form().submitForStep()).toBeFalse();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('marks what is missing and goes to it', async () => {
+    form().revealMissing();
+    await settle();
+    expect(root().textContent).toContain('Choose the picture to add');
+
+    chooseFile();
+    await settle();
+    form().revealMissing();
+    await settle();
+    expect(root().textContent).toContain('Give the picture a title');
+    expect(document.activeElement).toBe(root().querySelector('#cp-dam-upload-title-field'));
+  });
+
+  it('adds the picture for a step, answering true once it is in the library and clearing itself', async () => {
+    chooseFile();
+    await settle();
+    typeTitle('  Plum tart  ');
+    await settle();
+
+    const added = form().submitForStep();
+    await settle();
+    expect(spy.calls.mostRecent().args[2]).toEqual({ title: 'Plum tart', altText: '' });
+    expect(form().isUploading()).toBeTrue();
+
+    uploads[0].next({ kind: 'done', outcome: { status: 'created', asset: created('a9') } });
+
+    expect(await added).toBeTrue();
+    expect(fixture.componentInstance.uploaded.map((each) => each.id)).toEqual(['a9']);
+    expect(form().dirty()).toBeFalse();
+  });
+
+  it('answers false, with the reason on screen and the file still chosen, when the server refuses it', async () => {
+    chooseFile();
+    await settle();
+    typeTitle('Plum tart');
+    await settle();
+
+    const added = form().submitForStep();
+    await settle();
+    uploads[0].next({
+      kind: 'done',
+      outcome: { status: 'failed', reason: 'unsupported', fieldErrors: {} },
+    });
+
+    expect(await added).toBeFalse();
+    await settle();
+    expect(root().textContent).toContain('not a picture the library takes');
+    expect(form().hasFile()).toBeTrue();
+  });
+
+  it('answers false when the upload is cancelled', async () => {
+    chooseFile();
+    await settle();
+    typeTitle('Plum tart');
+    await settle();
+
+    const added = form().submitForStep();
+    await settle();
+    (root().querySelector('.chosen button') as HTMLButtonElement).click();
+
+    expect(await added).toBeFalse();
   });
 });

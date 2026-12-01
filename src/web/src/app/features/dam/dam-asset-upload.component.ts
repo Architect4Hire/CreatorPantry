@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -10,12 +13,15 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import {
   CpButtonComponent,
   CpDialogComponent,
   CpFieldComponent,
   CpFormSectionComponent,
+  CpNoticeComponent,
+  CpProgressComponent,
   CpUploadItem,
   CpUploaderComponent,
 } from '@creator-pantry/ui';
@@ -47,7 +53,7 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
  *
  * **The same kind of asset a kept generated picture becomes.** It lands in the library with a title and,
  * optionally, alt text, and the page it opens on is the one every asset has — where the rest of its details,
- * its recipe links, its versions and its uses are edited. This dialog asks only for what the library cannot
+ * its recipe links, its versions and its uses are edited. This form asks only for what the library cannot
  * do without.
  *
  * **The title is the creator's, never the filename.** A filename is untrusted display text and the server
@@ -61,80 +67,147 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
  *
  * **Progress is the real transfer**, **Cancel aborts it**, and **closing is refused while an upload runs**, so
  * a creator always sees how it ended.
+ *
+ * **Inline, it is the same form on a guided step** (13A.21): no dialog and no button of its own. It opens as a
+ * drop zone and nothing else; once a file is chosen it shows that file with a preview, and asks for the title
+ * then. The step's Continue is what adds it, through {@link submitForStep}.
  */
 @Component({
   selector: 'cp-dam-asset-upload',
   standalone: true,
-  imports: [CpButtonComponent, CpDialogComponent, CpFieldComponent, CpFormSectionComponent, CpUploaderComponent],
+  imports: [
+    NgTemplateOutlet,
+    CpButtonComponent,
+    CpDialogComponent,
+    CpFieldComponent,
+    CpFormSectionComponent,
+    CpNoticeComponent,
+    CpProgressComponent,
+    CpUploaderComponent,
+  ],
   template: `
-    <cp-dialog
-      [open]="open()"
-      title="Upload a picture"
-      description="Add one of your own pictures to the library."
-      titleId="cp-dam-upload-title"
-      (closed)="close()"
-      (keydown.escape)="close()"
-    >
-      <p class="legend">Title is required. Alt text is optional, and you can add the rest of the details afterwards.</p>
+    @if (inline()) {
+      @if (file(); as chosen) {
+        <div class="chosen">
+          @if (previewUrl(); as preview) {
+            <img class="thumb" [src]="preview" alt="" />
+          }
+          <div class="chosen-body">
+            <p class="chosen-name">{{ chosen.name }}</p>
+            @if (isUploading()) {
+              <cp-progress [value]="percent()" [label]="chosen.name" />
+            }
+          </div>
+          <button
+            cpButton
+            type="button"
+            variant="text"
+            size="sm"
+            (click)="isUploading() ? onCancelItem() : onRemoveFile()"
+          >
+            {{ isUploading() ? 'Cancel' : 'Remove' }}
+          </button>
+        </div>
 
-      <cp-form-section heading="The picture" [problem]="failure()">
+        @if (failure()) {
+          <cp-notice tone="error" role="alert">{{ failure() }}</cp-notice>
+        }
+
+        <div class="fields">
+          <ng-container [ngTemplateOutlet]="details" />
+        </div>
+      } @else {
         <cp-uploader
-          label="Choose the picture"
+          label="Drag a picture here"
           hint="PNG, JPEG, WebP or GIF, up to 32 MB."
           [accept]="accept"
-          [items]="uploadItems()"
           (filesSelected)="onFilesSelected($event)"
-          (remove)="onRemoveFile()"
-          (cancel)="onCancelItem()"
-          (retry)="upload()"
         />
 
         @if (fileError()) {
           <p class="file-error" role="alert">{{ fileError() }}</p>
         }
-      </cp-form-section>
+      }
+    } @else {
+      <cp-dialog
+        [open]="open()"
+        title="Upload a picture"
+        description="Add one of your own pictures to the library."
+        titleId="cp-dam-upload-title"
+        (closed)="close()"
+        (keydown.escape)="close()"
+      >
+        <p class="legend">
+          Title is required. Alt text is optional, and you can add the rest of the details afterwards.
+        </p>
 
-      <cp-form-section heading="About it">
-        <cp-field label="Title" forId="cp-dam-upload-title-field" [required]="true" [error]="titleError()">
-          <input
-            type="text"
-            id="cp-dam-upload-title-field"
-            autocomplete="off"
-            [attr.maxlength]="limits.titleMaxLength"
-            [disabled]="isUploading()"
-            [value]="title()"
-            (input)="setTitle($event)"
+        <cp-form-section heading="The picture" [problem]="failure()">
+          <cp-uploader
+            label="Choose the picture"
+            hint="PNG, JPEG, WebP or GIF, up to 32 MB."
+            [accept]="accept"
+            [items]="uploadItems()"
+            (filesSelected)="onFilesSelected($event)"
+            (remove)="onRemoveFile()"
+            (cancel)="onCancelItem()"
+            (retry)="upload()"
           />
-        </cp-field>
 
-        <cp-field
-          label="Alt text"
-          forId="cp-dam-upload-alt-field"
-          hint="What the picture shows, in your own words, for anyone who cannot see it."
-          [error]="altTextError()"
-        >
-          <textarea
-            rows="3"
-            id="cp-dam-upload-alt-field"
-            [attr.maxlength]="limits.altTextMaxLength"
-            [disabled]="isUploading()"
-            [value]="altText()"
-            (input)="setAltText($event)"
-          ></textarea>
-        </cp-field>
-      </cp-form-section>
+          @if (fileError()) {
+            <p class="file-error" role="alert">{{ fileError() }}</p>
+          }
+        </cp-form-section>
 
-      <div cpDialogActions>
-        <!-- "Close", not "Cancel": the uploader's own per-file control is already labelled Cancel. -->
-        <button cpButton variant="secondary" type="button" [disabled]="isUploading()" (click)="close()">Close</button>
-        <button cpButton [busy]="isUploading()" type="button" [disabled]="isUploading()" (click)="upload()">
-          {{ isUploading() ? 'Uploading…' : 'Add to the library' }}
-        </button>
-      </div>
-    </cp-dialog>
+        <cp-form-section heading="About it">
+          <ng-container [ngTemplateOutlet]="details" />
+        </cp-form-section>
+
+        <div cpDialogActions>
+          <!-- "Close", not "Cancel": the uploader's own per-file control is already labelled Cancel. -->
+          <button cpButton variant="secondary" type="button" [disabled]="isUploading()" (click)="close()">Close</button>
+          <button cpButton [busy]="isUploading()" type="button" [disabled]="isUploading()" (click)="upload()">
+            {{ isUploading() ? 'Uploading…' : 'Add to the library' }}
+          </button>
+        </div>
+      </cp-dialog>
+    }
+
+    <ng-template #details>
+      <cp-field label="Title" forId="cp-dam-upload-title-field" [required]="true" [error]="titleError()">
+        <input
+          type="text"
+          id="cp-dam-upload-title-field"
+          autocomplete="off"
+          [attr.maxlength]="limits.titleMaxLength"
+          [disabled]="isUploading()"
+          [value]="title()"
+          (input)="setTitle($event)"
+        />
+      </cp-field>
+
+      <cp-field
+        label="Alt text"
+        forId="cp-dam-upload-alt-field"
+        [hint]="inline() ? '' : 'What the picture shows, in your own words, for anyone who cannot see it.'"
+        [error]="altTextError()"
+      >
+        <textarea
+          rows="3"
+          id="cp-dam-upload-alt-field"
+          [attr.maxlength]="limits.altTextMaxLength"
+          [disabled]="isUploading()"
+          [value]="altText()"
+          (input)="setAltText($event)"
+        ></textarea>
+      </cp-field>
+    </ng-template>
   `,
   styles: [
     `
+      :host {
+        display: grid;
+        gap: var(--cp-space-4);
+      }
       .legend {
         margin: 0 0 var(--cp-space-4);
         color: var(--cp-text-muted);
@@ -145,6 +218,40 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
         color: var(--cp-danger);
         font-size: var(--cp-font-size-sm);
       }
+      .chosen {
+        display: flex;
+        align-items: center;
+        gap: var(--cp-space-4);
+        padding: var(--cp-space-3);
+        border: 1px solid var(--cp-border);
+        border-radius: var(--cp-radius-md);
+        background: var(--cp-surface);
+      }
+      .thumb {
+        flex: 0 0 auto;
+        width: 4.5rem;
+        height: 4.5rem;
+        object-fit: cover;
+        border-radius: var(--cp-radius-md);
+      }
+      .chosen-body {
+        display: grid;
+        flex: 1 1 auto;
+        gap: var(--cp-space-2);
+        min-width: 0;
+      }
+      .chosen-name {
+        margin: 0;
+        overflow: hidden;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fields {
+        display: grid;
+        gap: var(--cp-space-4);
+        max-width: var(--cp-measure-field);
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -152,8 +259,15 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
 export class DamAssetUploadComponent {
   private readonly assets = inject(DamAssetService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly open = input(false);
+  /**
+   * Draws the form in the page where it is placed, not in a dialog: the drop zone is the first thing on it and
+   * there is no Close and no button of its own, because the page's step adds the picture. `open` is then ignored.
+   */
+  readonly inline = input(false);
   readonly workspaceSlug = input.required<string>();
 
   readonly closed = output<void>();
@@ -172,6 +286,8 @@ export class DamAssetUploadComponent {
   protected readonly altText = signal('');
   protected readonly altTextError = signal('');
   protected readonly state = signal<UploadState>({ status: 'choosing' });
+  /** The chosen picture, shown small beside its name when inline. Revoked when the file changes or goes. */
+  protected readonly previewUrl = signal<string | null>(null);
 
   /**
    * The key this upload is made under. Held across retries of the same file and details — so a retry after a
@@ -182,8 +298,28 @@ export class DamAssetUploadComponent {
 
   private inFlight: Subscription | null = null;
 
+  /** Answers {@link submitForStep} when the upload it started ends, whichever way. */
+  private settled: ((added: boolean) => void) | null = null;
+
   /** True while an upload is running. Public, so the page can warn before navigating away from one. */
   readonly isUploading = computed(() => this.state().status === 'uploading');
+
+  /** True when a file is chosen. */
+  readonly hasFile = computed(() => this.file() !== null);
+
+  /** True when the file and the title it cannot be added without are both here. */
+  readonly readyToAdd = computed(() => this.file() !== null && this.title().trim() !== '');
+
+  /** True when there is a chosen file, typed detail or running upload to lose, so a page can warn before leaving. */
+  readonly dirty = computed(
+    () => this.file() !== null || this.title() !== '' || this.altText() !== '' || this.isUploading(),
+  );
+
+  protected readonly percent = computed(() => {
+    const state = this.state();
+
+    return state.status === 'uploading' ? (state.percent ?? 0) : 0;
+  });
 
   protected readonly failure = computed(() => {
     const state = this.state();
@@ -213,16 +349,62 @@ export class DamAssetUploadComponent {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.inFlight?.unsubscribe());
+    this.destroyRef.onDestroy(() => {
+      this.inFlight?.unsubscribe();
+      this.settle(false);
+    });
+
+    // A creator's own file shown back to them, by a URL that exists only for as long as the file is chosen.
+    effect((onCleanup) => {
+      const file = this.inline() ? this.file() : null;
+      if (file === null) {
+        untracked(() => this.previewUrl.set(null));
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      untracked(() => this.previewUrl.set(url));
+      onCleanup(() => URL.revokeObjectURL(url));
+    });
 
     // Each opening starts clean: a picture chosen in one visit must not still be sitting here for the next.
     effect(() => {
-      if (!this.open()) return;
+      if (this.inline() || !this.open()) return;
 
       untracked(() => {
         if (!this.isUploading()) this.reset();
       });
     });
+  }
+
+  /**
+   * For a guided step's Continue (13A.21): adds the chosen picture and says whether it is now in the library. False
+   * when there is not yet a file and a title to add, and when the server refused or the upload was cancelled — in
+   * which case the reason is already beside the form and the file is still chosen to try again.
+   */
+  submitForStep(): Promise<boolean> {
+    if (this.isUploading() || !this.readyToAdd()) return Promise.resolve(false);
+
+    return new Promise<boolean>((resolve) => {
+      this.settled = resolve;
+      this.upload();
+    });
+  }
+
+  /** Marks what the form still needs and takes the creator to it: the drop zone, then the title. */
+  revealMissing(): void {
+    const root = this.host.nativeElement;
+
+    if (this.file() === null) {
+      this.fileError.set('Choose the picture to add.');
+      root.querySelector<HTMLElement>('cp-uploader button')?.focus();
+      return;
+    }
+
+    if (this.title().trim() === '') {
+      this.titleError.set('Give the picture a title, so it can be found in the library.');
+      root.querySelector<HTMLElement>('#cp-dam-upload-title-field')?.focus();
+    }
   }
 
   protected onFilesSelected(files: FileList): void {
@@ -242,6 +424,8 @@ export class DamAssetUploadComponent {
     }
 
     this.file.set(file);
+    // The drop zone the creator used is gone, so focus goes to the next thing they are asked for.
+    if (this.inline()) this.focusAfterRender('#cp-dam-upload-title-field');
   }
 
   protected onRemoveFile(): void {
@@ -251,6 +435,7 @@ export class DamAssetUploadComponent {
     this.fileError.set('');
     this.idempotencyKey = null;
     this.state.set({ status: 'choosing' });
+    if (this.inline()) this.focusAfterRender('cp-uploader button');
   }
 
   /** The uploader's Cancel: aborts the upload while one runs, and otherwise drops the chosen file. */
@@ -270,6 +455,7 @@ export class DamAssetUploadComponent {
       message: 'That upload was cancelled. Your file and details are still here if you want to try again.',
     });
     this.cancelled.emit();
+    this.settle(false);
   }
 
   protected setTitle(event: Event): void {
@@ -324,12 +510,27 @@ export class DamAssetUploadComponent {
       this.uploaded.emit(outcome.asset);
       this.reset();
       this.closed.emit();
+      this.settle(true);
       return;
     }
 
     this.titleError.set(outcome.fieldErrors['title']?.[0] ?? '');
     this.altTextError.set(outcome.fieldErrors['altText']?.[0] ?? '');
     this.state.set({ status: 'failed', message: FAILURE_MESSAGE[outcome.reason] });
+    this.settle(false);
+  }
+
+  private settle(added: boolean): void {
+    const done = this.settled;
+    this.settled = null;
+    done?.(added);
+  }
+
+  /** For a control that does not exist until the next render. */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   private reset(): void {

@@ -126,6 +126,34 @@ describe('DamAssetPickerComponent', () => {
     expect(searchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('chooses a picture when its picture is clicked, once', async () => {
+    await create();
+
+    root().querySelector<HTMLElement>('.picture')!.click();
+
+    expect(host.chosen.map((asset) => asset.id)).toEqual(['a1']);
+  });
+
+  it('chooses once when the title is pressed, however the press arrives', async () => {
+    await create();
+
+    button('Choose Soda bread hero').click();
+
+    expect(host.chosen.map((asset) => asset.id)).toEqual(['a1']);
+  });
+
+  it('does not choose when the click was on another button inside the tile, such as the picture’s retry', async () => {
+    await create();
+
+    const tile = root().querySelector<HTMLElement>('.tile')!;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    tile.querySelector('.picture')!.appendChild(retry);
+    retry.click();
+
+    expect(host.chosen).toEqual([]);
+  });
+
   it('searches after a pause in typing, once, with the latest words', async () => {
     await create();
 
@@ -289,7 +317,10 @@ describe('DamAssetPickerComponent', () => {
     await create();
 
     expect(root().querySelector('label[for="cp-dam-picker-search"]')?.textContent).toContain('Search the library');
-    expect(button('Choose Soda bread hero').textContent?.trim()).toBe('Choose');
+    expect(button('Choose Soda bread hero').textContent?.trim()).toBe('Soda bread hero');
+    expect(Array.from(root().querySelectorAll('button')).some((each) => each.textContent?.trim() === 'Choose'))
+      .withContext('no separate Choose button')
+      .toBeFalse();
     expect(root().querySelector('[role="status"].cp-sr-only')?.textContent).toContain('1 of 1 pictures shown.');
     expect(root().querySelector('ul[aria-label="Library pictures"]')).not.toBeNull();
   });

@@ -28,13 +28,33 @@ const SLUG = 'sams-kitchen';
 
 // ---- The library's own parts, stood in for: each says what the step handed it, and is driven by the spec. ----
 
-@Component({ selector: 'cp-dam-asset-upload', template: `<p class="stub-upload">{{ open() }}</p>` })
+@Component({
+  selector: 'cp-dam-asset-upload',
+  template: `<p class="stub-upload">{{ inline() }}</p>`,
+  providers: [{ provide: DamAssetUploadComponent, useExisting: StubUpload }],
+})
 class StubUpload {
-  readonly open = input(false);
+  readonly inline = input(false);
   readonly workspaceSlug = input<string>();
   readonly uploaded = output<DamCreatedAsset>();
-  readonly cancelled = output<void>();
-  readonly closed = output<void>();
+  readonly dirty = signal(false);
+  readonly hasFile = signal(false);
+  readonly readyToAdd = signal(false);
+  readonly isUploading = signal(false);
+  /** What the next `submitForStep` answers; true also hands the step the asset it made, as the real form does. */
+  submitAnswer = true;
+  submits = 0;
+  reveals = 0;
+
+  submitForStep(): Promise<boolean> {
+    this.submits += 1;
+    if (this.submitAnswer) this.uploaded.emit({ id: 'asset-new', title: 'My loaf' } as DamCreatedAsset);
+    return Promise.resolve(this.submitAnswer);
+  }
+
+  revealMissing(): void {
+    this.reveals += 1;
+  }
 }
 
 @Component({ selector: 'cp-dam-asset-picker', template: `<p class="stub-picker"></p>` })
@@ -305,9 +325,13 @@ function stub<T>(fixture: ComponentFixture<unknown>, type: Type<T>): T {
   return fixture.debugElement.query((node) => node.componentInstance instanceof type).componentInstance;
 }
 
+const WAY_BUTTON: Readonly<Record<string, string>> = {
+  upload: 'Upload a new picture instead',
+  library: 'Choose one from your library',
+};
+
 async function chooseWay(fixture: ComponentFixture<unknown>, value: string): Promise<void> {
-  const radio = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`input[value="${value}"]`)!;
-  radio.click();
+  button(fixture, WAY_BUTTON[value])!.click();
   await settle(fixture);
 }
 
@@ -351,24 +375,112 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       expect(keepDraft).not.toHaveBeenCalled();
     });
 
-    it('offers three ways in on a run with no picture, and claims nothing made yet', async () => {
+    it('opens on the upload form, with the library one button away', async () => {
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
 
-      expect(text(fixture)).toContain('Upload a new picture');
+      expect(stub(fixture, StubUpload).inline()).toBeTrue();
       expect(text(fixture)).toContain('Choose one from your library');
-      expect(text(fixture)).toContain('Save one you kept but haven’t saved yet');
+      expect(text(fixture)).not.toContain('made with AI');
+      expect((fixture.nativeElement as HTMLElement).querySelector('cp-choice-group')).toBeNull();
+      expect(button(fixture, 'Upload a picture')).withContext('no button to open a dialog').toBeNull();
       expect(port.registration()!.ready!()).toBeFalse();
       expect(port.registration()!.results!()).toEqual([]);
+      expect(port.registration()!.unsaved()).withContext('nothing chosen yet').toBeFalse();
+    });
+
+    it('goes to another way and back, and puts the other ways away once a file is chosen', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+
+      await chooseWay(fixture, 'library');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.stub-picker')).not.toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.stub-upload')).toBeNull();
+
+      await chooseWay(fixture, 'upload');
+      stub(fixture, StubUpload).hasFile.set(true);
+      await settle(fixture);
+      expect(button(fixture, 'Choose one from your library'))
+        .withContext('switching would drop the chosen file')
+        .toBeNull();
+    });
+
+    it('warns before leaving while the form holds a chosen file, and not once it is left', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+
+      stub(fixture, StubUpload).dirty.set(true);
+      await settle(fixture);
+      expect(port.registration()!.unsaved()).toBeTrue();
+
+      await chooseWay(fixture, 'library');
+      expect(port.registration()!.unsaved()).withContext('the form is gone with its way').toBeFalse();
+    });
+
+    it('makes a chosen file the primary action, and says what is missing while there is none', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+      const registration = port.registration()!;
+
+      expect(registration.needs!()!.message).toBe('Choose a picture to upload.');
+      registration.needs!()!.reveal!();
+      expect(stub(fixture, StubUpload).reveals).toBe(1);
+
+      stub(fixture, StubUpload).hasFile.set(true);
+      await settle(fixture);
+      expect(registration.ready!()).toBeTrue();
+      expect(registration.needs!()!.message).toBe('Give the picture a title, so it can be found in your library.');
+      registration.needs!()!.reveal!();
+      expect(stub(fixture, StubUpload).reveals).toBe(2);
+
+      stub(fixture, StubUpload).hasFile.set(false);
+      await settle(fixture);
+      await chooseWay(fixture, 'library');
+      expect(registration.needs!()!.message).toBe('Choose a picture from your library.');
+      expect(registration.needs!()!.reveal).toBeUndefined();
+    });
+
+    it('adds the chosen picture when Continue flushes, and keeps it on the run', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+      const form = stub(fixture, StubUpload);
+      form.hasFile.set(true);
+      form.readyToAdd.set(true);
+
+      expect(await port.registration()!.flush()).toBeTrue();
+
+      expect(form.submits).toBe(1);
+      expect(keepDraft).toHaveBeenCalledOnceWith({ kind: 'MediaAsset', id: 'asset-new' });
+      expect(port.registration()!.results!()).toEqual([{ kind: 'MediaAsset', id: 'asset-new' }]);
+      expect(port.registration()!.needs!()).withContext('nothing left for Continue to ask for').toBeNull();
+    });
+
+    it('does not move on when the picture could not be added, leaving the file chosen to try again', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+      const form = stub(fixture, StubUpload);
+      form.readyToAdd.set(true);
+      form.submitAnswer = false;
+
+      expect(await port.registration()!.flush()).toBeFalse();
+      expect(keepDraft).not.toHaveBeenCalled();
+      expect(port.registration()!.results!()).toEqual([]);
+    });
+
+    it('does not move on when a picture was added but cannot be read back', async () => {
+      detail.and.returnValue(of({ status: 'unavailable' }));
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+      const form = stub(fixture, StubUpload);
+      form.readyToAdd.set(true);
+
+      expect(await port.registration()!.flush()).toBeFalse();
+    });
+
+    it('leaves a file with no title alone on a move, for Continue to ask for the title', async () => {
+      const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
+      const form = stub(fixture, StubUpload);
+      form.hasFile.set(true);
+
+      expect(await port.registration()!.flush()).toBeTrue();
+      expect(form.submits).toBe(0);
     });
 
     it('keeps an uploaded picture on the run as soon as it is in the library', async () => {
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'upload');
-
-      button(fixture, 'Upload a picture')!.click();
-      await settle(fixture);
-      expect(stub(fixture, StubUpload).open()).toBeTrue();
-      expect(port.registration()!.unsaved()).withContext('an upload is running').toBeTrue();
 
       stub(fixture, StubUpload).uploaded.emit({ id: 'asset-new', title: 'My loaf' } as DamCreatedAsset);
       await settle(fixture);
@@ -388,12 +500,15 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       expect(port.registration()!.ready!()).toBeTrue();
     });
 
-    it('finds pictures waiting to be saved on recent work, and only those', async () => {
+    it('offers AI pictures not yet saved above the library, found on recent work, and only those', async () => {
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
+      await chooseWay(fixture, 'library');
 
       expect(list).toHaveBeenCalledOnceWith(SLUG, null, 10);
-      expect(text(fixture)).toContain('From your 10 most recent pieces of work.');
+      expect(text(fixture)).toContain('Made with AI, not saved yet');
+      expect(text(fixture)).toContain('Kept in your 10 most recent pieces of work.');
+      expect(text(fixture)).toContain('In your library');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.stub-picker')).not.toBeNull();
       expect(text(fixture)).toContain('From “Plum galette week”');
       expect(text(fixture)).toContain('From “Untitled work”');
       const saves = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).filter(
@@ -404,7 +519,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
 
     it('saves a waiting picture on the work it was kept on, and keeps it on the run', async () => {
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
+      await chooseWay(fixture, 'library');
 
       (fixture.nativeElement as HTMLElement)
         .querySelector<HTMLButtonElement>('button[aria-label="Save this one: picture 1 from Plum galette week"]')!
@@ -418,32 +533,35 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       expect(keepDraft).toHaveBeenCalledOnceWith({ kind: 'MediaAsset', id: 'asset-saved' });
     });
 
-    it('leaves out a waiting picture the server no longer serves, and says when none is waiting', async () => {
+    it('leaves out a waiting picture the server no longer serves, and shows only the library when none is waiting', async () => {
       preview.and.callFake((_slug: string, id: string) =>
         of(id === 'img-1' ? { status: 'gone' } : { status: 'found', bytes: new Blob(['x']) }),
       );
       let fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
+      await chooseWay(fixture, 'library');
       expect(text(fixture)).not.toContain('Plum galette week');
       expect(text(fixture)).toContain('From “Untitled work”');
       fixture.destroy();
 
       getContext.and.returnValue(of({ status: 'found', context: context('ctx-1', 'Nothing kept', []) }));
       fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
-      expect(text(fixture)).toContain('Nothing is waiting to be saved from your 10 most recent pieces of work.');
+      await chooseWay(fixture, 'library');
+      expect(text(fixture)).not.toContain('Made with AI, not saved yet');
+      expect(text(fixture)).not.toContain('In your library');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.stub-picker')).not.toBeNull();
     });
 
-    it('says recent work could not be read, with a way to read it again', async () => {
+    it('says recent AI pictures could not be looked through, still offers the library, and can try again', async () => {
       list.and.returnValue(of({ status: 'unavailable' }));
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
-      expect(text(fixture)).toContain('Your recent work couldn’t be read just now.');
+      await chooseWay(fixture, 'library');
+      expect(text(fixture)).toContain('Your recent AI pictures couldn’t be looked through just now.');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.stub-picker')).not.toBeNull();
 
       list.and.returnValue(of({ status: 'found', page: { items: [], nextCursor: null } }));
       button(fixture, 'Try again')!.click();
       await settle(fixture);
-      expect(text(fixture)).toContain('Nothing is waiting to be saved');
+      expect(text(fixture)).not.toContain('couldn’t be looked through');
     });
 
     it('adds a new version beside the original and reads the picture again, also after a cancelled upload', async () => {
@@ -474,7 +592,8 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       const fixture = await render(AssetsAddStepComponent, { run: withPicture(), workspaceSlug: SLUG });
 
       expect(text(fixture)).toContain('isn’t in your library any more');
-      expect(text(fixture)).toContain('Upload a new picture');
+      expect(text(fixture)).toContain('Choose one from your library');
+      expect(stub(fixture, StubUpload).inline()).toBeTrue();
       expect(port.registration()!.ready!()).toBeFalse();
     });
 
@@ -492,7 +611,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
   });
 
   describe('describing and tagging', () => {
-    it('describes on one step with where it came from, and tags on another', async () => {
+    it('describes on one step and tags on another', async () => {
       let fixture = await render(AssetsDetailStepComponent, {
         mode: 'describe',
         run: withPicture(),
@@ -500,9 +619,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       });
       expect(stub(fixture, StubEdit).sections()).toBe('describe');
       expect(stub(fixture, StubEdit).inline()).toBeTrue();
-      expect(text(fixture)).toContain('Where it came from');
-      expect(text(fixture)).toContain('How it arrivedAI generated');
-      expect(text(fixture)).toContain('Plum galette');
+      expect(text(fixture)).not.toContain('Where it came from');
       fixture.destroy();
 
       fixture = await render(AssetsDetailStepComponent, { mode: 'tags', run: withPicture(), workspaceSlug: SLUG });
@@ -597,19 +714,19 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       expect(root(fixture).querySelector('cp-skeleton')).toBeNull();
     });
 
-    it('draws recent work arriving while it is looked through, and empties the status once it is', async () => {
+    it('says once that recent work is being looked through, and empties the status once it is', async () => {
       list.and.returnValue(NEVER);
       const fixture = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(fixture, 'waiting');
+      await chooseWay(fixture, 'library');
 
       expect(statuses(fixture)).toContain('Looking through your recent work…');
-      expect(root(fixture).querySelector('[aria-busy="true"] cp-skeleton')).not.toBeNull();
+      expect(root(fixture).querySelector('.stub-picker')).not.toBeNull();
       expect(shown(fixture, 'Looking through your recent work…')).toBeFalse();
       fixture.destroy();
 
       list.and.returnValue(of({ status: 'found', page: { items: [], nextCursor: null } }));
       const read = await render(AssetsAddStepComponent, { run: organizeRun([]), workspaceSlug: SLUG });
-      await chooseWay(read, 'waiting');
+      await chooseWay(read, 'library');
       expect(statuses(read).every((each) => each === '')).toBeTrue();
     });
 

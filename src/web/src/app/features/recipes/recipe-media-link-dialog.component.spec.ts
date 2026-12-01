@@ -155,7 +155,7 @@ describe('RecipeMediaLinkDialogComponent', () => {
     });
 
     it('names each choose button by its picture and announces how many are shown', () => {
-      expect(button('Choose Soda bread hero').textContent?.trim()).toBe('Choose');
+      expect(button('Choose Soda bread hero').textContent?.trim()).toBe('Soda bread hero');
       expect(root().querySelector('[role="status"].cp-sr-only')?.textContent).toContain('1 of 1 pictures shown.');
     });
 
