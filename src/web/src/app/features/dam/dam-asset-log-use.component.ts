@@ -119,17 +119,12 @@ const FIELD_IDS: Readonly<Record<DamUseField, string>> = {
         }
 
         <cp-form-section heading="Where and when">
-          <cp-field
-            label="Platform"
-            [forId]="ids.platformKey"
-            [required]="true"
-            hint="A short key of your own, like instagram or newsletter."
-            [error]="errorFor('platformKey')"
-          >
+          <cp-field label="Platform" [forId]="ids.platformKey" [required]="true" [error]="errorFor('platformKey')">
             <input
               type="text"
               [id]="ids.platformKey"
               autocomplete="off"
+              placeholder="A short key of your own, like instagram or newsletter."
               [attr.maxlength]="limits.platformMaxLength"
               [value]="form.platformKey"
               (input)="set('platformKey', $event)"
