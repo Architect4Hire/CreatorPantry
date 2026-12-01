@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import {
-  CpButtonComponent,
-  CpChoiceGroupComponent,
-  CpChoiceOption,
-  CpFormSectionComponent,
-  CpNoticeComponent,
-  CpSkeletonComponent,
-} from '@creator-pantry/ui';
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { CpButtonComponent, CpFormSectionComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { keeperReferencesOf } from '../../../models/creative-context.models';
@@ -24,7 +27,7 @@ import { DamLinkedAssetComponent } from '../../dam/dam-linked-asset.component';
 import { assetPointer, runAssetId } from './assets-run';
 import { AssetsWaitingPictureComponent } from './assets-waiting-picture.component';
 
-type Way = 'upload' | 'library' | 'waiting';
+type Way = 'upload' | 'library';
 
 type Chosen =
   | { readonly status: 'none' }
@@ -49,19 +52,11 @@ type WaitingRead =
 /** How many recent pieces of work are looked through for pictures waiting to be saved. */
 export const WAITING_LOOKBACK = 10;
 
-const WAYS: readonly CpChoiceOption[] = [
-  {
-    value: 'upload',
-    label: 'Upload a new picture',
-    hint: 'From your device. Your original is kept exactly as you upload it.',
-  },
-  { value: 'library', label: 'Choose one from your library', hint: 'A picture already saved in this workspace.' },
-  {
-    value: 'waiting',
-    label: 'Save one you kept but haven’t saved yet',
-    hint: 'A picture you kept while making pictures, still waiting to go in your library.',
-  },
-];
+/** What Continue says while there is still no picture, by the way in the creator is on. */
+const MISSING_PICTURE: Readonly<Record<Way, string>> = {
+  upload: 'Choose a picture to upload.',
+  library: 'Choose a picture from your library.',
+};
 
 /**
  * "Upload a picture or choose one", the first step of "Organize your pictures" (13A.21, DAM-001).
@@ -70,9 +65,10 @@ const WAYS: readonly CpChoiceOption[] = [
  * saving a waiting picture is the same save-to-library every picture-making screen uses. Each makes or names one
  * library asset; nothing here writes one.</p>
  *
- * <p><strong>Waiting pictures are looked for on recent work.</strong> No route lists the generated pictures kept
- * and not yet saved, so the step reads the {@link WAITING_LOOKBACK} most recent pieces of work and says so. One
- * already saved since is simply that library picture: saving it again answers with it.</p>
+ * <p><strong>Waiting pictures are offered with the library.</strong> Opening the library also looks for generated
+ * pictures kept and not yet saved. No route lists them, so the step reads the {@link WAITING_LOOKBACK} most recent
+ * pieces of work and says so. One already saved since is simply that library picture: saving it again answers with
+ * it.</p>
  *
  * <p><strong>A new version never replaces the original.</strong> Adding one is the library's version upload, which
  * makes the next numbered version and keeps every earlier one, bytes and all. There is no choosing an older
@@ -84,7 +80,6 @@ const WAYS: readonly CpChoiceOption[] = [
   imports: [
     NgTemplateOutlet,
     CpButtonComponent,
-    CpChoiceGroupComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
     DamAssetPickerComponent,
@@ -150,76 +145,71 @@ const WAYS: readonly CpChoiceOption[] = [
     }
 
     <ng-template #ways>
-      <cp-form-section heading="Add it">
-        <cp-choice-group
-          label="How do you want to add it?"
-          idPrefix="assets-add-"
-          [options]="wayOptions"
-          [value]="way() ? [way()!] : []"
-          (valueChange)="chooseWay($event)"
-        />
-      </cp-form-section>
-
       @switch (way()) {
         @case ('upload') {
-          <div class="cp-actions">
-            <button cpButton type="button" variant="primary" (click)="uploading.set(true)">Upload a picture</button>
-          </div>
-          <cp-dam-asset-upload
-            [open]="uploading()"
-            [workspaceSlug]="workspaceSlug()"
-            (uploaded)="onUploaded($event)"
-            (cancelled)="uploading.set(false)"
-            (closed)="uploading.set(false)"
-          />
+          <!-- Continue adds it: this form has no button of its own. -->
+          <cp-dam-asset-upload [inline]="true" [workspaceSlug]="workspaceSlug()" (uploaded)="onUploaded($event)" />
+          @if (!uploadHasFile()) {
+            <div class="cp-actions">
+              <button cpButton type="button" variant="text" (click)="chooseWay('library')">
+                Choose one from your library
+              </button>
+            </div>
+          }
         }
         @case ('library') {
-          <cp-dam-asset-picker [workspaceSlug]="workspaceSlug()" [active]="true" (chosen)="onPicked($event)" />
-        }
-        @case ('waiting') {
-          <!-- Always present while this way in is open (APP-003): the one place it says it is still looking. -->
+          <div class="cp-actions">
+            <button cpButton type="button" variant="text" (click)="chooseWay('upload')">
+              Upload a new picture instead
+            </button>
+          </div>
+
+          <!-- Always present while the library is open (APP-003): the one place it says it is still looking. -->
           <p class="cp-sr-only" role="status">{{
             waiting().status === 'loading' ? 'Looking through your recent work…' : ''
           }}</p>
-          @switch (waiting().status) {
-            @case ('loading') {
-              <!-- The recent work arriving, as a few rows. -->
-              <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
-            }
-            @case ('unavailable') {
-              <cp-notice tone="error" role="alert">
-                Your recent work couldn’t be read just now.
-                <button cpButton type="button" variant="secondary" size="sm" (click)="readWaiting()">Try again</button>
-              </cp-notice>
-            }
-            @case ('ready') {
-              @if (waitingPictures().length === 0) {
-                <p class="plain">Nothing is waiting to be saved from your {{ lookback }} most recent pieces of work.</p>
-              } @else {
-                <p class="plain cp-muted">From your {{ lookback }} most recent pieces of work.</p>
-                <ul class="waiting">
-                  @for (picture of waitingPictures(); track picture.generatedImageId; let index = $index) {
-                    <li>
-                      <cp-assets-waiting-picture
-                        [workspaceSlug]="workspaceSlug()"
-                        [generatedImageId]="picture.generatedImageId"
-                        (gone)="dropWaiting(picture.generatedImageId)"
-                      />
-                      <span>From “{{ picture.workName }}”</span>
-                      <button
-                        cpButton
-                        type="button"
-                        variant="secondary"
-                        [attr.aria-label]="'Save this one: picture ' + (index + 1) + ' from ' + picture.workName"
-                        (click)="saveWaiting(picture, $event)"
-                      >
-                        Save this one
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
-            }
+
+          @if (waiting().status === 'unavailable') {
+            <cp-notice tone="warning" role="status">
+              Your recent AI pictures couldn’t be looked through just now.
+              <button cpButton type="button" variant="secondary" size="sm" (click)="readWaiting()">Try again</button>
+            </cp-notice>
+          }
+
+          @if (waitingPictures().length > 0) {
+            <!-- Pictures made with AI and kept, not yet in the library: saving one is what puts it there. -->
+            <cp-form-section
+              heading="Made with AI, not saved yet"
+              [intro]="'Kept in your ' + lookback + ' most recent pieces of work.'"
+            >
+              <ul class="waiting">
+                @for (picture of waitingPictures(); track picture.generatedImageId; let index = $index) {
+                  <li>
+                    <cp-assets-waiting-picture
+                      [workspaceSlug]="workspaceSlug()"
+                      [generatedImageId]="picture.generatedImageId"
+                      (gone)="dropWaiting(picture.generatedImageId)"
+                    />
+                    <span>From “{{ picture.workName }}”</span>
+                    <button
+                      cpButton
+                      type="button"
+                      variant="secondary"
+                      [attr.aria-label]="'Save this one: picture ' + (index + 1) + ' from ' + picture.workName"
+                      (click)="saveWaiting(picture, $event)"
+                    >
+                      Save this one
+                    </button>
+                  </li>
+                }
+              </ul>
+            </cp-form-section>
+
+            <cp-form-section heading="In your library">
+              <cp-dam-asset-picker [workspaceSlug]="workspaceSlug()" [active]="true" (chosen)="onPicked($event)" />
+            </cp-form-section>
+          } @else {
+            <cp-dam-asset-picker [workspaceSlug]="workspaceSlug()" [active]="true" (chosen)="onPicked($event)" />
           }
 
           @if (saving(); as picture) {
@@ -242,10 +232,6 @@ const WAYS: readonly CpChoiceOption[] = [
     :host {
       display: grid;
       gap: var(--cp-space-4);
-    }
-
-    .plain {
-      margin: 0;
     }
 
     .waiting {
@@ -272,12 +258,14 @@ export class AssetsAddStepComponent implements OnInit {
   private readonly contexts = inject(CreativeContextService);
   private readonly port = inject(WorkflowStepPort);
 
-  protected readonly wayOptions = WAYS;
+  /** The upload form, while the step is on that way in: it holds the file, and Continue is what adds it. */
+  private readonly form = viewChild(DamAssetUploadComponent);
+
   protected readonly lookback = WAITING_LOOKBACK;
 
   protected readonly chosen = signal<Chosen>({ status: 'none' });
-  protected readonly way = signal<Way | null>(null);
-  protected readonly uploading = signal(false);
+  /** Opens on uploading: the drop zone is the first thing in the step, and the other ways are a button away. */
+  protected readonly way = signal<Way>('upload');
   protected readonly versioning = signal(false);
   protected readonly waiting = signal<WaitingRead>({ status: 'idle' });
   protected readonly saving = signal<Waiting | null>(null);
@@ -288,7 +276,11 @@ export class AssetsAddStepComponent implements OnInit {
   /** The button a dialog was opened from, so focus goes back there when it closes. */
   private opener: HTMLElement | null = null;
   private keeping: Promise<boolean> = Promise.resolve(true);
+  /** The read of the picture last opened, so Continue can wait for one it has just added. */
+  private opening: Promise<void> = Promise.resolve();
   private gone = false;
+
+  protected readonly uploadHasFile = computed(() => this.form()?.hasFile() ?? false);
 
   protected readonly asset = computed(() => {
     const chosen = this.chosen();
@@ -319,9 +311,20 @@ export class AssetsAddStepComponent implements OnInit {
     destroyRef.onDestroy(() => (this.gone = true));
 
     const unregister = this.port.register({
-      // Every way in is a command the server answers; there is nothing held here to keep before a move.
-      unsaved: computed(() => this.uploading() || this.versioning()),
+      unsaved: computed(() => (this.form()?.dirty() ?? false) || this.versioning()),
+      saving: computed(() => this.form()?.isUploading() ?? false),
+      // Choosing and saving a picture are commands the server answers. A picture waiting in the upload form is the
+      // one thing held here: Continue adds it, and moves on only once it is in the library and the run holds it.
+      // A file with no title yet is left for `needs` to say, rather than refusing Back or leaving for it.
       flush: async () => {
+        const form = this.form();
+        if (form?.readyToAdd()) {
+          if (!(await form.submitForStep())) return false;
+          await this.opening;
+          await this.keeping;
+          return this.asset() !== null;
+        }
+
         await this.keeping;
         return true;
       },
@@ -333,7 +336,25 @@ export class AssetsAddStepComponent implements OnInit {
         const asset = this.asset();
         return asset === null ? [] : [assetPointer(asset.id)];
       }),
-      ready: computed(() => this.asset() !== null),
+      // A chosen file is what Continue is about to add, so it is the step's primary action from then on.
+      ready: computed(() => this.asset() !== null || this.uploadHasFile()),
+      needs: computed(() => {
+        const status = this.chosen().status;
+        if (status === 'ready' || status === 'loading' || status === 'unavailable') return null;
+
+        const way = this.way();
+        if (way === 'upload' && this.uploadHasFile()) {
+          return {
+            message: 'Give the picture a title, so it can be found in your library.',
+            reveal: () => this.form()?.revealMissing(),
+          };
+        }
+
+        return {
+          message: MISSING_PICTURE[way],
+          ...(way === 'upload' ? { reveal: () => this.form()?.revealMissing() } : {}),
+        };
+      }),
     });
     destroyRef.onDestroy(unregister);
   }
@@ -348,20 +369,21 @@ export class AssetsAddStepComponent implements OnInit {
     if (assetId !== null) void this.open(assetId, false);
   }
 
-  protected chooseWay(values: readonly string[]): void {
-    const way = (values[0] ?? null) as Way | null;
+  protected chooseWay(way: Way): void {
     this.way.set(way);
-    if (way === 'waiting' && this.waiting().status !== 'ready') void this.readWaiting();
+    // The library is also where AI pictures not yet saved are offered, so they are looked for when it opens.
+    if (way === 'library' && this.waiting().status !== 'ready' && this.waiting().status !== 'loading') {
+      void this.readWaiting();
+    }
   }
 
   protected chooseAgain(): void {
     this.chosen.set({ status: 'none' });
-    this.way.set(null);
+    this.way.set('upload');
     this.port.announce('Choose a different picture.');
   }
 
   protected onUploaded(asset: DamCreatedAsset): void {
-    this.uploading.set(false);
     void this.open(asset.id, true, `“${asset.title}” is in your library.`);
   }
 
@@ -439,7 +461,12 @@ export class AssetsAddStepComponent implements OnInit {
   }
 
   /** Reads the picture, and — for one just added or chosen — keeps it on the run so coming back finds it. */
-  private async open(assetId: string, keep: boolean, said?: string): Promise<void> {
+  private open(assetId: string, keep: boolean, said?: string): Promise<void> {
+    this.opening = this.read(assetId, keep, said);
+    return this.opening;
+  }
+
+  private async read(assetId: string, keep: boolean, said?: string): Promise<void> {
     this.chosen.set({ status: 'loading', assetId });
 
     const outcome = await firstValueFrom(this.assets.detail(this.workspaceSlug(), assetId));
