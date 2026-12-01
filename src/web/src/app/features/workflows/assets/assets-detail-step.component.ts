@@ -9,24 +9,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import {
-  CpButtonComponent,
-  CpFactComponent,
-  CpFactsComponent,
-  CpFormSectionComponent,
-  CpNoticeComponent,
-  CpSkeletonComponent,
-} from '@creator-pantry/ui';
+import { CpButtonComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { ContentChannel } from '../../../models/brand-profile.models';
-import { DAM_ASSET_KIND_LABELS, DamAssetDetail } from '../../../models/dam-asset.models';
+import { DamAssetDetail } from '../../../models/dam-asset.models';
 import { WorkflowRun } from '../../../models/workflow-run.models';
 import { BrandProfileService } from '../../../services/brand-profile.service';
 import { DamAssetService } from '../../../services/dam-asset.service';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { DamAssetEditComponent } from '../../dam/dam-asset-edit.component';
-import { DamAssetLineageComponent } from '../../dam/dam-asset-lineage.component';
 import { runAssetId } from './assets-run';
 
 type Read =
@@ -38,7 +30,7 @@ type Read =
 
 /**
  * "Describe it" and "Tag it" in "Organize your pictures" (13A.21, DAM-UI-004): the library's own edit form, in
- * place, showing the part the step is about — with, on "Describe it", where the picture came from.
+ * place, showing the part the step is about.
  *
  * <p><strong>Continue saves.</strong> The form sends only what changed, as a merge patch quoting the token of the
  * read it was composed against. Nothing changed is nothing sent. A field the server refuses is said beside it, and
@@ -50,16 +42,7 @@ type Read =
 @Component({
   selector: 'cp-assets-detail-step',
   standalone: true,
-  imports: [
-    CpButtonComponent,
-    CpFactComponent,
-    CpFactsComponent,
-    CpFormSectionComponent,
-    CpNoticeComponent,
-    DamAssetEditComponent,
-    DamAssetLineageComponent,
-    CpSkeletonComponent,
-  ],
+  imports: [CpButtonComponent, CpNoticeComponent, DamAssetEditComponent, CpSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Always present, and outside the busy lines (APP-003): the one place this step says it is still loading. -->
@@ -89,10 +72,6 @@ type Read =
       }
       @case ('ready') {
         @if (asset(); as shown) {
-          @if (mode() === 'describe') {
-            <!-- Which fields are needed, said once: the shell's legend says only whether the step is. -->
-            <p class="legend cp-muted">Only the title is needed. Leave anything else empty to clear it.</p>
-          }
           <cp-dam-asset-edit
             [inline]="true"
             [sections]="mode() === 'tags' ? 'tags' : 'describe'"
@@ -102,22 +81,6 @@ type Read =
             (saved)="onSaved($event)"
             (refreshed)="onRefreshed($event)"
           />
-
-          @if (mode() === 'describe') {
-            <cp-form-section
-              heading="Where it came from"
-              intro="What made this picture, and where it is used. Read only."
-            >
-              <dl cpFacts>
-                <div cpFact label="How it arrived">{{ kindLabel(shown) }}</div>
-                <div cpFact label="Versions">{{ shown.versions.length }}</div>
-                @if (shown.brandProfileCount) {
-                  <div cpFact label="Brand">Used by your brand profile</div>
-                }
-              </dl>
-              <cp-dam-asset-lineage [workspaceSlug]="workspaceSlug()" [asset]="shown" />
-            </cp-form-section>
-          }
         }
       }
     }
@@ -126,10 +89,6 @@ type Read =
     :host {
       display: grid;
       gap: var(--cp-space-8);
-    }
-
-    .legend {
-      margin: 0;
     }
   `,
 })
@@ -188,10 +147,6 @@ export class AssetsDetailStepComponent implements OnInit {
         ? { status: 'ready', asset: outcome.asset }
         : { status: outcome.status === 'not_found' ? 'gone' : 'unavailable' },
     );
-  }
-
-  protected kindLabel(asset: DamAssetDetail): string {
-    return DAM_ASSET_KIND_LABELS[asset.kind];
   }
 
   protected onSaved(asset: DamAssetDetail): void {

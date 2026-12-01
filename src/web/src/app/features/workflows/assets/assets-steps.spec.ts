@@ -492,7 +492,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
   });
 
   describe('describing and tagging', () => {
-    it('describes on one step with where it came from, and tags on another', async () => {
+    it('describes on one step and tags on another', async () => {
       let fixture = await render(AssetsDetailStepComponent, {
         mode: 'describe',
         run: withPicture(),
@@ -500,9 +500,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       });
       expect(stub(fixture, StubEdit).sections()).toBe('describe');
       expect(stub(fixture, StubEdit).inline()).toBeTrue();
-      expect(text(fixture)).toContain('Where it came from');
-      expect(text(fixture)).toContain('How it arrivedAI generated');
-      expect(text(fixture)).toContain('Plum galette');
+      expect(text(fixture)).not.toContain('Where it came from');
       fixture.destroy();
 
       fixture = await render(AssetsDetailStepComponent, { mode: 'tags', run: withPicture(), workspaceSlug: SLUG });

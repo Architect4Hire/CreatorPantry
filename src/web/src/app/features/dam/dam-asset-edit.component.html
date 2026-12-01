@@ -173,7 +173,7 @@
       </cp-form-section>
     }
 
-    @if (showsTags()) {
+    @if (showsTagSection()) {
       <cp-form-section heading="Tags" intro="Tags come from this workspace's own list.">
         @if (chosenTags().length === 0) {
           <p class="plain cp-muted">No tags on this picture.</p>
@@ -243,22 +243,7 @@
       </cp-form-section>
     }
 
-    @if (inline()) {
-      <div class="cp-actions">
-        <button
-          cpButton
-          [busy]="saveState() === 'saving'"
-          type="button"
-          variant="secondary"
-          [disabled]="busy() || conflicted() || !dirty()"
-          (click)="save()"
-        >
-          {{ saveState() === 'saving' ? 'Saving…' : 'Save changes' }}
-        </button>
-      </div>
-    }
-
-    <!-- So Enter in a text box saves. The visible Save is the drawer's footer, or the inline button above. -->
+    <!-- So Enter in a text box saves. The visible Save is the drawer's footer; a step's Continue saves inline. -->
     <button type="submit" hidden tabindex="-1"></button>
   </form>
 </ng-template>

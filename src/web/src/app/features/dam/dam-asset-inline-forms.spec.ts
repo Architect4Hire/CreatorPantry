@@ -147,6 +147,13 @@ describe('The library’s forms, inline on a guided step (13A.21)', () => {
       expect(el().textContent).toContain('Tags come from this workspace');
     });
 
+    it('has no Save button of its own, because the step’s Continue saves', async () => {
+      await mount('edit');
+
+      const labels = Array.from(el().querySelectorAll('button')).map((each) => each.textContent?.trim());
+      expect(labels).not.toContain('Save changes');
+    });
+
     it('lets a step move on without a request when nothing changed', async () => {
       await mount('edit');
 
