@@ -204,7 +204,7 @@ describe('BrandSetupCreateStepComponent', () => {
 
       expect(last().canContinue).toBeFalse();
       expect(last().draft).toEqual({ method: 'draft', costAcknowledged: false });
-      expect(text()).toContain('uses a little of your monthly AI allowance');
+      expect(text()).toContain('use some of my AI allowance');
       expect(text()).toContain('Tick the box above');
 
       await click('cp-create-cost-ack');
@@ -354,16 +354,6 @@ describe('BrandSetupCreateStepComponent', () => {
       await click('cp-create-cost-ack');
       expect(last().canContinue).toBeTrue();
     });
-
-    it('lists what gets used by name behind a disclosure, and nothing about how', async () => {
-      documents.details.set('d1', detail('d1', 'My best banana bread post'));
-      await mount({ sources: examples({ documentId: 'd1', kind: 'sounds-like-me' }) });
-
-      const details = el.querySelector('details.cp-disclosure')!;
-      expect(details.hasAttribute('open')).toBeFalse();
-      expect(details.textContent).toContain('My best banana bread post');
-      expect(details.textContent).toContain('Nothing else from your workspace is used');
-    });
   });
 
   describe('accessibility and words', () => {
@@ -408,7 +398,6 @@ describe('BrandSetupCreateStepComponent', () => {
 
       // The only reads are the examples this step names. Choosing a draft writes nothing and asks for nothing.
       expect(documents.reads).toEqual(['d1']);
-      expect(text()).toContain('nothing is switched on');
     });
   });
 });

@@ -6,10 +6,7 @@
     <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
   } @else if (entries().length === 0) {
     <cp-form-section heading="Nothing to check here">
-      <p class="cp-muted">
-        You haven't added any written examples, so there's no text to check. You can carry on, or go back a step to add
-        some.
-      </p>
+      <p class="cp-muted"> You haven't added any written examples, so there's no text to check. </p>
       @if (note()) {
         <cp-notice role="status">{{ note() }}</cp-notice>
       }
@@ -18,10 +15,7 @@
       }
     </cp-form-section>
   } @else {
-    <cp-form-section
-      heading="Your examples"
-      intro="Check the words we read from each one, fix anything that's wrong, or leave an example out."
-    >
+    <cp-form-section heading="Your examples" intro="Check the words we read from each one.">
       @if (undecided() > 0) {
         <cp-notice tone="warning" role="status">
           {{ undecided() === 1 ? '1 example still needs' : undecided() + ' examples still need' }} your OK before you
