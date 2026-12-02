@@ -3,7 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { CpButtonComponent, CpDialogComponent, CpFieldComponent, CpNoticeComponent } from '@creator-pantry/ui';
 
 import { BrandStyleGuideVersionRow } from '../../models/brand-style-guide.models';
-import { BrandStyleGuideActiveVersion, BrandStyleGuideService } from '../../services/brand-style-guide.service';
+import {
+  BrandStyleGuideActiveVersion,
+  BrandStyleGuideFailure,
+  BrandStyleGuideService,
+} from '../../services/brand-style-guide.service';
 
 /** What the host is told when an activation succeeded. */
 export interface BrandStyleGuideVersionActivated {
@@ -59,6 +63,12 @@ let nextInstance = 0;
  * order, which is the line the design-system skill draws between a modal that asks a question and a modal
  * that holds a form.
  *
+ * **A version that is not approved yet is approved first, in the same confirmation.** The Owner who switches a
+ * voice on is the one who may approve it, and asking twice for one intention is friction, so the dialog says both
+ * and does both: the approval, then the activation, each its own request with its own key because the server
+ * records them as two decisions. If the approval lands and the activation does not, the approval is remembered
+ * and a retry goes straight to the activation.
+ *
  * Mounted only while an activation is being composed, so being in the DOM is what makes it open.
  */
 @Component({
@@ -101,6 +111,9 @@ export class BrandGuideActivateComponent {
   readonly reason = signal('');
   readonly reasonMaxLength = REASON_MAX_LENGTH;
 
+  /** True once this dialog has approved the version, so a retry after a failed activation does not approve again. */
+  readonly approvedHere = signal(false);
+
   private readonly stateSignal = signal<ActivateState>({ status: 'ready' });
   readonly state = this.stateSignal.asReadonly();
 
@@ -110,6 +123,9 @@ export class BrandGuideActivateComponent {
 
   /** The version that would stop being the default, when one would. */
   readonly replacing = computed(() => this.expectedActiveVersionNumber());
+
+  /** Whether confirming has to approve the version first: it is not approved, and this dialog has not done so yet. */
+  readonly willApprove = computed(() => this.version().status !== 'Approved' && !this.approvedHere());
 
   /** Whether this version already holds the default, in which case activating it writes nothing. */
   readonly isAlreadyActive = computed(() => this.version().isActive);
@@ -151,6 +167,8 @@ export class BrandGuideActivateComponent {
   // own key — replaying the old one would answer with the response to words since rewritten.
   private pendingIdempotencyKey: string | null = null;
   private pendingRequestSignature: string | null = null;
+  // The approval has nothing that varies between tries, so one key serves every try.
+  private readonly approveKey = crypto.randomUUID();
 
   async submit(): Promise<void> {
     if (this.submitting()) return;
@@ -160,6 +178,21 @@ export class BrandGuideActivateComponent {
     const reason = this.reason().trim();
 
     this.stateSignal.set({ status: 'submitting' });
+
+    if (this.willApprove()) {
+      const approval = await this.guides.approve(
+        this.workspaceSlug(),
+        this.guideId(),
+        versionNumber,
+        null,
+        this.approveKey,
+      );
+      if (approval.status !== 'approved') {
+        this.stateSignal.set(this.stateFor(approval.reason));
+        return;
+      }
+      this.approvedHere.set(true);
+    }
 
     const outcome = await this.guides.activate(
       this.workspaceSlug(),
@@ -180,40 +213,32 @@ export class BrandGuideActivateComponent {
       return;
     }
 
-    switch (outcome.reason) {
+    this.stateSignal.set(this.stateFor(outcome.reason, outcome.active));
+  }
+
+  /** What a refusal, of the approval or of the activation, says in this dialog. */
+  private stateFor(reason: BrandStyleGuideFailure, active?: BrandStyleGuideActiveVersion): ActivateState {
+    switch (reason) {
       case 'activation_conflict':
-        this.stateSignal.set({
-          status: 'conflict',
-          active: outcome.active ?? { guideId: null, versionId: null, versionNumber: null },
-        });
-        return;
+        return { status: 'conflict', active: active ?? { guideId: null, versionId: null, versionNumber: null } };
       case 'unapproved':
-        this.stateSignal.set({ status: 'unapproved' });
-        return;
+        return { status: 'unapproved' };
       case 'stale':
-        this.stateSignal.set({ status: 'stale' });
-        return;
+        return { status: 'stale' };
       case 'empty':
-        this.stateSignal.set({ status: 'empty' });
-        return;
+        return { status: 'empty' };
       case 'archived':
-        this.stateSignal.set({ status: 'archived' });
-        return;
+        return { status: 'archived' };
       case 'not_found':
-        this.stateSignal.set({ status: 'not_found' });
-        return;
+        return { status: 'not_found' };
       case 'forbidden':
-        this.stateSignal.set({ status: 'forbidden' });
-        return;
+        return { status: 'forbidden' };
       case 'key_reused':
-        this.stateSignal.set({ status: 'key_conflict' });
-        return;
+        return { status: 'key_conflict' };
       case 'invalid':
-        this.stateSignal.set({ status: 'invalid' });
-        return;
+        return { status: 'invalid' };
       default:
-        this.stateSignal.set({ status: 'unavailable' });
-        return;
+        return { status: 'unavailable' };
     }
   }
 

@@ -3,7 +3,7 @@
      listener, because the library dialog has none. -->
 <cp-dialog
   [open]="true"
-  [title]="'Write with version ' + version().versionNumber + '?'"
+  [title]="(willApprove() ? 'Approve and write with version ' : 'Write with version ') + version().versionNumber + '?'"
   [titleId]="reasonFieldId + '-title'"
   (closed)="close()"
 >
@@ -16,6 +16,13 @@
        place an active guide has any effect is "Test my style". Promising more was concealing the absence of an
        activation effect from the one person making a workspace-wide decision. Restore the fuller wording when
        those two prompts land, and not before. -->
+  @if (willApprove()) {
+    <p class="explain">
+      Version {{ version().versionNumber }} hasn't been approved yet. Confirming approves it first, then makes it the
+      default.
+    </p>
+  }
+
   <p class="explain">
     Version {{ version().versionNumber }} becomes this workspace's default voice, and the one
     <strong>Test my style</strong> writes from. Blog, caption and newsletter generation does not read it yet, so nothing
@@ -37,6 +44,10 @@
     <cp-notice tone="warning">
       Version {{ version().versionNumber }} is already what this workspace writes with, so this would change nothing.
     </cp-notice>
+  }
+
+  @if (approvedHere() && state().status !== 'submitting') {
+    <cp-notice role="status">Version {{ version().versionNumber }} is approved.</cp-notice>
   }
 
   <cp-field
@@ -123,7 +134,7 @@
     <!-- Disabled, never removed: taking away the button a creator has just pressed drops their focus to the
          top of the document at the moment the refusal is announced. -->
     <button cpButton type="button" [disabled]="submitting() || !canRetry()" [busy]="submitting()" (click)="submit()">
-      {{ submitting() ? 'Setting…' : 'Write with this version' }}
+      {{ submitting() ? 'Setting…' : willApprove() ? 'Approve and switch on' : 'Write with this version' }}
     </button>
   </div>
 </cp-dialog>
