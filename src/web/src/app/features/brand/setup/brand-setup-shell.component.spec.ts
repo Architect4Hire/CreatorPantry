@@ -230,6 +230,20 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+/** An item of the card's "More for this setup" menu: open it, then choose. */
+async function chooseMore(label: string): Promise<void> {
+  const trigger = root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+  if (!trigger) throw new Error('no more-menu');
+  trigger.click();
+  await settle();
+  const item = Array.from(root().querySelectorAll<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')).find(
+    (each) => each.textContent?.trim() === label,
+  );
+  if (!item) throw new Error('no menu item ' + label);
+  item.click();
+  await settle();
+}
+
 function report(overrides: Partial<BrandSetupStepReport> = {}): BrandSetupStepReport {
   return { canContinue: true, isDirty: false, draft: null, ...overrides };
 }
@@ -286,7 +300,7 @@ describe('BrandSetupShellComponent', () => {
       expect(router.url).toBe(`/${SLUG}/brand/setup/goals`);
     });
 
-    it('mounts the guide editor, and its Save draft writes through the shell', async () => {
+    it('mounts the guide editor, and what is typed there is kept through the shell', async () => {
       const draftJson = JSON.stringify({
         goals: { purposes: ['blog'], audience: 'home-cooks', channels: ['blog'] },
         style: { choices: { voice: ['warm-friend'] }, notes: {} },
@@ -306,13 +320,12 @@ describe('BrandSetupShellComponent', () => {
       voice.dispatchEvent(new Event('input'));
       await settle();
 
-      await click('Save draft');
+      await chooseMore('Save and exit');
       const written = JSON.parse(save.calls.mostRecent().args[1].draftJson) as Record<string, unknown>;
       const sections = (written['edit'] as { sections: { id: string; body: string; edited: boolean }[] }).sections;
       expect(sections.find((each) => each.id === 'voice')).toEqual(
         jasmine.objectContaining({ body: 'I sound like me.', edited: true }),
       );
-      expect(text()).toContain('Saved at');
     });
 
     it('mounts the guide-building step and saves the choice it reports', async () => {
@@ -400,21 +413,17 @@ describe('BrandSetupShellComponent', () => {
       expect(live?.textContent).toBe('Step 2 of 7: How you sound');
     });
 
-    it('states what the step needs once, above its sections, rather than field by field', async () => {
+    it('draws no help drawer or legend on a step: the heading and the form say it', async () => {
       await create();
-      const legend = root().querySelector('.legend');
-      expect(legend?.textContent).toContain("Tell us what you're creating for");
+      expect(root().querySelector('.legend')).toBeNull();
+      expect(root().querySelector('details.help')).toBeNull();
+      expect(text()).not.toContain('Need help with this step');
 
-      // One per step, and the step's own body never repeats optionality on a field.
-      expect(root().querySelectorAll('.legend').length).toBe(1);
-      expect(text()).not.toMatch(/\(optional\)/);
-    });
-
-    it('offers plain-language help for the step in a disclosure', async () => {
-      await create();
-      const help = root().querySelector('details.help');
-      expect(help?.querySelector('summary')?.textContent).toContain('Need help');
-      expect(help?.textContent).not.toMatch(/model|prompt|embedding/i);
+      await answerGoals();
+      await click('Continue');
+      expect(heading().textContent).toBe('How you sound');
+      expect(root().querySelector('.legend')).toBeNull();
+      expect(text()).not.toContain('Need help with this step');
     });
 
     it('is operable by keyboard: every action is a native button or link', async () => {
@@ -595,7 +604,7 @@ describe('BrandSetupShellComponent', () => {
     it('goes back to the run on Save and exit', async () => {
       await create({ url: `/${SLUG}/brand/setup/goals?workflowRun=${RUN}` });
       await edit();
-      await click('Save and exit');
+      await chooseMore('Save and exit');
 
       expect(save).toHaveBeenCalled();
       expect(router.url).toBe(`/${SLUG}/workflows/runs/${RUN}`);
@@ -609,11 +618,11 @@ describe('BrandSetupShellComponent', () => {
     });
   });
 
-  describe('Save and exit, Cancel and unsaved edits', () => {
+  describe('Save and exit and unsaved edits', () => {
     it('Save and exit flushes then goes to the brand page', async () => {
       await create();
       await edit();
-      await click('Save and exit');
+      await chooseMore('Save and exit');
       expect(save).toHaveBeenCalled();
       expect(router.url).toBe(`/${SLUG}/brand`);
       expect(confirm).not.toHaveBeenCalled();
@@ -623,45 +632,23 @@ describe('BrandSetupShellComponent', () => {
       await create();
       save.and.resolveTo({ status: 'unavailable' });
       await edit();
-      await click('Save and exit');
+      await chooseMore('Save and exit');
       expect(router.url).toBe(`/${SLUG}/brand/setup/goals`);
       expect(text()).toContain('nothing has been discarded');
       expect(shell.data().draft['goals']).toEqual({ note: 'hello' });
     });
 
-    it('Cancel with nothing unsaved leaves without asking', async () => {
+    it('keeps leaving and starting again in one menu at the card corner, with no Cancel', async () => {
       await create();
-      await click('Cancel');
-      expect(confirm).not.toHaveBeenCalled();
-      expect(router.url).toBe(`/${SLUG}/brand`);
-    });
-
-    it('Cancel with unsaved edits confirms, and "keep editing" stays', async () => {
-      await create();
-      save.and.resolveTo({ status: 'unavailable' }); // keep the edit unsaved
-      await edit();
-      confirm.and.resolveTo(false);
-      await click('Cancel');
-      expect(confirm).toHaveBeenCalledTimes(1);
-      expect(confirm.calls.mostRecent().args[0].tone).toBe('danger');
-      expect(router.url).toBe(`/${SLUG}/brand/setup/goals`);
-    });
-
-    it('Cancel saves pending edits first and leaves without asking when that works', async () => {
-      await create();
-      await edit();
-      await click('Cancel');
-      expect(save).toHaveBeenCalledTimes(1);
-      expect(confirm).not.toHaveBeenCalled();
-      expect(router.url).toBe(`/${SLUG}/brand`);
-    });
-
-    it('Cancel with unsaved edits leaves when the creator agrees', async () => {
-      await create();
-      save.and.resolveTo({ status: 'unavailable' });
-      await edit();
-      await click('Cancel');
-      expect(router.url).toBe(`/${SLUG}/brand`);
+      expect(button('Save and exit')).toBeNull();
+      expect(button('Cancel')).toBeNull();
+      root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger')!.click();
+      await settle();
+      const items = Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((each) =>
+        each.textContent?.trim(),
+      );
+      // A draft is saved as soon as there is an answer; before that there is nothing to start over from.
+      expect(items[0]).toBe('Save and exit');
     });
 
     it('guards router navigation away, but never a move between steps', async () => {
@@ -723,7 +710,7 @@ describe('BrandSetupShellComponent', () => {
     it('deletes the draft and returns to step 1 with nothing marked done', async () => {
       await create({ sessions: { [SLUG]: session() } });
       await click('Continue');
-      await click('Start over');
+      await chooseMore('Start over');
       expect(del).toHaveBeenCalledOnceWith(SLUG);
       expect(router.url).toBe(`/${SLUG}/brand/setup/goals`);
       expect(heading().textContent).toBe("What you're making");
@@ -736,7 +723,7 @@ describe('BrandSetupShellComponent', () => {
       await click('Continue'); // resume at "Your examples"
       await edit({ note: 'mine' });
       del.and.resolveTo({ status: 'conflict' });
-      await click('Start over');
+      await chooseMore('Start over');
 
       expect(router.url).toBe(`/${SLUG}/brand/setup/examples`);
       expect(heading().textContent).toBe('Your examples');

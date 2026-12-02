@@ -9,16 +9,6 @@ import { decodeEnum, isRecord } from './recipe.models';
 export interface BrandSetupStepDefinition {
   readonly slug: string;
   readonly label: string;
-  /** Plain-language help for the step. No model, prompt or embedding vocabulary. */
-  readonly help: string;
-  /**
-   * The step's one sentence about what has to be answered, shown above its sections by the shell.
-   *
-   * Said once per step, never field by field: marking one optional field among a dozen unmarked ones makes the
-   * rest read as required (DESIGN-SYSTEM.md). Which way round it runs is the step's own business — most of this
-   * wizard is optional and says so, while the first step names the two answers it needs.
-   */
-  readonly legend: string;
   /** What the placeholder body says until the step is built. */
   readonly comingSoon: string;
   /** An optional step may be skipped; the creator is never forced through it. */
@@ -29,56 +19,42 @@ export const BRAND_SETUP_STEPS = [
   {
     slug: 'goals',
     label: "What you're making",
-    help: 'Tell us what you create and who it is for, so everything that follows starts from the right place. You can change your answers later.',
-    legend: "Tell us what you're creating for and where you'll share it. Everything else is optional.",
     comingSoon: 'Choosing what you make and who it is for is coming soon.',
     skippable: false,
   },
   {
     slug: 'style',
     label: 'How you sound',
-    help: 'A few easy choices about how you like to write: friendly or formal, short or chatty. There are no wrong answers.',
-    legend: 'Every question here is optional, and there are no wrong answers.',
     comingSoon: 'Describing how you like to sound is coming soon.',
     skippable: false,
   },
   {
     slug: 'examples',
     label: 'Your examples',
-    help: 'Writing you are proud of helps show your style. This step is optional, and you can skip it if you would rather describe your style in your own words.',
-    legend: 'Examples are optional. Add as many or as few as you like, or skip this step.',
     comingSoon: 'Adding examples of your writing is coming soon.',
     skippable: true,
   },
   {
     slug: 'review-text',
     label: 'Check the text',
-    help: 'If you added examples, you can check that the words we read from them are right before they are used. Nothing is used until you say so.',
-    legend: 'Check the words we read from each example. Nothing is used until you say so.',
     comingSoon: 'Checking the text from your examples is coming soon.',
     skippable: true,
   },
   {
     slug: 'create',
     label: 'Build your guide',
-    help: 'Choose whether to have a first draft of your guide written for you, or to write it yourself. Either way, you stay in charge.',
-    legend: 'Choose how your guide gets written. Nothing is switched on yet.',
     comingSoon: 'Building your guide is coming soon.',
     skippable: false,
   },
   {
     slug: 'edit',
     label: 'Review your guide',
-    help: 'Read your guide one section at a time and change anything that does not sound like you. Your edits always win.',
-    legend: "Write or change anything that doesn't sound like you. Your edits always win.",
     comingSoon: 'Reviewing and editing your guide is coming soon.',
     skippable: false,
   },
   {
     slug: 'finish',
     label: 'Try it and decide',
-    help: 'Read back what you have written, then decide what happens to it: switch it on, or keep it as a draft. Finishing setup does not switch anything on by itself.',
-    legend: 'Decide what happens to your guide. Nothing is switched on until you say so.',
     comingSoon: 'Trying your guide and deciding is coming soon.',
     skippable: false,
   },

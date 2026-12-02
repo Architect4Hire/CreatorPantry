@@ -34,12 +34,6 @@ describe('brand setup models', () => {
     ]);
   });
 
-  it('keeps step help free of model, prompt and embedding vocabulary', () => {
-    for (const step of BRAND_SETUP_STEPS) {
-      expect(`${step.help} ${step.comingSoon}`).not.toMatch(/\b(model|prompt|embedding|token|llm)s?\b/i);
-    }
-  });
-
   it('decodes a session and rejects malformed ones', () => {
     expect(decodeBrandSetupSession(WIRE)?.rowVersion).toBe('AAAB');
     expect(decodeBrandSetupSession({ ...WIRE, status: 'weird' })).toBeNull();
