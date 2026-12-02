@@ -48,9 +48,7 @@ type Read =
         </cp-notice>
       }
       @case ('none') {
-        <p class="plain"
-          >A few short questions about what you make and how you write, then a guide built from your answers.</p
-        >
+        <p class="plain">Answer a few questions and we’ll write your guide.</p>
         <div class="cp-actions">
           <a cpButton variant="primary" [routerLink]="setupLink('goals')" [queryParams]="returnQuery()"
             >Start the setup</a
