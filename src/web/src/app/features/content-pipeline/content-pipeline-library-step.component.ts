@@ -463,7 +463,7 @@ function blockedReason(image: StagedImage | null): string {
   if (image === null) {
     return 'This picture is no longer part of the run, so it cannot be saved.';
   }
-  if (image.status === 'Rejected') return 'This picture was declined, so it cannot be saved.';
+  if (image.status === 'Rejected') return 'This picture was deleted, so it cannot be saved.';
   if (image.status === 'Expired') {
     return 'This picture was held past the time generated pictures are kept for, so it cannot be saved.';
   }
