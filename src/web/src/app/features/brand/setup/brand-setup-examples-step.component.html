@@ -1,21 +1,15 @@
 <div class="examples">
-  <cp-form-section heading="What does this example show?" intro="Choose this first, then add your example below.">
+  <!-- One place to add: say what the example shows, then give it. -->
+  <cp-form-section heading="Add an example" intro="What does it show?">
     <cp-choice-group
       label="What does this example show?"
       idPrefix="cp-examples-kind-"
+      layout="fit"
       [options]="kindChoices"
       [value]="kind() ? [kind()!] : []"
       (valueChange)="chooseKind($event)"
     />
-  </cp-form-section>
-
-  <cp-form-section heading="Add an example">
-    @if (!canAdd()) {
-      <p class="cp-muted">Choose what your example shows above, then add it here.</p>
-    } @else {
-      <p class="cp-muted"
-        >Adding as: <strong>{{ selectedKind()?.label }}</strong></p
-      >
+    @if (canAdd()) {
       <cp-uploader
         label="Drop a file here, or browse"
         hint="PDF, Word, text, web page or image. Up to 20 MB, or 5 MB for text files."
@@ -100,113 +94,94 @@
           </div>
         </div>
       }
-
-      <details class="cp-disclosure">
-        <summary>More options</summary>
-        <div class="more-body">
-          <cp-field
-            label="Who is this written for?"
-            forId="cp-examples-audience"
-            hint="Applies to the examples you add next."
-          >
-            <input
-              id="cp-examples-audience"
-              type="text"
-              [maxLength]="audienceMax"
-              [value]="audience()"
-              (input)="setAudience($event)"
-            />
-          </cp-field>
-        </div>
-      </details>
     }
   </cp-form-section>
 
-  <cp-form-section heading="Your examples">
-    <!-- Always present, so its words change rather than arrive with it (AU.6.3). -->
-    <p class="cp-sr-only" role="status">{{
-      library() === 'loading' && entries().length === 0 ? 'Checking your examples…' : ''
-    }}</p>
-    @if (library() === 'loading' && entries().length === 0) {
-      <!-- The examples arriving as rows. -->
-      <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
-    }
-    @if (library() === 'degraded') {
-      <cp-notice role="status"
-        >We couldn't check your earlier examples just now. They're still saved, and you can keep going.</cp-notice
-      >
-    }
-    @if (note()) {
-      <cp-notice role="status">{{ note() }}</cp-notice>
-    }
+  <!-- Always present, even while nothing is listed, so its words change rather than arrive with it (AU.6.3). -->
+  <p class="cp-sr-only" role="status">{{
+    library() === 'loading' && entries().length === 0 ? 'Checking your examples…' : ''
+  }}</p>
 
-    @if (entries().length === 0 && library() !== 'loading') {
-      <p class="cp-muted">Nothing added yet. That's fine. You can add examples now or come back later.</p>
-    } @else if (entries().length > 0) {
-      @for (entry of entries(); track entry.id) {
-        <cp-brand-setup-example
-          [title]="entry.name"
-          [meta]="metaOf(entry)"
-          [tone]="toneOf(entry)"
-          [status]="statusOf(entry)"
-          [note]="entry.status === 'failed' ? failureText(entry) : ''"
+  @if (showList()) {
+    <cp-form-section heading="Your examples">
+      @if (library() === 'loading' && entries().length === 0) {
+        <!-- The examples arriving as rows. -->
+        <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
+      }
+      @if (library() === 'degraded') {
+        <cp-notice role="status"
+          >We couldn't check your earlier examples just now. They're still saved, and you can keep going.</cp-notice
         >
-          <ng-container exampleActions>
-            @switch (entry.status) {
-              @case ('adding') {
-                <button
-                  cpButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  [attr.aria-label]="'Stop adding ' + entry.name"
-                  (click)="cancel(entry.id)"
-                  >Stop</button
-                >
-              }
-              @case ('added') {
-                <button
-                  cpButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  [attr.aria-label]="'Remove ' + entry.name + ' from this step'"
-                  (click)="remove(entry.id)"
-                  >Remove</button
-                >
-              }
-              @case ('failed') {
-                @if (retryable(entry)) {
+      }
+      @if (note()) {
+        <cp-notice role="status">{{ note() }}</cp-notice>
+      }
+
+      @if (entries().length > 0) {
+        @for (entry of entries(); track entry.id) {
+          <cp-brand-setup-example
+            [title]="entry.name"
+            [meta]="metaOf(entry)"
+            [tone]="toneOf(entry)"
+            [status]="statusOf(entry)"
+            [note]="entry.status === 'failed' ? failureText(entry) : ''"
+          >
+            <ng-container exampleActions>
+              @switch (entry.status) {
+                @case ('adding') {
                   <button
                     cpButton
                     type="button"
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    [attr.aria-label]="'Try adding ' + entry.name + ' again'"
-                    (click)="retry(entry.id)"
-                    >Try again</button
+                    [attr.aria-label]="'Stop adding ' + entry.name"
+                    (click)="cancel(entry.id)"
+                    >Stop</button
                   >
                 }
-                <button
-                  cpButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  [attr.aria-label]="'Remove ' + entry.name + ' from this step'"
-                  (click)="remove(entry.id)"
-                  >Remove</button
-                >
+                @case ('added') {
+                  <button
+                    cpButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    [attr.aria-label]="'Remove ' + entry.name + ' from this step'"
+                    (click)="remove(entry.id)"
+                    >Remove</button
+                  >
+                }
+                @case ('failed') {
+                  @if (retryable(entry)) {
+                    <button
+                      cpButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      [attr.aria-label]="'Try adding ' + entry.name + ' again'"
+                      (click)="retry(entry.id)"
+                      >Try again</button
+                    >
+                  }
+                  <button
+                    cpButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    [attr.aria-label]="'Remove ' + entry.name + ' from this step'"
+                    (click)="remove(entry.id)"
+                    >Remove</button
+                  >
+                }
               }
-            }
-          </ng-container>
-        </cp-brand-setup-example>
+            </ng-container>
+          </cp-brand-setup-example>
+        }
       }
-      <p class="cp-muted">Removing an example only takes it off this step.</p>
-    }
-    @if (adding()) {
-      <p class="cp-muted">Please wait for your examples to finish adding before you continue.</p>
-    }
-  </cp-form-section>
+      @if (adding()) {
+        <p class="cp-muted">Please wait for your examples to finish adding before you continue.</p>
+      }
+    </cp-form-section>
+  }
 
   <div class="cp-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 </div>

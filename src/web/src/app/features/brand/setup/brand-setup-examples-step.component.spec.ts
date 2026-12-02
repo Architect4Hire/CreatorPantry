@@ -132,7 +132,7 @@ describe('BrandSetupExamplesStepComponent', () => {
     const busy = el.querySelector('[aria-busy="true"]')!;
     expect(busy.querySelector('cp-skeleton')).not.toBeNull();
     expect(busy.textContent!.trim()).toBe('');
-    // Not "Nothing added yet" before the library has said so.
+    // Nothing is said about an empty list before the library has said so.
     expect(text()).not.toContain('Nothing added yet');
   });
 
@@ -143,13 +143,12 @@ describe('BrandSetupExamplesStepComponent', () => {
     expect(el.querySelector('[aria-busy="true"] cp-skeleton')).toBeNull();
   });
 
-  it('starts empty, optional, with nothing to add until the creator says what it shows', async () => {
+  it('starts as just the form, with nothing to add until the creator says what it shows', async () => {
     await mount();
     // Optionality is the shell's legend, said once per step: the step itself must not repeat it per field.
     expect(text()).not.toMatch(/\(optional\)/);
-    expect(text()).toContain("Nothing added yet. That's fine");
+    expect(text()).not.toContain('Your examples');
     expect(el.querySelector('cp-uploader')).toBeNull();
-    expect(text()).toContain('Choose what your example shows above');
     expect(el.querySelectorAll('input[type="radio"]:checked').length).toBe(0);
     expect(last().canContinue).toBeTrue();
     expect(last().isDirty).toBeFalse();
@@ -278,7 +277,7 @@ describe('BrandSetupExamplesStepComponent', () => {
     expect(text()).toContain('Adding…');
     await click('Stop');
     expect(text()).not.toContain('slow.txt');
-    expect(text()).toContain('Nothing added yet');
+    expect(text()).not.toContain('Your examples');
     expect(last().canContinue).toBeTrue();
   });
 
@@ -286,7 +285,6 @@ describe('BrandSetupExamplesStepComponent', () => {
     await mount();
     await pick('blog');
     await chooseFiles(file('a.txt'));
-    expect(text()).toContain('only takes it off this step');
     await click('Remove');
     expect(el.querySelectorAll('cp-brand-setup-example').length).toBe(0);
     expect(el.querySelector('.cp-sr-only[role="status"][aria-atomic]')?.textContent).toContain(
