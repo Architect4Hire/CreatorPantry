@@ -10,11 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import {
-  CpAnchorNavComponent,
-  CpAnchorNavItem,
   CpButtonComponent,
   CpFieldComponent,
-  CpFormSectionComponent,
   CpGeneratedLabelComponent,
   CpNoticeComponent,
   CpStatusPillComponent,
@@ -40,8 +37,6 @@ import {
 /** How one example a drafted part was written from reads on screen. */
 type Citation = { readonly title: string; readonly load: 'ready' | 'missing' | 'unreachable' };
 
-const ANCHOR = 'cp-guide-';
-
 /**
  * Step 6 of "Create my voice": the creator reads their guide one part at a time and changes anything that does
  * not sound like them.
@@ -63,15 +58,7 @@ const ANCHOR = 'cp-guide-';
 @Component({
   selector: 'cp-brand-setup-guide-step',
   standalone: true,
-  imports: [
-    CpAnchorNavComponent,
-    CpButtonComponent,
-    CpFieldComponent,
-    CpFormSectionComponent,
-    CpGeneratedLabelComponent,
-    CpNoticeComponent,
-    CpStatusPillComponent,
-  ],
+  imports: [CpButtonComponent, CpFieldComponent, CpGeneratedLabelComponent, CpNoticeComponent, CpStatusPillComponent],
   templateUrl: './brand-setup-guide-step.component.html',
   styleUrl: './brand-setup-guide-step.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,8 +74,6 @@ export class BrandSetupGuideStepComponent implements OnInit {
   readonly choice = input<Readonly<Record<string, unknown>> | null>(null);
   readonly workspaceSlug = input.required<string>();
   readonly reported = output<BrandSetupStepReport>();
-  /** Save draft: asks the shell to write now instead of waiting for the autosave debounce. */
-  readonly saveRequested = output<void>();
 
   private readonly documents = inject(BrandSourceDocumentService);
 
@@ -96,7 +81,6 @@ export class BrandSetupGuideStepComponent implements OnInit {
   protected readonly definitions = signal<readonly GuideSectionDefinition[]>([]);
   protected readonly sections = signal<readonly GuideSection[]>([]);
   protected readonly citations = signal<Readonly<Record<string, Citation>>>({});
-  protected readonly active = signal<string | null>(null);
 
   private baseline: readonly GuideSection[] = [];
   private ready = false;
@@ -112,17 +96,17 @@ export class BrandSetupGuideStepComponent implements OnInit {
         citedDocumentIds: [],
       };
       const marker = markerOf(held);
+      const written = isWritten(held);
       return {
         definition,
         section: held,
-        anchorId: ANCHOR + definition.id,
-        written: isWritten(held),
+        written,
         // What a model drafted and nobody has changed carries the product's one mark for it (AU.6.3); every
-        // other part says where its words came from in a pill.
-        generated: marker === 'drafted',
-        tone: marker === 'drafted' ? 'neutral' : TONES[marker],
-        pill: marker === 'drafted' ? '' : PILLS[marker],
-        marker: MARKERS[marker],
+        // other part says where its words came from in a pill. A part with no words is just empty.
+        generated: written && marker === 'drafted',
+        tone: written && marker !== 'drafted' ? TONES[marker] : 'neutral',
+        pill: written ? (marker === 'drafted' ? '' : PILLS[marker]) : 'Empty',
+        preview: previewOf(held.body),
         citation: this.citationFor(held),
       };
     }),
@@ -130,14 +114,6 @@ export class BrandSetupGuideStepComponent implements OnInit {
 
   protected readonly written = computed(() => this.views().filter((view) => view.written).length);
   protected readonly summary = computed(() => writtenSummary(this.written(), this.views().length));
-  protected readonly anchors = computed<readonly CpAnchorNavItem[]>(() =>
-    this.views().map((view) => ({
-      targetId: view.anchorId,
-      label: view.definition.label,
-      detail: view.written ? 'Written' : 'Empty',
-    })),
-  );
-
   /** True when the creator asked for a draft and no part has been written for them. */
   protected readonly awaitingDraft = computed(
     () =>
@@ -185,21 +161,6 @@ export class BrandSetupGuideStepComponent implements OnInit {
     // Recorded, not inferred: once the creator has typed in a part it is theirs, even if they type the same
     // words back. Re-deriving it later would be the rewrite this step must never do.
     this.sections.update((all) => all.map((each) => (each.id === id ? { ...each, body, edited: true } : each)));
-  }
-
-  protected save(): void {
-    this.saveRequested.emit();
-  }
-
-  // ---- The nav ----
-
-  protected jump(item: CpAnchorNavItem): void {
-    this.active.set(item.targetId);
-    const target = document.getElementById(item.targetId);
-    if (!target) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    target.focus();
   }
 
   // ---- The examples a drafted part was written from ----
@@ -259,10 +220,8 @@ const TONES: Readonly<Record<Exclude<Marker, 'drafted'>, CpStatusPillTone>> = {
   yours: 'success',
 };
 
-const MARKERS: Readonly<Record<Marker, string>> = {
-  // The label beside it already says a model drafted it; this says what to do about that.
-  drafted: 'Change anything that does not sound like you.',
-  changed: 'You rewrote this, so it stays exactly as you left it.',
-  composed: 'Said back from what you told us earlier. Change it and it becomes yours.',
-  yours: 'Your own words.',
-};
+/** The first of a part's words, on one line, for the row that is closed. */
+function previewOf(body: string): string {
+  const flat = body.replace(/s+/g, ' ').trim();
+  return flat.length > 140 ? flat.slice(0, 140) + '…' : flat;
+}

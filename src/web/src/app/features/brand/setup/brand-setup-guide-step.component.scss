@@ -2,11 +2,10 @@
   display: block;
 }
 
-/* Parts a space-8 apart, as every form in the app stacks its sections. */
 .guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-8);
+  gap: var(--cp-space-5);
 }
 
 .top {
@@ -19,15 +18,53 @@
   font-weight: 600;
 }
 
-/* Where a part's words came from: the pill and the sentence read as one line, wrapping when there is no room. */
-.where {
+/* The parts as one ruled list, a hairline between rows, rather than a card each. */
+.parts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts > li + li {
+  border-top: 1px solid var(--cp-border);
+}
+
+.part > summary {
+  display: grid;
+  gap: var(--cp-space-1);
+  padding-block: var(--cp-space-3);
+}
+
+/* The name and whether it is written, side by side and wrapping when there is no room. */
+.head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--cp-space-2) var(--cp-space-3);
 }
 
-.marker {
+/* The first of the part's words: one line, cut with an ellipsis, and gone once the row is open and the words are in
+   the box below. */
+.preview {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part[open] .preview {
+  display: none;
+}
+
+.panel {
+  display: grid;
+  gap: var(--cp-space-3);
+  padding-block-end: var(--cp-space-4);
+}
+
+.citation {
   margin: 0;
   max-inline-size: var(--cp-measure-prose);
 }
