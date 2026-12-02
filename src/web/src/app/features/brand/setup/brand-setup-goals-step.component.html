@@ -1,5 +1,8 @@
 <form class="goals" (submit)="$event.preventDefault()" novalidate>
-  <cp-form-section heading="What are you creating for?" intro="Pick all that apply.">
+  <!-- The first question has no heading of its own: the card's title, "What you're making", already introduces it,
+       and the two read as one question said twice. The group keeps the question as its accessible name. -->
+  <div class="purpose">
+    <p class="cp-muted">Pick all that apply.</p>
     <cp-choice-group
       label="What are you creating for?"
       idPrefix="cp-goals-purpose-"
@@ -19,12 +22,13 @@
         />
       </cp-field>
     }
-  </cp-form-section>
+  </div>
 
   <cp-form-section heading="Who are you writing for?" intro="Pick the closest match. You can change it later.">
     <cp-choice-group
       label="Who are you writing for?"
       idPrefix="cp-goals-audience-"
+      layout="fit"
       [options]="audienceChoices"
       [value]="[answers().audience]"
       (valueChange)="setAudience($event)"
@@ -65,48 +69,7 @@
     }
   </cp-form-section>
 
-  <!-- A disclosure rather than a fourth section: these are extras, and a section whose whole content is one
-       collapsed control is a heading with nothing under it. The examples step's "More options" is the same shape. -->
-  <details class="cp-disclosure" [open]="hasDetails()">
-    <summary>More details</summary>
-    <div class="more-body">
-      <cp-field label="What makes your food different?" forId="cp-goals-different" hint="A sentence is plenty.">
-        <textarea
-          id="cp-goals-different"
-          [maxLength]="differentMax"
-          [value]="answers().different"
-          (input)="setText('different', $event)"
-        ></textarea>
-      </cp-field>
-      <cp-field label="Anything you never want to talk about?" forId="cp-goals-avoid">
-        <textarea
-          id="cp-goals-avoid"
-          [maxLength]="avoidMax"
-          [value]="answers().avoid"
-          (input)="setText('avoid', $event)"
-        ></textarea>
-      </cp-field>
-      <cp-field
-        label="Your website address"
-        forId="cp-goals-website"
-        hint="We only save it. We don't visit it."
-        [error]="websiteError()"
-      >
-        <input
-          id="cp-goals-website"
-          type="url"
-          inputmode="url"
-          autocomplete="url"
-          [maxLength]="websiteMax"
-          [value]="answers().website"
-          [attr.aria-invalid]="websiteError() ? 'true' : null"
-          (input)="setText('website', $event)"
-        />
-      </cp-field>
-    </div>
-  </details>
-
-  @if (!complete() && !websiteError()) {
+  @if (!complete()) {
     <p class="cp-muted" [attr.role]="touched() ? 'status' : null">
       Pick at least one thing you're creating for and one place you'll share, then press Continue.
     </p>

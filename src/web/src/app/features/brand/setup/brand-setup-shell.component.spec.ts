@@ -263,7 +263,8 @@ describe('BrandSetupShellComponent', () => {
       expect(crumb.textContent).toContain('Brand settings');
       expect(crumb.textContent).not.toContain('Back to');
       expect(button('Back')?.disabled).toBeTrue();
-      expect(text()).toContain('What are you creating for?');
+      expect(text()).toContain('Who are you writing for?');
+      expect(text()).not.toContain('What are you creating for?');
     });
 
     it('redirects an unknown step to the first', async () => {

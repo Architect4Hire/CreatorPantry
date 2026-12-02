@@ -129,6 +129,17 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   },
 ];
 
+/**
+ * The questions the step actually asks: the four that shape a guide most. The rest stay in the list above because
+ * a draft saved before this may hold answers to them, which the guide still reads and which are never dropped; a
+ * part they would have filled is left for the creator to write or draft when they build the guide.
+ */
+const ASKED: readonly StyleQuestionKey[] = ['voice', 'tones', 'formality', 'viewpoint'];
+export const ASKED_QUESTIONS: readonly StyleQuestion[] = STYLE_QUESTIONS.filter((q) => ASKED.includes(q.key));
+
+/** The one free-text note the step offers is kept with the first question's, which is how the guide reads it. */
+export const NOTE_KEY: StyleQuestionKey = 'voice';
+
 export interface StyleAnswers {
   readonly choices: Readonly<Record<StyleQuestionKey, readonly string[]>>;
   readonly notes: Readonly<Record<StyleQuestionKey, string>>;

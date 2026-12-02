@@ -9,6 +9,21 @@
   gap: var(--cp-space-8);
 }
 
+/* The first question, under the card's own title: what to do, then the choices, a section's own spacing. */
+.purpose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
+/* The same line as a form section's intro under its heading (cp-form-section's `.intro`), so the three read alike. */
+.purpose > p {
+  margin: 0;
+  max-width: var(--cp-measure-prose);
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-md);
+}
+
 .more-body {
   display: grid;
   gap: var(--cp-space-4);

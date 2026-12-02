@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BRAND_SETUP_STEPS, BrandSetupStepReport } from '../../../models/brand-setup.models';
 import { BrandSetupGoalsStepComponent } from './brand-setup-goals-step.component';
-import { decodeGoals, websiteProblem } from './brand-setup-goals';
+import { decodeGoals } from './brand-setup-goals';
 
 @Component({
   imports: [BrandSetupGoalsStepComponent],
@@ -82,36 +82,36 @@ describe('BrandSetupGoalsStepComponent', () => {
   });
 
   it('restores saved answers and keeps them as the draft', async () => {
-    await mount({ purposes: ['social'], audience: 'beginners', channels: ['tiktok'], website: 'https://example.com' });
+    await mount({ purposes: ['social'], audience: 'beginners', channels: ['tiktok'] });
     expect(input('cp-goals-purpose-social').checked).toBeTrue();
     expect(input('cp-goals-audience-beginners').checked).toBeTrue();
     expect(input('cp-goals-channel-tiktok').checked).toBeTrue();
     expect(input('cp-goals-channel-blog').checked).toBeFalse();
-    expect(el.querySelector('details.cp-disclosure')!.hasAttribute('open')).toBeTrue();
     expect(last().canContinue).toBeTrue();
     expect(last().isDirty).toBeFalse();
   });
 
   it('ignores a malformed saved draft', () => {
-    const a = decodeGoals({ purposes: 'blog', audience: 42, channels: ['nope'], website: {} });
+    const a = decodeGoals({ purposes: 'blog', audience: 42, channels: ['nope'] });
     expect(a.purposes).toEqual([]);
     expect(a.audience).toBe('home-cooks');
     expect(a.channels).toEqual([]);
-    expect(a.website).toBe('');
   });
 
-  it('blocks Continue and explains a website address that is not a web address', async () => {
+  it('asks only the three questions: no extras to open, and no website address', async () => {
     await mount();
-    await click('cp-goals-purpose-blog');
-    const website = input('cp-goals-website');
-    website.value = 'not a url';
-    website.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(last().canContinue).toBeFalse();
-    expect(website.getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('Enter a web address');
-    expect(websiteProblem('https://example.com')).toBe('');
-    expect(websiteProblem('')).toBe('');
+    expect(el.querySelector('details')).toBeNull();
+    expect(el.querySelector('textarea')).toBeNull();
+    expect(el.querySelector('input[type="url"]')).toBeNull();
+  });
+
+  it('shows who it is for as one row of short choices, with no sentence under each', async () => {
+    await mount();
+    const tiles = el.querySelectorAll('[aria-label="Who are you writing for?"] label');
+    expect(tiles.length).toBe(5);
+    expect(el.querySelector('[aria-label="Who are you writing for?"]')!.textContent).not.toContain(
+      'Learning the basics',
+    );
   });
 
   it('is accessible: every question is a labelled group and every control has a name', async () => {
@@ -119,8 +119,8 @@ describe('BrandSetupGoalsStepComponent', () => {
     const groups = Array.from(el.querySelectorAll('[role="group"], [role="radiogroup"]'));
     expect(groups.length).toBe(3);
     for (const g of groups) expect(g.getAttribute('aria-label')).toBeTruthy();
-    // One section per question. The extras are a disclosure, not a fourth section.
-    expect(el.querySelectorAll('cp-form-section').length).toBe(3);
+    // The first question sits under the card's own title; the other two are sections. The extras are a disclosure.
+    expect(el.querySelectorAll('cp-form-section').length).toBe(2);
     for (const control of Array.from(el.querySelectorAll<HTMLInputElement>('input'))) {
       const named = control.labels?.length || control.getAttribute('aria-label');
       expect(named).withContext(control.id).toBeTruthy();

@@ -2,7 +2,7 @@
   display: block;
 }
 
-/* Nine questions, each its own named section, a space-8 apart like every other form in the app. */
+/* Four questions, each its own named section, and one note, a space-8 apart like every other form in the app. */
 .style {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
