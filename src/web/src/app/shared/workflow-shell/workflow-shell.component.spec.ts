@@ -496,6 +496,35 @@ describe('WorkflowShellComponent', () => {
     expect(notice!.compareDocumentPosition(primary!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('takes down what the step was missing once the screen says it is ready', async () => {
+    await onIngredients();
+    screen.ready.set(false);
+    await settle();
+    service.completeStep.and.resolveTo({ status: 'step_incomplete', missing: ['Switch the guide on first.'] });
+
+    await click('Continue');
+    expect(el().querySelector('.footer cp-notice[tone="warning"]')?.textContent).toContain(
+      'Switch the guide on first.',
+    );
+
+    // The creator does it on the screen itself: the notice is stale the moment the screen is ready.
+    screen.ready.set(true);
+    await settle();
+    expect(el().querySelector('.footer cp-notice[tone="warning"]')).toBeNull();
+  });
+
+  it('leaves what the step was missing alone while the screen never says it is ready', async () => {
+    await onIngredients();
+    service.completeStep.and.resolveTo({ status: 'step_incomplete', missing: ['Add at least one ingredient.'] });
+
+    await click('Continue');
+    await settle();
+
+    expect(el().querySelector('.footer cp-notice[tone="warning"]')?.textContent).toContain(
+      'Add at least one ingredient.',
+    );
+  });
+
   it('keeps the step footer to the moves through the steps, and ending the run beside the steps', async () => {
     await onIngredients();
 
