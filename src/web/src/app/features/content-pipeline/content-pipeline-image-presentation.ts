@@ -19,7 +19,7 @@ export const STAGED_IMAGE_STATUS_LABELS: Readonly<Record<GeneratedImageStatus, s
   Unspecified: 'Unknown',
   Staged: 'Ready',
   Kept: 'Filed in your library',
-  Rejected: 'Declined',
+  Rejected: 'Deleted',
   Expired: 'No longer available',
 };
 

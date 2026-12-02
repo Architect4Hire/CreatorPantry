@@ -45,13 +45,12 @@ import {
   ImageStudioReadResult,
 } from '../../services/image-studio-draft.service';
 import { ImagePromptService } from '../../services/image-prompt.service';
-import { DamAssetService } from '../../services/dam-asset.service';
+import { DamAssetKeepOutcome, DamAssetService } from '../../services/dam-asset.service';
 import { FakeRecipeLibrary } from '../../services/recipe-library.fake';
 import { RecipeService } from '../../services/recipe.service';
 import { PhotographyConceptService } from '../../services/photography-concept.service';
 import { ReferenceImageService } from '../../services/reference-image.service';
 import { MyMembershipsState, WorkspaceMembershipService } from '../../services/workspace-membership.service';
-import { SaveToLibraryDialogComponent } from '../../shared/save-to-library/save-to-library-dialog.component';
 import { ImageStudioComponent } from './image-studio.component';
 
 /** Every name sent to be read, so a spec can say how many readings typing bought. */
@@ -237,6 +236,9 @@ let refuseWrites: boolean;
 let membershipSignal: ReturnType<typeof membershipState>;
 let confirmAnswer: boolean;
 let confirmCalls: string[];
+/** The body of every save the run sent, and what the next one answers. */
+let keepBodies: Record<string, any>[];
+let keepAnswer: (body: Record<string, any>) => Promise<DamAssetKeepOutcome>;
 let membershipLoads: number;
 let requests: { readonly slug: string; readonly request: RequestGeneratedImagesRequest; readonly key: string }[];
 let requestOutcome: GeneratedImageRequestOutcome;
@@ -443,6 +445,11 @@ async function create(
           detail: () => of({ status: 'unavailable' as const }),
           content: () => of({ status: 'unavailable' as const }),
           versionContent: () => of({ status: 'unavailable' as const }),
+          keepGeneratedImage: (_slug: string, body: Record<string, any>) => {
+            keepBodies.push(body);
+
+            return keepAnswer(body);
+          },
         },
       },
       {
@@ -686,19 +693,30 @@ function promptBox(): HTMLTextAreaElement {
   return root().querySelector<HTMLTextAreaElement>('#cp-pipeline-final-prompt')!;
 }
 
-/** The "Save to library" button of one picture, by its place in the run. */
-function saveButton(position: number, total = 2): HTMLButtonElement | null {
+/** The tick on one picture, by its place in the run: the one control for choosing what to save. */
+function tickBox(position: number): HTMLInputElement | null {
   showStep('make');
   return (
-    Array.from(root().querySelectorAll<HTMLButtonElement>('button')).find(
-      (each) => each.getAttribute('aria-label') === `Save to library: picture ${position} of ${total}`,
-    ) ?? null
+    root()
+      .querySelectorAll<HTMLElement>('.sheet > li:not(.pending)')
+      [position - 1]?.querySelector('input[type="checkbox"]') ?? null
   );
 }
 
-/** The save form the run mounts, so what the studio does with its answers can be driven. */
-function saveDialog(): SaveToLibraryDialogComponent {
-  return harness.routeDebugElement!.query(By.directive(SaveToLibraryDialogComponent)).componentInstance;
+/** Types into a title box, the way a creator does. */
+function typeTitle(box: HTMLInputElement, value: string): void {
+  box.value = value;
+  box.dispatchEvent(new Event('input'));
+}
+
+/** The page's button for saving what is ticked, or null while nothing is. */
+function saveButton(): HTMLButtonElement | null {
+  showStep('make');
+  return (
+    Array.from(root().querySelectorAll<HTMLButtonElement>('button')).find((each) =>
+      /^Save .* to your library$/.test(each.textContent?.trim() ?? ''),
+    ) ?? null
+  );
 }
 
 function savedAsset(overrides: Partial<DamCreatedAsset> = {}): DamCreatedAsset {
@@ -766,6 +784,12 @@ describe('ImageStudioComponent', () => {
     refuseWrites = false;
     confirmAnswer = true;
     confirmCalls = [];
+    keepBodies = [];
+    keepAnswer = (body) =>
+      Promise.resolve({
+        status: 'saved' as const,
+        asset: savedAsset({ title: body['metadata'].title, sourceGeneratedImageId: body['generatedImageId'] }),
+      });
     membershipLoads = 0;
     requests = [];
     requestOutcome = { status: 'unavailable' };
@@ -1294,14 +1318,21 @@ describe('ImageStudioComponent', () => {
       }
     });
 
-    it('offers saving as the one decision about a picture, and no keeper to mark as well (AF.4.2)', async () => {
+    it('offers one checkbox to choose what to save, and no save button on a picture (AF.4.2)', async () => {
       await create({ drafts: { 'w1.m1': draftWith() } });
       await generate();
 
       expect(text()).toContain('A picture you save is yours from then on');
       expect(text()).not.toContain('Nothing is filed in your library from this page');
-      expect(root().querySelector('#cp-pipeline-keep-img-1')).toBeNull();
-      expect(saveButton(1)).not.toBeNull();
+      expect(root().querySelector('#cp-pipeline-keep-img-1')).not.toBeNull();
+      expect(tickBox(1)).not.toBeNull();
+      expect(
+        Array.from(root().querySelectorAll('button')).some(
+          (each) => each.getAttribute('aria-label') === 'Save to library: picture 1 of 2',
+        ),
+      ).toBeFalse();
+      // Nothing is ticked, so there is nothing to save yet.
+      expect(saveButton()).toBeNull();
       // An unsaved picture still goes, and the page says when.
       expect(text()).toContain('stop being available after');
       expect(text()).toContain('so save anything you want to keep.');
@@ -1592,31 +1623,53 @@ describe('ImageStudioComponent', () => {
       await generate();
     }
 
-    /** …and press Save on the first picture. */
-    async function openSave(): Promise<void> {
-      await arrive();
+    /** Tick a picture and press Save on the page, under the work's own title. */
+    async function saveFirst(): Promise<void> {
+      await arrive('The first slice');
 
-      saveButton(1)!.click();
+      tickBox(1)!.click();
+      await settle();
+      saveButton()!.click();
       await settle();
     }
 
-    it('opens the save form for the picture pressed, with the work’s own title', async () => {
+    it('saves the ticked picture under the work’s own title, with no form to fill in', async () => {
       await arrive('Autumn soda bread');
 
-      saveButton(2)!.click();
+      tickBox(2)!.click();
+      await settle();
+      expect(root().querySelector<HTMLInputElement>('input[id$="-save-title-page"]')?.value).toBe('Autumn soda bread');
+      saveButton()!.click();
       await settle();
 
-      expect(saveDialog().open()).toBeTrue();
-      expect(saveDialog().generatedImageId()).toBe('img-2');
-      expect(saveDialog().workspaceSlug()).toBe(SLUG);
-      expect(saveDialog().defaultTitle()).toBe('Autumn soda bread');
+      expect(keepBodies.length).toBe(1);
+      expect(keepBodies[0]['generatedImageId']).toBe('img-2');
+      expect(keepBodies[0]['metadata']).toEqual({ title: 'Autumn soda bread' });
+      // No dialog opened over the page: saving is a title and a button.
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('asks for a title when the work has none, and sends nothing until there is one', async () => {
+      await arrive();
+
+      tickBox(1)!.click();
+      await settle();
+      saveButton()!.click();
+      await settle();
+
+      expect(keepBodies).toEqual([]);
+      expect(text()).toContain('A picture needs a title.');
+
+      typeTitle(root().querySelector<HTMLInputElement>('input[id$="-save-title-page"]')!, 'Soda bread, sliced');
+      await settle();
+      saveButton()!.click();
+      await settle();
+
+      expect(keepBodies[0]['metadata']).toEqual({ title: 'Soda bread, sliced' });
     });
 
     it('names the asset on the work’s creative context, pinned to the version that was saved', async () => {
-      await openSave();
-
-      saveDialog().saved.emit(savedAsset());
-      await settle();
+      await saveFirst();
 
       expect(
         server
@@ -1628,10 +1681,12 @@ describe('ImageStudioComponent', () => {
     });
 
     it('says the picture is saved even when the work could not be made to point at it', async () => {
-      await openSave();
-
+      await arrive('The first slice');
       server.refuseAddWith = 'limit';
-      saveDialog().saved.emit(savedAsset());
+
+      tickBox(1)!.click();
+      await settle();
+      saveButton()!.click();
       await settle();
 
       // Both halves of the truth: the picture is in the library, and this piece of work does not name it.
@@ -1641,33 +1696,27 @@ describe('ImageStudioComponent', () => {
     });
 
     it('offers no second save and no decline once a picture is in the library', async () => {
-      await openSave();
+      await saveFirst();
 
-      saveDialog().saved.emit(savedAsset());
-      await settle();
-
-      expect(saveButton(1)).toBeNull();
+      expect(tickBox(1)).toBeNull();
       expect(
         Array.from(root().querySelectorAll('button')).some(
-          (each) => each.getAttribute('aria-label') === 'Decline picture 1 of 2',
+          (each) => each.getAttribute('aria-label') === 'Delete picture 1 of 2',
         ),
       ).toBeFalse();
     });
 
-    it('writes no keeper to the draft: on this page saving is the whole decision', async () => {
-      await openSave();
+    it('writes no keeper to the draft: a tick only chooses what to save', async () => {
+      await saveFirst();
 
-      saveDialog().saved.emit(savedAsset());
-      await settle();
-
-      // Nothing but the run id is kept about the pictures: on this page saving is the whole decision.
+      // Nothing but the run id is kept about the pictures: saving is the whole decision, and a tick is not written.
       expect(writes.every((write) => Object.keys(write.draft.images).length === 1)).toBeTrue();
     });
 
     it('offers no save at all to a workspace this creator may only read', async () => {
       await create({ role: 'Viewer' });
 
-      expect(saveButton(1)).toBeNull();
+      expect(saveButton()).toBeNull();
       expect(text()).toContain('view-only access');
     });
   });
@@ -2336,36 +2385,69 @@ describe('ImageStudioComponent', () => {
 
         expect(dialog()!.textContent).toContain('Save the ones worth keeping');
         expect(dialog()!.querySelector('cp-content-pipeline-image-grid')).not.toBeNull();
-        expect(dialog()!.textContent).toContain('Save to library');
+        expect(dialog()!.querySelector('input[type="checkbox"]')).not.toBeNull();
         // The page itself holds only where things stand and the way back in.
         expect(root().querySelector('cp-content-pipeline-image-grid')).toBeNull();
         expect(button('Review the pictures')).not.toBeNull();
       });
 
-      it('opens the save form over the drawer, and the form can be used', async () => {
+      it('saves what is ticked from the drawer, with no dialog, and from the page after it closes', async () => {
         await open();
         await generate();
 
-        Array.from(dialog()!.querySelectorAll('button'))
-          .find((each) => each.textContent?.trim() === 'Save to library')!
-          .click();
+        // Ticking in the drawer shows the title there, and the save is its footer's.
+        dialog()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[0].click();
+        await settle();
+        const drawerTitle = dialog()!.querySelector<HTMLInputElement>('input[id$="-save-title-drawer"]');
+        expect(drawerTitle).not.toBeNull();
+        // This piece of work has no title yet, so there is none to start from: it is asked for.
+        expect(drawerTitle!.value).toBe('');
+        typeTitle(drawerTitle!, 'Hero, overhead');
+        await settle();
+        const footerSave = Array.from(dialog()!.querySelectorAll('button')).find(
+          (each) => each.textContent?.trim() === 'Save this picture to your library',
+        )!;
+
+        footerSave.click();
         await settle();
 
-        // The drawer steps aside: it makes the page inert while open, and the form lives in the page.
-        const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]'));
-        expect(dialogs.length).withContext('only the form').toBe(1);
-        const form = dialogs[0];
-        expect(form.querySelector('input, textarea')).not.toBeNull();
-        expect(form.closest('[inert]')).withContext('the form can be used').toBeNull();
-
-        // Cancelling it brings the pictures back.
-        Array.from(form.querySelectorAll('button'))
-          .find((each) => each.textContent?.trim() === 'Cancel')!
-          .click();
-        await settle();
-
+        expect(keepBodies.map((body) => body['generatedImageId'])).toEqual(['img-1']);
+        expect(keepBodies[0]['metadata']).toEqual({ title: 'Hero, overhead' });
+        // Nothing opened over the drawer, and it stayed where it was: the pictures, now one of them saved.
+        expect(document.querySelectorAll('[role="dialog"]').length).toBe(1);
         expect(dialog()!.querySelector('cp-content-pipeline-image-grid')).not.toBeNull();
-        expect(dialog()!.textContent).toContain('Save the ones worth keeping');
+
+        // And the page behind says where things stand, with the same save for the ones ticked from there.
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+        expect(text()).toContain('One picture is in your library.');
+      });
+
+      it('puts the title and the save in the page too, so a tick made in the drawer can be saved from outside it', async () => {
+        await open();
+        await generate();
+
+        dialog()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
+        await settle();
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Done')!
+          .click();
+        await settle();
+
+        const pageTitle = root().querySelector<HTMLInputElement>('input[id$="-save-title-page"]');
+        expect(pageTitle).not.toBeNull();
+        typeTitle(pageTitle!, 'Second slice');
+        await settle();
+        const pageSave = Array.from(root().querySelectorAll('button')).find(
+          (each) => each.textContent?.trim() === 'Save this picture to your library',
+        )!;
+        pageSave.click();
+        await settle();
+
+        expect(keepBodies.map((body) => body['generatedImageId'])).toEqual(['img-2']);
+        expect(text()).toContain('One picture is in your library.');
       });
 
       it('does the same for the larger view of a picture', async () => {

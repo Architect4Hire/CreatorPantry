@@ -36,9 +36,10 @@ import { ContentPipelineStagedImageComponent } from './content-pipeline-staged-i
  * creator who presses `→` at the last one is better told they are at the end — by nothing moving — than
  * silently returned to the first. `Home` and `End` are what jump.
  *
- * It renders no action of its own: keeping, saving, downloading and declining are the step's decisions,
- * announced upwards, so a picture cannot be kept in here and not in the grid behind it. The control it offers
- * is whichever one the surface behind it offers — a mark, or a save (AF.4.2) — and never both.
+ * It renders no action of its own: keeping, downloading and declining are the step's decisions, announced
+ * upwards, so a picture cannot be kept in here and not in the grid behind it. The control it offers is the grid's
+ * own checkbox — a mark, or, where the run files pictures, the choice of what to save (AF.4.2) — and saving the
+ * chosen ones is the step's, beside the set.
  */
 @Component({
   selector: 'cp-content-pipeline-image-lightbox',
@@ -73,14 +74,13 @@ export class ContentPipelineImageLightboxComponent {
   /**
    * Where each picture stands with the library, or null on a surface that files nothing.
    *
-   * The same contract the grid has: null means the keep checkbox is the control here, a map means saving is.
+   * The same contract the grid has: null means ticking marks a keeper, a map means it chooses what to save.
    */
   readonly saves = input<ReadonlyMap<string, StagedImageSave> | null>(null);
 
   readonly closed = output<void>();
   readonly keepToggled = output<{ readonly id: string; readonly keep: boolean }>();
   readonly declineRequested = output<string>();
-  readonly saveRequested = output<string>();
 
   protected readonly statusLabels = STAGED_IMAGE_STATUS_LABELS;
   protected readonly statusTones = STAGED_IMAGE_STATUS_TONES;
@@ -208,11 +208,6 @@ export class ContentPipelineImageLightboxComponent {
   protected decline(): void {
     const current = this.current();
     if (current !== null) this.declineRequested.emit(current.id);
-  }
-
-  protected requestSave(): void {
-    const current = this.current();
-    if (current !== null) this.saveRequested.emit(current.id);
   }
 
   protected close(): void {

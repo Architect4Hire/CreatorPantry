@@ -41,7 +41,6 @@ const SHEET = [picture(1), picture(2), picture(3)];
       (closed)="openAt.set(null)"
       (keepToggled)="keeps.push($event)"
       (declineRequested)="declines.push($event)"
-      (saveRequested)="saveAsks.push($event)"
     />`,
 })
 class HostComponent {
@@ -54,7 +53,6 @@ class HostComponent {
 
   readonly keeps: { readonly id: string; readonly keep: boolean }[] = [];
   readonly declines: string[] = [];
-  readonly saveAsks: string[] = [];
 }
 
 /** A `saves` map for the sheet, with one picture's state overridden. */
@@ -302,7 +300,7 @@ describe('ContentPipelineImageLightboxComponent', () => {
   it('asks the step to decline, naming the picture that is open', async () => {
     await open();
 
-    buttonWith('Decline this one')!.click();
+    buttonWith('Delete this one')!.click();
     await settle();
 
     expect(host.declines).toEqual(['img-2']);
@@ -343,7 +341,7 @@ describe('ContentPipelineImageLightboxComponent', () => {
     await open();
 
     expect(dialog()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBeTrue();
-    expect(buttonWith('Decline this one')?.disabled).toBeTrue();
+    expect(buttonWith('Delete this one')?.disabled).toBeTrue();
   });
 
   it('keeps the mark a picture had in the grid, shown larger, and names what made it when that is known', async () => {
@@ -361,7 +359,7 @@ describe('ContentPipelineImageLightboxComponent', () => {
     host.openAt.set('img-1');
     await settle();
 
-    expect(dialog()?.textContent).toContain('Declined');
+    expect(dialog()?.textContent).toContain('Deleted');
   });
 
   it('closes itself when the picture it was showing is no longer in the run', async () => {
@@ -374,17 +372,24 @@ describe('ContentPipelineImageLightboxComponent', () => {
     expect(dialog()).withContext('nothing to show').toBeNull();
   });
 
+  it('draws no status badge for a picture waiting on a decision, but keeps its size', async () => {
+    await open();
+
+    expect(dialog()?.querySelector('cp-status-pill')).toBeNull();
+    expect(dialog()?.textContent).not.toContain('Ready');
+    expect(dialog()?.querySelector('.status')?.textContent?.trim()).not.toBe('');
+  });
+
   describe('on a surface that files pictures (AF.4.2)', () => {
-    it('offers the save and no keeper to mark, and asks the step to open the form', async () => {
+    it('offers the same checkbox, to choose what to save, and no save button of its own', async () => {
       host.saves.set(savesWith('img-2', {}));
       await open();
 
-      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
-      buttonWith('Save to library')!.click();
+      expect(buttonWith('Save to library')).toBeNull();
+      el.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
       await settle();
 
-      expect(host.saveAsks).toEqual(['img-2']);
-      expect(host.keeps).toEqual([]);
+      expect(host.keeps).toEqual([{ id: 'img-2', keep: true }]);
     });
 
     it('shows a saved picture as saved, with the way to its asset, and will not let it be declined', async () => {
@@ -393,8 +398,9 @@ describe('ContentPipelineImageLightboxComponent', () => {
 
       expect(dialog()?.textContent).toContain('In your library as “The hero”.');
       expect(el.querySelector('a[href="/cozy-fall/dam/a1"]')).not.toBeNull();
-      expect(buttonWith('Save to library')).toBeNull();
-      expect(buttonWith('Decline this one')).toBeNull();
+      // Nothing left to choose about it.
+      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(buttonWith('Delete this one')).toBeNull();
     });
 
     it('says a saved picture is in the library even when its asset could not be named', async () => {
@@ -405,25 +411,25 @@ describe('ContentPipelineImageLightboxComponent', () => {
       expect(el.querySelector('a[href="/cozy-fall/dam"]')).not.toBeNull();
     });
 
-    it('holds the save while one is running, and offers another go after one that did not land', async () => {
+    it('holds the choice while a save is running, and offers it again after one that did not land', async () => {
       host.saves.set(savesWith('img-2', { state: 'saving' }));
       await open();
 
       expect(dialog()?.textContent).toContain('Saving this one to your library…');
-      expect(buttonWith('Save to library')).toBeNull();
+      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
       // Declining is held too: those bytes may be the asset's in a moment.
-      expect(buttonWith('Decline this one')!.disabled).toBeTrue();
+      expect(buttonWith('Delete this one')!.disabled).toBeTrue();
 
       host.saves.set(savesWith('img-2', { state: 'failed', problem: 'Nothing was saved.' }));
+      host.keepers.set(['img-2']);
       await settle();
 
       expect(el.querySelector('[role="alert"]')?.textContent).toContain('Nothing was saved.');
-      buttonWith('Try saving again')!.click();
-      await settle();
-
-      expect(host.saveAsks).toEqual(['img-2']);
+      // Still ticked, so saving the ticked ones is the way on; there is no button of its own to try again.
+      expect(buttonWith('Try saving again')).toBeNull();
+      expect(el.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeTrue();
       // Nothing was lost, so the picture can still be declined or downloaded.
-      expect(buttonWith('Decline this one')!.disabled).toBeFalse();
+      expect(buttonWith('Delete this one')!.disabled).toBeFalse();
     });
 
     it('keeps the keeper checkbox where there is no library, so the pipeline is untouched', async () => {
@@ -431,7 +437,7 @@ describe('ContentPipelineImageLightboxComponent', () => {
 
       expect(el.querySelector('input[type="checkbox"]')).not.toBeNull();
       expect(buttonWith('Save to library')).toBeNull();
-      expect(buttonWith('Decline this one')).not.toBeNull();
+      expect(buttonWith('Delete this one')).not.toBeNull();
     });
   });
 });

@@ -1,6 +1,5 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { EMPTY, Observable, Subject, of } from 'rxjs';
 
@@ -19,7 +18,7 @@ import {
   StagedImage,
 } from '../../models/generated-image.models';
 import { AiUsageService, AiUsageState } from '../../services/ai-usage.service';
-import { DamAssetDetailOutcome, DamAssetService } from '../../services/dam-asset.service';
+import { DamAssetDetailOutcome, DamAssetKeepOutcome, DamAssetService } from '../../services/dam-asset.service';
 import {
   GeneratedImageRequestOutcome,
   GeneratedImageService,
@@ -27,7 +26,6 @@ import {
 } from '../../services/generated-image.service';
 import { RecipeService } from '../../services/recipe.service';
 import { WorkspaceTagService } from '../../services/workspace-tag.service';
-import { SaveToLibraryDialogComponent } from '../../shared/save-to-library/save-to-library-dialog.component';
 import {
   GeneratedImageRunComponent,
   GeneratedImageRunLibrary,
@@ -196,6 +194,11 @@ let requestOutcome: GeneratedImageRequestOutcome;
 let watches: Subject<GeneratedImageWatchOutcome>[];
 let details: Record<string, DamAssetDetailOutcome>;
 let detailReads: string[];
+/** Every save the run sent, and what the next one answers. */
+let keepCalls: { readonly body: Record<string, any>; readonly key: string }[];
+let keepAnswer: (call: { readonly body: Record<string, any>; readonly key: string }) => Promise<DamAssetKeepOutcome>;
+/** Every picture the run declined. */
+let rejects: string[];
 let quoteAsks: number[];
 let quoteClasses: (GeneratedImageQualityClass | null)[];
 let quoteAnswer: (variants: number, qualityClass: GeneratedImageQualityClass | null) => GeneratedImageQuote | null;
@@ -356,11 +359,6 @@ function labelled(selector: string, name: string): HTMLElement | null {
   );
 }
 
-/** The save form the run mounts, so the run's handling of its answers can be driven without filling it in. */
-function dialog(): SaveToLibraryDialogComponent | null {
-  return fixture.debugElement.query(By.directive(SaveToLibraryDialogComponent))?.componentInstance ?? null;
-}
-
 /** Arrive with a finished run on screen, which is how a creator comes back to one. */
 async function arrive(images: readonly StagedImage[]): Promise<void> {
   host.state.set({ operationId: 'op-1' });
@@ -377,6 +375,17 @@ describe('GeneratedImageRunComponent', () => {
     watches = [];
     details = {};
     detailReads = [];
+    keepCalls = [];
+    rejects = [];
+    keepAnswer = ({ body }) =>
+      Promise.resolve({
+        status: 'saved' as const,
+        asset: createdAsset({
+          id: `a-${body['generatedImageId']}`,
+          title: body['metadata'].title,
+          sourceGeneratedImageId: body['generatedImageId'],
+        }),
+      });
     quoteAsks = [];
     quoteClasses = [];
     quoteAnswer = (variants) => quote(variants);
@@ -406,7 +415,11 @@ describe('GeneratedImageRunComponent', () => {
               return subject.asObservable();
             },
             preview: () => EMPTY,
-            reject: () => Promise.resolve({ status: 'declined' as const }),
+            reject: (_slug: string, id: string) => {
+              rejects.push(id);
+
+              return Promise.resolve({ status: 'declined' as const });
+            },
             downloadUrl: () => null,
             quote: (_slug: string, variants: number, qualityClass: GeneratedImageQualityClass | null = null) => {
               quoteAsks.push(variants);
@@ -427,7 +440,12 @@ describe('GeneratedImageRunComponent', () => {
 
               return of(details[assetId] ?? { status: 'not_found' });
             },
-            keepGeneratedImage: () => Promise.resolve({ status: 'unavailable' as const }),
+            keepGeneratedImage: (_slug: string, body: Record<string, any>, key: string) => {
+              const call = { body, key };
+              keepCalls.push(call);
+
+              return keepAnswer(call);
+            },
           },
         },
         { provide: RecipeService, useValue: { searchRecipes: () => EMPTY } },
@@ -720,98 +738,301 @@ describe('GeneratedImageRunComponent', () => {
       await arrive(images);
     }
 
-    it('offers one control for the decision — saving — and no keeper to mark as well', async () => {
+    /** The tick on picture `n` (from 1). */
+    function tick(n: number): HTMLInputElement {
+      return tiles()[n - 1].querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    }
+
+    /** The Save button in the page. A drawer's is its footer's, and is not mounted until the drawer opens. */
+    function saveButton(): HTMLButtonElement | null {
+      return (
+        (Array.from(el.querySelectorAll('button')).find((b) =>
+          /^Save .* to your library$/.test((b.textContent ?? '').trim()),
+        ) as HTMLButtonElement | undefined) ?? null
+      );
+    }
+
+    function titleBox(): HTMLInputElement | null {
+      return el.querySelector<HTMLInputElement>('input[id$="-save-title-page"]');
+    }
+
+    async function ticking(...numbers: number[]): Promise<void> {
+      for (const n of numbers) {
+        tick(n).click();
+        await settle();
+      }
+    }
+
+    async function saving(): Promise<void> {
+      saveButton()!.click();
+      await settle();
+    }
+
+    it('offers one checkbox to choose what to save, and no save button on a picture', async () => {
       await filing();
 
-      expect(labelled('button', 'Save to library: picture 1 of 2')).not.toBeNull();
-      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(el.querySelectorAll('.sheet input[type="checkbox"]').length).toBe(2);
+      expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
       expect(el.textContent).toContain(ELSEWHERE.chooseHeading);
       expect(el.textContent).toContain('Nothing saved to your library yet.');
+      // Nothing is ticked, so there is nothing to save and no title to ask for yet.
+      expect(saveButton()).toBeNull();
+      expect(titleBox()).toBeNull();
     });
 
     it('keeps the keeper checkbox where there is no library, so the pipeline is untouched', async () => {
       await arrive([picture(1), picture(2)]);
 
       expect(el.querySelector('input[type="checkbox"]')).not.toBeNull();
+      expect(el.querySelector('.save-strip')).toBeNull();
       expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
-      expect(dialog()).toBeNull();
+      await ticking(1);
+      expect(host.keeps).toEqual([{ id: 'img-1', keep: true }]);
     });
 
-    it('opens the save form for the picture that was pressed, and for no other', async () => {
+    it('asks for a title and offers the save once a picture is ticked, naming how many', async () => {
       await filing();
-      expect(dialog()?.open()).toBeFalse();
+      await ticking(2);
 
-      labelled('button', 'Save to library: picture 2 of 2')!.click();
-      await settle();
+      expect(tick(2).checked).toBeTrue();
+      expect(titleBox()?.value).toBe('Soda bread hero');
+      expect(saveButton()?.textContent?.trim()).toBe('Save this picture to your library');
+      expect(el.textContent).toContain('One picture is ticked to save.');
 
-      expect(dialog()?.open()).toBeTrue();
-      expect(dialog()?.generatedImageId()).toBe('img-2');
-      expect(dialog()?.defaultTitle()).toBe('Soda bread hero');
-      expect(dialog()?.defaultRecipe()).toEqual({ id: 'r1', title: 'Soda bread' });
+      await ticking(1);
+      expect(saveButton()?.textContent?.trim()).toBe('Save 2 pictures to your library');
+      expect(el.textContent).toContain('2 pictures are ticked to save.');
     });
 
-    it('offers no prompt with the save, because a run keeps request ids and not a prompt’s lineage', async () => {
+    it('writes no keeper into the draft: a tick here only chooses what to save', async () => {
       await filing();
+      await ticking(1, 2);
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
+      expect(host.keeps).toEqual([]);
+      expect(keepCalls).toEqual([]);
+    });
 
-      expect(dialog()?.prompt()).toBeNull();
-      // Alt text is the creator's, and nothing here has read these pixels (.claude/rules/media.md).
-      expect(dialog()?.altTextSuggestion()).toBeNull();
+    it('saves the ticked picture under the title, linked to the work’s recipe, with nothing else about it', async () => {
+      await filing();
+      await ticking(2);
+
+      await saving();
+
+      expect(keepCalls.length).toBe(1);
+      // A title and the recipe — no alt text, no tags and no prompt: a run keeps request ids and not a prompt’s
+      // lineage, and nothing here has read these pixels (.claude/rules/media.md).
+      expect(keepCalls[0].body).toEqual({
+        generatedImageId: 'img-2',
+        metadata: { title: 'Soda bread hero' },
+        recipeLink: { recipeId: 'r1' },
+      });
+      expect(keepCalls[0].key.length).toBeGreaterThan(0);
+    });
+
+    it('names the work’s creative context on the save when it is filed', async () => {
+      await filing([picture(1)], { ...LIBRARY, creativeContextId: 'ctx-1' });
+      await ticking(1);
+
+      await saving();
+
+      expect(keepCalls[0].body['creativeContextId']).toBe('ctx-1');
     });
 
     it('shows a saved picture as saved, with the way to its asset, and hands the asset to its caller', async () => {
       await filing();
+      await ticking(1);
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
+      await saving();
 
-      dialog()!.saved.emit(createdAsset());
-      await settle();
-
-      expect(host.saves).toEqual([createdAsset()]);
+      expect(host.saves.map((asset) => asset.id)).toEqual(['a-img-1']);
       expect(tiles()[0].textContent).toContain('In your library as “Soda bread hero”.');
-      expect(labelled('a', 'Open it: picture 1 of 2 in your library')?.getAttribute('href')).toBe('/cozy-fall/dam/a1');
+      expect(labelled('a', 'Open it: picture 1 of 2 in your library')?.getAttribute('href')).toBe(
+        '/cozy-fall/dam/a-img-1',
+      );
       expect(host.announcements).toContain('Saved to your library as “Soda bread hero”.');
       expect(el.textContent).toContain('One picture is in your library.');
+      // Saved, so it is no longer ticked and the strip has nothing left to save.
+      expect(saveButton()).toBeNull();
     });
 
-    it('will not let a saved picture be declined, and offers it no second save', async () => {
+    it('saves several together under one title, numbered, one request each in the order of the set', async () => {
       await filing();
+      await ticking(2, 1);
+      expect(el.textContent).toContain('Each is numbered: “Soda bread hero 1”, “Soda bread hero 2”.');
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
-      dialog()!.saved.emit(createdAsset());
-      await settle();
+      await saving();
 
-      expect(labelled('button', 'Decline picture 1 of 2')).toBeNull();
-      expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
-      // The other picture is untouched: one save is about one picture.
-      expect(labelled('button', 'Decline picture 2 of 2')).not.toBeNull();
-      expect(labelled('button', 'Save to library: picture 2 of 2')).not.toBeNull();
+      expect(keepCalls.map((call) => [call.body['generatedImageId'], call.body['metadata'].title])).toEqual([
+        ['img-1', 'Soda bread hero 1'],
+        ['img-2', 'Soda bread hero 2'],
+      ]);
+      expect(new Set(keepCalls.map((call) => call.key)).size)
+        .withContext('a key for each picture')
+        .toBe(2);
+      expect(host.saves.length).toBe(2);
+      expect(host.announcements).toContain('Saved 2 pictures to your library.');
+      expect(el.textContent).toContain('2 pictures are in your library.');
     });
 
-    it('says a save is running, then says why it did not land and offers another go', async () => {
+    it('saves under the title the creator typed, not the work’s', async () => {
       await filing();
+      await ticking(1);
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
+      const box = titleBox()!;
+      box.value = '  Hero, overhead  ';
+      box.dispatchEvent(new Event('input'));
+      await settle();
+      await saving();
+
+      expect(keepCalls[0].body['metadata'].title).toBe('Hero, overhead');
+    });
+
+    it('needs a title: says so beside the box, sends nothing, and goes to it', async () => {
+      await filing([picture(1)], { ...LIBRARY, defaultTitle: '' });
+      await ticking(1);
+
+      await saving();
       await settle();
 
-      dialog()!.progress.emit({ state: 'saving' });
-      await settle();
+      expect(keepCalls).toEqual([]);
+      expect(el.textContent).toContain('A picture needs a title.');
+      expect(document.activeElement).toBe(titleBox());
+    });
+
+    it('says a save is running, then says why it did not land and keeps the picture ticked for another go', async () => {
+      await filing();
+      await ticking(1);
+
+      let answer!: (outcome: DamAssetKeepOutcome) => void;
+      keepAnswer = () => new Promise<DamAssetKeepOutcome>((resolve) => (answer = resolve));
+      await saving();
+
       expect(tiles()[0].textContent).toContain('Saving picture 1 of 2 to your library…');
-      expect(labelled('button', 'Decline picture 1 of 2')).toBeNull();
+      expect(saveButton()).toBeNull();
+      expect(el.textContent).toContain('Saving…');
+      expect(labelled('button', 'Delete picture 1 of 2')).toBeNull();
 
-      dialog()!.progress.emit({ state: 'failed', problem: 'Nothing was saved.' });
+      answer({ status: 'unavailable' });
       await settle();
-      expect(tiles()[0].querySelector('[role="alert"]')?.textContent).toContain('Nothing was saved.');
 
-      // Nothing was lost: the picture is exactly where it was, and the form opens again for it.
-      labelled('button', 'Try again: save picture 1 of 2')!.click();
+      expect(tiles()[0].querySelector('[role="alert"]')?.textContent).toContain('could not be saved just now');
+      expect(tick(1).checked).toBeTrue();
+      expect(host.saves).toEqual([]);
+
+      // Nothing was lost: the same button tries again, under the same key, because the entry has not changed.
+      keepAnswer = ({ body }) =>
+        Promise.resolve({
+          status: 'saved' as const,
+          asset: createdAsset({ id: 'a1', title: body['metadata'].title, sourceGeneratedImageId: 'img-1' }),
+        });
+      await saving();
+
+      expect(keepCalls.length).toBe(2);
+      expect(keepCalls[1].key).toBe(keepCalls[0].key);
+      expect(host.saves.length).toBe(1);
+      expect(tiles()[0].textContent).toContain('In your library as');
+    });
+
+    it('takes a new key when the title changes, because that is a different request', async () => {
+      await filing([picture(1)]);
+      await ticking(1);
+      keepAnswer = () => Promise.resolve({ status: 'unavailable' as const });
+      await saving();
+
+      const box = titleBox()!;
+      box.value = 'Another title';
+      box.dispatchEvent(new Event('input'));
       await settle();
-      expect(dialog()?.open()).toBeTrue();
-      expect(dialog()?.generatedImageId()).toBe('img-1');
+      await saving();
+
+      expect(keepCalls.length).toBe(2);
+      expect(keepCalls[1].key).not.toBe(keepCalls[0].key);
+    });
+
+    it('lets go of a failure when the tick comes off the picture', async () => {
+      await filing();
+      await ticking(1);
+      keepAnswer = () => Promise.resolve({ status: 'unavailable' as const });
+      await saving();
+      expect(tiles()[0].querySelector('[role="alert"]')).not.toBeNull();
+
+      await ticking(1);
+
+      expect(tiles()[0].querySelector('[role="alert"]')).toBeNull();
+      expect(tick(1).checked).toBeFalse();
+    });
+
+    it('carries on past a picture that fails, and says how each went', async () => {
+      await filing();
+      await ticking(1, 2);
+      keepAnswer = ({ body }) =>
+        body['generatedImageId'] === 'img-1'
+          ? Promise.resolve({ status: 'unavailable' as const })
+          : Promise.resolve({
+              status: 'saved' as const,
+              asset: createdAsset({ id: 'a2', title: body['metadata'].title, sourceGeneratedImageId: 'img-2' }),
+            });
+
+      await saving();
+
+      expect(keepCalls.length).toBe(2);
+      expect(host.saves.map((asset) => asset.id)).toEqual(['a2']);
+      expect(host.announcements.at(-1)).toContain('Saved one picture to your library.');
+      expect(host.announcements.at(-1)).toContain('One picture could not be saved');
+      // The one that failed is still ticked, and is all the button offers now.
+      expect(tick(1).checked).toBeTrue();
+      expect(saveButton()?.textContent?.trim()).toBe('Save this picture to your library');
+    });
+
+    it('puts the server’s word about the title beside the title, and stops', async () => {
+      await filing();
+      await ticking(1, 2);
+      keepAnswer = () =>
+        Promise.resolve({
+          status: 'invalid' as const,
+          message: 'Refused.',
+          fieldErrors: { title: ['That title is not allowed.'] },
+        });
+
+      await saving();
+
+      expect(keepCalls.length).withContext('the same title would be refused again').toBe(1);
+      expect(el.textContent).toContain('That title is not allowed.');
+    });
+
+    it('says plainly when the creator may not save, and stops', async () => {
+      await filing();
+      await ticking(1, 2);
+      keepAnswer = () => Promise.resolve({ status: 'forbidden' as const });
+
+      await saving();
+
+      expect(keepCalls.length).toBe(1);
+      expect(el.querySelector('.save-strip [role="alert"]')?.textContent).toContain('Contributor access');
+    });
+
+    it('lets go of a picture the server says is no longer there', async () => {
+      await filing();
+      await ticking(1);
+      keepAnswer = () => Promise.resolve({ status: 'image_gone' as const });
+
+      await saving();
+
+      expect(tiles()[0].querySelector('[role="alert"]')).toBeNull();
+      expect(host.announcements.at(-1)).toContain('no longer there to save');
+      expect(host.saves).toEqual([]);
+    });
+
+    it('will not let a saved picture be declined, and offers it no tick', async () => {
+      await filing();
+      await ticking(1);
+      await saving();
+
+      expect(labelled('button', 'Delete picture 1 of 2')).toBeNull();
+      expect(tiles()[0].querySelector('input[type="checkbox"]')).toBeNull();
+      // The other picture is untouched: one save is about the pictures ticked.
+      expect(labelled('button', 'Delete picture 2 of 2')).not.toBeNull();
+      expect(tick(2)).not.toBeNull();
     });
 
     it('reads a picture the server says is in the library as saved, whoever saved it', async () => {
@@ -863,16 +1084,28 @@ describe('GeneratedImageRunComponent', () => {
       expect(detailReads).toEqual(['cozy-fall|a9']);
     });
 
+    it('tidies away only the pictures that are neither ticked nor saved', async () => {
+      await filing([picture(1), picture(2), picture(3)]);
+      await ticking(2);
+
+      const tidy = Array.from(el.querySelectorAll('button')).find(
+        (button) => (button.textContent ?? '').trim() === "Tidy away the ones I'm not saving",
+      ) as HTMLButtonElement;
+      tidy.click();
+      await settle();
+      await settle();
+
+      expect(rejects.sort()).toEqual(['img-1', 'img-3']);
+    });
+
     it('leaves a saved picture out of the tidy-up, and out of when the pictures go', async () => {
       await filing();
       const deadline = el.textContent ?? '';
       expect(deadline).toContain('stop being available after');
       expect(deadline).toContain(ELSEWHERE.expiryRemedy);
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
-      dialog()!.saved.emit(createdAsset());
-      await settle();
+      await ticking(1);
+      await saving();
 
       // One left to tidy, and it is the one that was not saved.
       expect(
@@ -881,50 +1114,31 @@ describe('GeneratedImageRunComponent', () => {
         ),
       ).toBeTrue();
 
-      labelled('button', 'Save to library: picture 2 of 2')!.click();
-      await settle();
-      dialog()!.saved.emit(createdAsset({ id: 'a2', title: 'Second', sourceGeneratedImageId: 'img-2' }));
-      await settle();
+      await ticking(2);
+      await saving();
 
       // Everything is permanent now, so there is no deadline left to state and nothing to tidy away.
       expect(el.textContent).not.toContain('stop being available after');
       expect(el.textContent).toContain('Nothing left to tidy away.');
     });
 
-    it('writes no keeper into the draft, because saving is the whole decision here', async () => {
+    it('lets go of a picture’s tick when it is declined', async () => {
       await filing();
+      await ticking(1, 2);
 
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
+      (labelled('button', 'Delete picture 1 of 2') as HTMLButtonElement).click();
       await settle();
-      dialog()!.saved.emit(createdAsset());
-      await settle();
-
-      // Nothing is marked, and nothing is said about a mark: saving is the whole decision on this surface.
-      expect(host.keeps).toEqual([]);
-    });
-
-    it('lets go of a save when the picture turns out not to be there', async () => {
-      await filing();
-
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
-      dialog()!.progress.emit({ state: 'failed', problem: 'Nothing was saved.' });
       await settle();
 
-      dialog()!.imageGone.emit();
-      await settle();
-
-      expect(tiles()[0].querySelector('[role="alert"]')).toBeNull();
+      expect(rejects).toEqual(['img-1']);
+      expect(el.textContent).toContain('One picture is ticked to save.');
     });
 
     it('forgets what it knows about a run when the creator makes a new set of pictures', async () => {
       await filing();
-
-      labelled('button', 'Save to library: picture 1 of 2')!.click();
-      await settle();
-      dialog()!.saved.emit(createdAsset());
-      await settle();
-      expect(el.textContent).toContain('One picture is in your library.');
+      await ticking(1, 2);
+      await saving();
+      expect(el.textContent).toContain('2 pictures are in your library.');
 
       // Another run's pictures have other ids, so a save recorded against this one says nothing about them.
       host.state.set({ operationId: 'op-2' });
@@ -933,7 +1147,8 @@ describe('GeneratedImageRunComponent', () => {
       await settle();
 
       expect(el.textContent).toContain('Nothing saved to your library yet.');
-      expect(labelled('button', 'Save to library: picture 1 of 1')).not.toBeNull();
+      expect(tick(1).checked).withContext('a tick belongs to the set it was made on').toBeFalse();
+      expect(saveButton()).toBeNull();
     });
   });
 
