@@ -165,7 +165,7 @@ const STUDIO_RUN_WORDING: GeneratedImageRunWording = {
   countRemedy: 'Change that in the brief.',
   forbidden: 'You do not have permission to make pictures in this workspace. Ask an Owner or Editor to make them.',
   chooseHeading: 'Save the ones worth keeping',
-  chooseIntro: 'Saving a picture puts it in your library for good, with what you want to say about it.',
+  chooseIntro: 'Tick the ones worth keeping, then save them to your library. The ones you leave out are not kept.',
   keepNote:
     'A picture you save is yours from then on and can be found in your library. One you do not save is not kept.',
   expiryRemedy: 'so save anything you want to keep.',

@@ -39,7 +39,6 @@ function sheet(count: number): readonly StagedImage[] {
     [saves]="saves()"
     (keepToggled)="keeps.push($event)"
     (declineRequested)="declines.push($event)"
-    (saveRequested)="saveAsks.push($event)"
     (opened)="opens.push($event)"
   />`,
 })
@@ -51,7 +50,6 @@ class HostComponent {
 
   readonly keeps: { readonly id: string; readonly keep: boolean }[] = [];
   readonly declines: string[] = [];
-  readonly saveAsks: string[] = [];
   readonly opens: string[] = [];
 }
 
@@ -139,7 +137,7 @@ describe('ContentPipelineImageGridComponent', () => {
   it('gives every control an accessible name that says which picture it acts on', () => {
     expect(labelled('button', 'View larger: picture 1 of 2')).not.toBeNull();
     expect(labelled('a', 'Download picture 1 of 2')).not.toBeNull();
-    expect(labelled('button', 'Decline picture 2 of 2')).not.toBeNull();
+    expect(labelled('button', 'Delete picture 2 of 2')).not.toBeNull();
   });
 
   it('wraps no interactive control inside another, so every one of them is reachable', () => {
@@ -175,7 +173,7 @@ describe('ContentPipelineImageGridComponent', () => {
   });
 
   it('asks the step to decline, because declining needs a confirmation this grid does not own', async () => {
-    labelled('button', 'Decline picture 1 of 2')!.click();
+    labelled('button', 'Delete picture 1 of 2')!.click();
     await settle();
 
     expect(host.declines).toEqual(['img-1']);
@@ -185,7 +183,7 @@ describe('ContentPipelineImageGridComponent', () => {
     host.images.set([picture(1, { status: 'Rejected' }), picture(2, { status: 'Expired' })]);
     await settle();
 
-    expect(tiles()[0].textContent).toContain('Declined');
+    expect(tiles()[0].textContent).toContain('Deleted');
     expect(tiles()[1].textContent).toContain('No longer available');
   });
 
@@ -198,8 +196,8 @@ describe('ContentPipelineImageGridComponent', () => {
       expect(tile.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled)
         .withContext(terminal[index])
         .toBeTrue();
-      // The button, not the word: "Declined" is the status one of these tiles correctly shows.
-      expect(labelled('button', `Decline picture ${index + 1} of 3`))
+      // The button, not the word: "Deleted" is the status one of these tiles correctly shows.
+      expect(labelled('button', `Delete picture ${index + 1} of 3`))
         .withContext(terminal[index])
         .toBeNull();
     }
@@ -217,20 +215,51 @@ describe('ContentPipelineImageGridComponent', () => {
     await settle();
 
     expect(tiles()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBeTrue();
-    expect(labelled('button', 'Decline picture 1 of 2')).toBeNull();
+    expect(labelled('button', 'Delete picture 1 of 2')).toBeNull();
+  });
+
+  it('draws no status badge for a picture that is simply waiting on a decision', async () => {
+    expect(tiles()[0].querySelector('cp-status-pill')).toBeNull();
+    expect(tiles()[0].textContent).not.toContain('Ready');
+    // The name and the facts are still there.
+    expect(tiles()[0].textContent).toContain('Picture 1 of 2');
+  });
+
+  it('still says so when a picture is in the library, deleted, or no longer available', async () => {
+    host.images.set([
+      picture(1, { status: 'Kept' }),
+      picture(2, { status: 'Rejected' }),
+      picture(3, { status: 'Expired' }),
+    ]);
+    await settle();
+
+    expect(tiles()[0].querySelector('cp-status-pill')?.textContent).toContain('Filed in your library');
+    expect(tiles()[1].querySelector('cp-status-pill')?.textContent).toContain('Deleted');
+    expect(tiles()[2].querySelector('cp-status-pill')?.textContent).toContain('No longer available');
   });
 
   describe('on a surface that files pictures (AF.4.2)', () => {
-    it('offers the save in place of the keeper checkbox, naming the picture it acts on', async () => {
+    it('offers the same checkbox, to choose what to save, and no save button of its own', async () => {
       host.saves.set(savesWith(host.images(), 'img-1'));
       await settle();
 
-      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
-      labelled('button', 'Save to library: picture 2 of 2')!.click();
+      // One control for the decision: the grid only ticks. Saving the ticked ones is the step's, beside the set.
+      expect(el.querySelectorAll('input[type="checkbox"]').length).toBe(2);
+      expect(Array.from(el.querySelectorAll('button')).some((b) => (b.textContent ?? '').includes('Save'))).toBeFalse();
+
+      tiles()[1].querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
       await settle();
 
-      expect(host.saveAsks).toEqual(['img-2']);
-      expect(host.keeps).toEqual([]);
+      expect(host.keeps).toEqual([{ id: 'img-2', keep: true }]);
+    });
+
+    it('shows the ticked pictures ticked', async () => {
+      host.saves.set(savesWith(host.images(), 'nothing'));
+      host.keepers.set(['img-2']);
+      await settle();
+
+      expect(tiles()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeFalse();
+      expect(tiles()[1].querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeTrue();
     });
 
     it('shows a saved picture as saved, with the way to its asset, and offers it no decline', async () => {
@@ -239,8 +268,9 @@ describe('ContentPipelineImageGridComponent', () => {
 
       expect(tiles()[0].textContent).toContain('In your library as “The hero”.');
       expect(labelled('a', 'Open it: picture 1 of 2 in your library')?.getAttribute('href')).toBe('/cozy-fall/dam/a1');
-      expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
-      expect(labelled('button', 'Decline picture 1 of 2')).toBeNull();
+      // Nothing left to choose about it: no checkbox, and no decline.
+      expect(tiles()[0].querySelector('input[type="checkbox"]')).toBeNull();
+      expect(labelled('button', 'Delete picture 1 of 2')).toBeNull();
       // A download is still offered: the bytes are the asset's, and a copy of your own is a copy of your own.
       expect(labelled('a', 'Download picture 1 of 2')).not.toBeNull();
     });
@@ -258,31 +288,33 @@ describe('ContentPipelineImageGridComponent', () => {
       await settle();
 
       expect(tiles()[0].textContent).toContain('Saving picture 1 of 2 to your library…');
-      expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
-      expect(labelled('button', 'Decline picture 1 of 2')).toBeNull();
+      expect(tiles()[0].querySelector('input[type="checkbox"]')).toBeNull();
+      expect(labelled('button', 'Delete picture 1 of 2')).toBeNull();
       // And the picture beside it is untouched: one save is about one picture.
-      expect(labelled('button', 'Save to library: picture 2 of 2')).not.toBeNull();
+      expect(tiles()[1].querySelector('input[type="checkbox"]')).not.toBeNull();
     });
 
-    it('says why a save did not land and offers another go, leaving the picture as it was', async () => {
+    it('says why a save did not land, and leaves the picture to be ticked and saved again', async () => {
       host.saves.set(savesWith(host.images(), 'img-1', { state: 'failed', problem: 'Nothing was saved.' }));
+      host.keepers.set(['img-1']);
       await settle();
 
       expect(tiles()[0].querySelector('[role="alert"]')?.textContent).toContain('Nothing was saved.');
-      labelled('button', 'Try again: save picture 1 of 2')!.click();
-      await settle();
-
-      expect(host.saveAsks).toEqual(['img-1']);
-      expect(labelled('button', 'Decline picture 1 of 2')).not.toBeNull();
+      // No button of its own to try again: it is still ticked, and saving the ticked ones is the way on.
+      expect(
+        Array.from(tiles()[0].querySelectorAll('button')).some((b) => (b.textContent ?? '').includes('Try')),
+      ).toBeFalse();
+      expect(tiles()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeTrue();
+      expect(labelled('button', 'Delete picture 1 of 2')).not.toBeNull();
     });
 
-    it('will not offer to save a picture that is past deciding about', async () => {
+    it('will not let a picture that is past deciding about be ticked', async () => {
       const images = [picture(1, { status: 'Expired' })];
       host.images.set(images);
       host.saves.set(savesWith(images, 'nothing'));
       await settle();
 
-      expect(labelled('button', 'Save to library: picture 1 of 1')?.hasAttribute('disabled')).toBeTrue();
+      expect(tiles()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBeTrue();
       expect(tiles()[0].textContent).toContain('No longer available');
     });
   });

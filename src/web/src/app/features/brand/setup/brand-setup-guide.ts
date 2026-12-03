@@ -350,12 +350,6 @@ export function composeSection(id: string, goals: GoalsAnswers, style: StyleAnsw
       return body(sentences(lookup(VIEWPOINT, picked(style, 'viewpoint'))), 'viewpoint');
     case 'calls-to-action':
       return body(sentences(lookup(ASKING, picked(style, 'cta'))), 'cta');
-    case 'notes': {
-      const different =
-        goals.different.trim() === '' ? null : `What makes my food different: ${goals.different.trim()}`;
-      const avoid = goals.avoid.trim() === '' ? null : `I never write about: ${goals.avoid.trim()}`;
-      return [different, avoid].filter((each): each is string => each !== null).join('\n');
-    }
     default:
       // Channels and photos: the earlier steps asked where the creator shares, never how that writing differs.
       // Composing a sentence about it would be inventing their answer.

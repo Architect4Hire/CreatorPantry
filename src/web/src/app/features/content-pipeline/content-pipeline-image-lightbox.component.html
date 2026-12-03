@@ -24,7 +24,9 @@
       <cp-generated-label class="made" kind="picture" [provenance]="provenance()" />
 
       <p class="status">
-        <cp-status-pill [tone]="statusTones[image.status]">{{ statusLabels[image.status] }}</cp-status-pill>
+        @if (image.status !== 'Staged') {
+          <cp-status-pill [tone]="statusTones[image.status]">{{ statusLabels[image.status] }}</cp-status-pill>
+        }
         <span class="cp-muted">{{ sizeText() }}</span>
       </p>
 
@@ -53,13 +55,9 @@
     </div>
 
     <div cpLightboxActions class="cp-actions">
-      @if (save(); as save) {
-        @if (save.state !== 'saved' && save.state !== 'saving') {
-          <button cpButton type="button" [disabled]="!canAct()" (click)="requestSave()">
-            {{ save.state === 'failed' ? 'Try saving again' : 'Save to library' }}
-          </button>
-        }
-      } @else {
+      <!-- The same one control as the grid's, whichever surface it is: a mark, or the choice of what to save. A picture
+           in the library or on its way has nothing left to choose. -->
+      @if (!save() || save()?.state === 'staged' || save()?.state === 'failed') {
         <cp-checkbox
           label="Keep this one"
           [checked]="isKept()"
@@ -117,7 +115,7 @@
            good rather than unavailable for the moment. -->
       @if (save()?.state !== 'saved') {
         <button cpButton type="button" variant="danger" [disabled]="!canAct()" (click)="decline()">
-          Decline this one
+          Delete this one
         </button>
       }
     </div>

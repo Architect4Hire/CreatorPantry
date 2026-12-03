@@ -183,7 +183,8 @@
                   </cp-notice>
                 }
                 @if (attentionVisible().length > 0) {
-                  <ul class="rows" aria-labelledby="hub-attention-heading">
+                  <!-- Focusable so a keyboard user can scroll it; the list is named by the card's own heading. -->
+                  <ul class="rows scrolling" tabindex="0" aria-labelledby="hub-attention-heading">
                     @for (row of attentionVisible(); track row.id) {
                       <li>
                         <span class="row-text">

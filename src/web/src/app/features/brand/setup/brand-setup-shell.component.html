@@ -40,11 +40,6 @@
         </cp-notice>
       </cp-card>
     }
-    @case ('cancelled') {
-      <cp-card>
-        <p class="state" role="status">You left setup. Anything already saved is kept.</p>
-      </cp-card>
-    }
     @case ('resumable') {
       <cp-topic-card heading="Pick up where you left off" headingId="resume-heading">
         <p class="plain">
@@ -150,15 +145,14 @@
                own measure. The heading takes focus when the step changes. -->
           @for (step of currentStepList(); track step.slug) {
             <cp-topic-card [heading]="step.label" headingId="cp-step-heading" wide>
-              <details class="help cp-disclosure">
-                <summary>Need help with this step?</summary>
-                <p class="cp-muted">{{ step.help }}</p>
-              </details>
-
-              <!-- Said once per step, above its sections, rather than on each field: marking one optional
-                     field among a dozen unmarked ones makes the rest read as required. The recipe editor's
-                     required-legend is the same idea the other way round. -->
-              <p class="legend cp-muted">{{ step.legend }}</p>
+              <!-- Leaving and starting again are not what the step asks, so they sit out of the way. Answers save as
+                   they go, so there is no separate Cancel. -->
+              <cp-overflow-menu
+                cpTopicCardMenu
+                label="More for this setup"
+                [items]="moreItems()"
+                (itemChosen)="onMore($event)"
+              />
               @switch (step.slug) {
                 @case ('goals') {
                   <cp-brand-setup-goals-step
@@ -195,7 +189,6 @@
                     [choice]="createDraft()"
                     [workspaceSlug]="workspaceSlug()"
                     (reported)="onStepReport($event)"
-                    (saveRequested)="saveNow()"
                   />
                 }
                 @case ('create') {
@@ -342,20 +335,6 @@
                     >
                       {{ busy() === 'continue' ? 'Saving…' : 'Continue' }}
                     </button>
-                  }
-                </div>
-
-                <div class="cp-actions secondary-row">
-                  <button cpButton type="button" variant="ghost" [disabled]="busy() !== ''" (click)="saveAndExit()"
-                    >Save and exit</button
-                  >
-                  <button cpButton type="button" variant="text" [disabled]="busy() !== ''" (click)="cancel()"
-                    >Cancel</button
-                  >
-                  @if (hasSession()) {
-                    <button cpButton type="button" variant="text" [disabled]="busy() !== ''" (click)="startOver()"
-                      >Start over</button
-                    >
                   }
                 </div>
               </div>

@@ -25,7 +25,6 @@ import {
 import {
   BrandSourceDocumentSummary,
   BRAND_SOURCE_ACCEPT,
-  BRAND_SOURCE_AUDIENCE_MAX,
   BRAND_SOURCE_TEXT_MAX_BYTES,
   BRAND_SOURCE_TITLE_MAX,
 } from '../../../models/brand-source-document.models';
@@ -65,7 +64,6 @@ interface Entry {
 /** What a retry needs to send the same request again, under the same key. */
 interface Job {
   readonly kind: ExampleKind;
-  readonly audience: string;
   readonly key: string;
   readonly file?: File;
   readonly text?: string;
@@ -109,11 +107,9 @@ export class BrandSetupExamplesStepComponent implements OnInit {
   protected readonly kindChoices: readonly CpChoiceOption[] = EXAMPLE_KINDS.map((option) => ({
     value: option.key,
     label: option.label,
-    hint: option.hint,
   }));
   protected readonly accept = BRAND_SOURCE_ACCEPT;
   protected readonly titleMax = BRAND_SOURCE_TITLE_MAX;
-  protected readonly audienceMax = BRAND_SOURCE_AUDIENCE_MAX;
 
   protected readonly kind = signal<ExampleKind | null>(null);
   protected readonly entries = signal<readonly Entry[]>([]);
@@ -122,7 +118,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
   protected readonly note = signal('');
   protected readonly announcement = signal('');
 
-  protected readonly audience = signal('');
   protected readonly pasteOpen = signal(false);
   protected readonly pasteText = signal('');
   protected readonly pasteTitle = signal('');
@@ -145,7 +140,11 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     return this.libraryDocs().filter((d) => !used.has(d.id));
   });
   protected readonly canAdd = computed(() => this.kind() !== null);
-  protected readonly selectedKind = computed(() => (this.kind() === null ? null : kindOption(this.kind()!)));
+  /** The list of what is added is drawn once there is something to say about it, so an empty step is only the form. */
+  protected readonly showList = computed(
+    () =>
+      this.library() === 'loading' || this.entries().length > 0 || this.library() === 'degraded' || this.note() !== '',
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.jobs.forEach((job) => job.abort.abort()));
@@ -248,7 +247,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     }
     this.jobs.set(id, {
       kind,
-      audience: this.audience().trim(),
       key: crypto.randomUUID(),
       file,
       title: file.name,
@@ -293,7 +291,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     ]);
     this.jobs.set(id, {
       kind,
-      audience: this.audience().trim(),
       key: crypto.randomUUID(),
       text,
       title,
@@ -316,7 +313,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
       title: job.title,
       documentType: option.documentType,
       purpose: option.purpose,
-      ...(job.audience ? { audience: job.audience } : {}),
     };
     const outcome: BrandSourceAddOutcome = job.file
       ? await this.documents.upload(this.workspaceSlug(), job.file, description, job.key, job.abort.signal)
@@ -417,10 +413,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   protected size(bytes: number): string {
     return formatSize(bytes);
-  }
-
-  protected setAudience(event: Event): void {
-    this.audience.set((event.target as HTMLInputElement).value);
   }
 
   // ---- Internals ----

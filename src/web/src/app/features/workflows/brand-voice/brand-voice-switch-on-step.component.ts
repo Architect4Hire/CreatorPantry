@@ -36,6 +36,8 @@ type Read =
       readonly current: BrandStyleGuideWorkspaceVoice | null;
       /** The newest version that can be switched on, or null for none. */
       readonly target: BrandStyleGuideVersionRow | null;
+      /** With no version to switch on: the newest one, when approving it is all that stands in the way. */
+      readonly pending: BrandStyleGuideVersionRow | null;
     };
 
 /**
@@ -113,13 +115,29 @@ type Read =
                 >Switch it on</button
               >
             </div>
+          } @else if (state.pending; as version) {
+            <!-- Approving is part of switching on, so it is one button and one confirmation, not two. -->
+            <p class="plain">
+              Version {{ version.versionNumber }} of “{{ state.guide.displayName }}” hasn’t been approved yet. Switching
+              on approves it, then makes it this workspace’s voice.
+              @if (state.current; as current) {
+                It replaces “{{ current.displayName }}”, which is kept as it is, and you can switch back later.
+              } @else {
+                You can switch to another one later, and nothing is removed.
+              }
+            </p>
+            <div class="cp-actions">
+              <button #switch cpButton type="button" variant="primary" (click)="confirming.set(true)"
+                >Approve and switch on</button
+              >
+            </div>
           } @else {
             <cp-notice tone="warning" role="status">
               “{{ state.guide.displayName }}” hasn’t been approved yet, and only an approved version can be switched on.
             </cp-notice>
           }
 
-          @if (confirming() && state.target; as version) {
+          @if (confirming() && (state.target ?? state.pending); as version) {
             <cp-brand-guide-activate
               [workspaceSlug]="workspaceSlug()"
               [guideId]="state.guide.id"
@@ -218,8 +236,8 @@ export class BrandVoiceSwitchOnStepComponent implements OnInit {
       return;
     }
 
-    const target = await this.newestUsable(id);
-    if (target === undefined) {
+    const found = await this.versionsFor(id);
+    if (found === undefined) {
       this.read.set({ status: 'unavailable' });
       return;
     }
@@ -228,7 +246,8 @@ export class BrandVoiceSwitchOnStepComponent implements OnInit {
       status: 'ready',
       guide: detail.guide,
       current: current.status === 'found' && current.voice.guideId !== id ? current.voice : null,
-      target,
+      target: found.target,
+      pending: found.pending,
     });
   }
 
@@ -262,18 +281,24 @@ export class BrandVoiceSwitchOnStepComponent implements OnInit {
 
   /**
    * The newest version that can be switched on — approved, citing nothing stale — the rule the guide history offers
-   * its own switch-on by. Read across pages, newest first; undefined when the history could not be read.
+   * its own switch-on by, read across pages, newest first; and, when there is none, the newest version if approving
+   * it is what is missing. Undefined when the history could not be read.
    */
-  private async newestUsable(guideId: string): Promise<BrandStyleGuideVersionRow | null | undefined> {
+  private async versionsFor(
+    guideId: string,
+  ): Promise<{ target: BrandStyleGuideVersionRow | null; pending: BrandStyleGuideVersionRow | null } | undefined> {
     let cursor: string | null = null;
+    let newest: BrandStyleGuideVersionRow | null = null;
     for (let page = 0; page < MAX_VERSION_PAGES; page++) {
       const outcome = await this.guides.listVersions(this.workspaceSlug(), guideId, cursor);
       if (outcome.status !== 'ok') return undefined;
+      newest ??= outcome.page.items[0] ?? null;
       const usable = outcome.page.items.find((row) => row.status === 'Approved' && row.staleSourceCount === 0);
-      if (usable) return usable;
+      if (usable) return { target: usable, pending: null };
       cursor = outcome.page.nextCursor;
-      if (cursor === null) return null;
+      if (cursor === null) break;
     }
-    return null;
+    const approvable = newest !== null && newest.status !== 'Approved' && newest.staleSourceCount === 0;
+    return { target: null, pending: approvable ? newest : null };
   }
 }

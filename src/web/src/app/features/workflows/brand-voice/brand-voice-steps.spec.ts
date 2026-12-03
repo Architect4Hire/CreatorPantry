@@ -110,6 +110,7 @@ let listDocuments: jasmine.Spy;
 let getDetail: jasmine.Spy;
 let listVersions: jasmine.Spy;
 let getActive: jasmine.Spy;
+let approve: jasmine.Spy;
 /** The memberships as read: ready by default, so a spec that needs them still on their way sets them so. */
 let memberships: ReturnType<typeof signal<Record<string, unknown>>>;
 
@@ -122,6 +123,7 @@ function configure(): void {
   listDocuments = jasmine.createSpy('list').and.resolveTo({ status: 'ok', page: { items: [], nextCursor: null } });
   getDetail = jasmine.createSpy('getDetail').and.resolveTo({ status: 'ok', guide: guide() });
   getActive = jasmine.createSpy('getActive').and.resolveTo({ status: 'none' });
+  approve = jasmine.createSpy('approve').and.resolveTo({ status: 'approved', approval: {} });
   listVersions = jasmine.createSpy('listVersions').and.resolveTo({
     status: 'ok',
     page: { items: [versionRow(2, 'Approved'), versionRow(1, 'Approved')], nextCursor: null },
@@ -152,7 +154,7 @@ function configure(): void {
       { provide: BrandSourceDocumentService, useValue: { list: listDocuments, upload: jasmine.createSpy('upload') } },
       {
         provide: BrandStyleGuideService,
-        useValue: { getDetail, getActive, listVersions, activate: jasmine.createSpy('activate') },
+        useValue: { getDetail, getActive, listVersions, approve, activate: jasmine.createSpy('activate') },
       },
       { provide: ConfirmService, useValue: { confirm: jasmine.createSpy('confirm').and.resolveTo(true) } },
       {
@@ -176,6 +178,10 @@ async function render<T>(type: Type<T>, inputs: Record<string, unknown>): Promis
     fixture.detectChanges();
   }
   return fixture;
+}
+
+function buttonNamed<T>(fixture: ComponentFixture<T>, name: string): HTMLButtonElement | undefined {
+  return Array.from(root(fixture).querySelectorAll('button')).find((each) => each.textContent?.trim() === name);
 }
 
 function root<T>(fixture: ComponentFixture<T>): HTMLElement {
@@ -456,16 +462,50 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       ).toBeFalse();
     });
 
-    it('says plainly when no version is approved, and offers nothing to switch on', async () => {
+    it('says plainly when no version is approved, and offers nothing to switch on yet', async () => {
       listVersions.and.resolveTo({ status: 'ok', page: { items: [versionRow(1, 'Draft')], nextCursor: null } });
       const fixture = await switchOn();
 
       expect(text(fixture)).toContain('hasn’t been approved yet');
-      expect(
-        Array.from(root(fixture).querySelectorAll('button')).some(
-          (button) => button.textContent?.trim() === 'Switch it on',
-        ),
-      ).toBeFalse();
+      expect(buttonNamed(fixture, 'Switch it on')).toBeUndefined();
+    });
+
+    it('offers one button that approves the newest version and switches it on, and approves nothing before it is confirmed', async () => {
+      listVersions.and.resolveTo({ status: 'ok', page: { items: [versionRow(1, 'Draft')], nextCursor: null } });
+      const fixture = await switchOn();
+
+      expect(text(fixture)).toContain('hasn’t been approved yet. Switching on approves it');
+      expect(buttonNamed(fixture, 'Switch it on')).toBeUndefined();
+      expect(buttonNamed(fixture, 'Approve version 1')).toBeUndefined();
+
+      buttonNamed(fixture, 'Approve and switch on')!.click();
+      fixture.detectChanges();
+
+      // The one confirmation, for the draft version. Nothing is written until it is pressed.
+      const dialog = fixture.debugElement.query((node) => node.componentInstance instanceof BrandGuideActivateComponent)
+        .componentInstance as BrandGuideActivateComponent;
+      expect(dialog.version().versionNumber).toBe(1);
+      expect(dialog.willApprove()).toBeTrue();
+      expect(approve).not.toHaveBeenCalled();
+    });
+
+    it('does not offer to approve a version whose examples have since changed', async () => {
+      listVersions.and.resolveTo({
+        status: 'ok',
+        page: { items: [versionRow(1, 'Draft', { staleSourceCount: 1 })], nextCursor: null },
+      });
+      const fixture = await switchOn();
+
+      expect(text(fixture)).toContain('hasn’t been approved yet');
+      expect(buttonNamed(fixture, 'Approve and switch on')).toBeUndefined();
+    });
+
+    it('does not offer anyone but the Owner the approval', async () => {
+      role = 'Editor';
+      listVersions.and.resolveTo({ status: 'ok', page: { items: [versionRow(1, 'Draft')], nextCursor: null } });
+      const fixture = await switchOn();
+
+      expect(buttonNamed(fixture, 'Approve and switch on')).toBeUndefined();
     });
 
     it('never offers a version whose examples have since changed', async () => {

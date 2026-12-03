@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BrandStyleGuideVersionRow } from '../../models/brand-style-guide.models';
-import { BrandStyleGuideActivateOutcome, BrandStyleGuideService } from '../../services/brand-style-guide.service';
+import {
+  BrandStyleGuideActivateOutcome,
+  BrandStyleGuideApproveOutcome,
+  BrandStyleGuideService,
+} from '../../services/brand-style-guide.service';
 import { BrandGuideActivateComponent, BrandStyleGuideVersionActivated } from './brand-guide-activate.component';
 
 function version(overrides: Partial<BrandStyleGuideVersionRow> = {}): BrandStyleGuideVersionRow {
@@ -40,10 +44,33 @@ interface ActivateCall {
   readonly reason: string | null;
 }
 
+/** One recorded call to the approval route, as the dialog made it. */
+interface ApproveCall {
+  readonly versionNumber: number;
+  readonly idempotencyKey: string;
+}
+
 class StubGuideService {
+  /** Every write in the order it was made, so "approves first" is a fact about the sequence. */
+  readonly order: string[] = [];
+  approval: BrandStyleGuideApproveOutcome = { status: 'approved', approval: {} as never };
+  readonly approveCalls: ApproveCall[] = [];
   outcome: BrandStyleGuideActivateOutcome = ACTIVATED;
   outcomes: BrandStyleGuideActivateOutcome[] | null = null;
   readonly calls: ActivateCall[] = [];
+
+  approve(
+    _slug: string,
+    _guideId: string,
+    versionNumber: number,
+    _reason: string | null,
+    idempotencyKey: string,
+  ): Promise<BrandStyleGuideApproveOutcome> {
+    this.order.push('approve');
+    this.approveCalls.push({ versionNumber, idempotencyKey });
+
+    return Promise.resolve(this.approval);
+  }
 
   activate(
     slug: string,
@@ -53,6 +80,7 @@ class StubGuideService {
     idempotencyKey: string,
     reason: string | null = null,
   ): Promise<BrandStyleGuideActivateOutcome> {
+    this.order.push('activate');
     this.calls.push({ slug, guideId, versionNumber, expectedActiveVersionId, idempotencyKey, reason });
 
     return Promise.resolve(this.outcomes?.shift() ?? this.outcome);
@@ -237,6 +265,65 @@ describe('BrandGuideActivateComponent', () => {
     await submit();
 
     expect(activated[0].alreadyActive).toBeTrue();
+  });
+
+  // ---- A version that is not approved yet: one confirmation approves it, then switches it on ----
+
+  describe('when the version is not approved yet', () => {
+    const draft = (): BrandStyleGuideVersionRow => version({ status: 'Draft' });
+
+    it('says it will approve first, and offers one button for both', async () => {
+      await render({ version: draft() });
+
+      expect(text()).toContain("hasn't been approved yet. Confirming approves it first");
+      expect(maybeButton('Approve and switch on')).not.toBeNull();
+      expect(maybeButton('Write with this version')).toBeNull();
+    });
+
+    it('approves, then activates, each under its own key, and approves nothing it was not asked to', async () => {
+      await render({ version: draft() });
+      button('Approve and switch on').click();
+      await settle();
+
+      expect(service.order).toEqual(['approve', 'activate']);
+      expect(service.approveCalls[0].versionNumber).toBe(4);
+      expect(service.approveCalls[0].idempotencyKey).not.toBe(service.calls[0].idempotencyKey);
+      expect(activated).toHaveSize(1);
+    });
+
+    it('does not activate a version it could not approve, and says why', async () => {
+      service.approval = { status: 'failed', reason: 'forbidden' };
+      await render({ version: draft() });
+      button('Approve and switch on').click();
+      await settle();
+
+      expect(service.order).toEqual(['approve']);
+      expect(text()).toContain('needs the Owner role');
+      expect(activated).toHaveSize(0);
+    });
+
+    it('does not approve a second time when only the activation failed and is tried again', async () => {
+      service.outcomes = [{ status: 'failed', reason: 'unavailable' }, ACTIVATED];
+      await render({ version: draft() });
+      button('Approve and switch on').click();
+      await settle();
+
+      expect(text()).toContain('Version 4 is approved.');
+      // Approved already, so what is left is the switch-on alone, and the button says so.
+      button('Write with this version').click();
+      await settle();
+
+      expect(service.order).toEqual(['approve', 'activate', 'activate']);
+      expect(activated).toHaveSize(1);
+    });
+
+    it('asks for nothing extra for a version that is already approved', async () => {
+      await render();
+      await submit();
+
+      expect(service.order).toEqual(['activate']);
+      expect(text()).not.toContain('Confirming approves it');
+    });
   });
 
   // ---- Idempotency ----

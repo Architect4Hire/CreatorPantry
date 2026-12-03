@@ -13,15 +13,16 @@
       @if (q.multiple && answers().choices[q.key].length >= tonesMax) {
         <p class="cp-muted" role="status">That's {{ tonesMax }}. Untick one to pick a different feel.</p>
       }
-      <cp-field label="In your own words" [forId]="'cp-style-' + q.key + '-note'">
-        <input
-          type="text"
-          [id]="'cp-style-' + q.key + '-note'"
-          [maxLength]="noteMax"
-          [value]="answers().notes[q.key]"
-          (input)="setNote(q.key, $event)"
-        />
-      </cp-field>
     </cp-form-section>
   }
+
+  <!-- One line for everything the choices cannot say, rather than a box under each question. -->
+  <cp-field label="Anything else about how you write?" forId="cp-style-note">
+    <textarea
+      id="cp-style-note"
+      [maxLength]="noteMax"
+      [value]="answers().notes[noteKey]"
+      (input)="setNote(noteKey, $event)"
+    ></textarea>
+  </cp-field>
 </form>

@@ -29,6 +29,8 @@ interface Tile {
   /** False for a picture that is no longer staged, or while something else is in flight. */
   readonly canAct: boolean;
   readonly statusLabel: string;
+  /** False for a picture that is simply waiting on a decision, which is the ordinary state and needs no badge. */
+  readonly showStatus: boolean;
   readonly statusTone: (typeof STAGED_IMAGE_STATUS_TONES)[keyof typeof STAGED_IMAGE_STATUS_TONES];
   readonly facts: string;
   /** Null while the gateway address is not known, which is the only reason a download is not offered. */
@@ -55,13 +57,13 @@ interface Tile {
  * invalid and unusable with a keyboard. "View larger" names the picture it opens, so the lightbox is reachable
  * and announced either way.
  *
- * **One control for the decision this surface offers, never two.** Where a run only marks pictures for the
- * steps that follow, that control is a checkbox. Where it files them — {@link saves} is then supplied — saving
- * *is* the decision (AF.4.2), so the checkbox is not drawn at all: a creator choosing a keeper and then
- * separately saving it would be answering the same question twice.
+ * **One control for the decision, whichever surface it is.** It is a checkbox, "Keep this one". Where a run only
+ * marks pictures for the steps that follow, ticking one marks a keeper. Where it files them — {@link saves} is
+ * then supplied — ticking chooses the pictures to save (AF.4.2), and the step saves the ticked ones together; a
+ * picture already in the library, or on its way, has no checkbox because there is nothing left to choose.
  *
- * It decides nothing: keeping, saving, declining and opening are announced upwards to the step, which owns the
- * draft and makes every request.
+ * It decides nothing: keeping, declining and opening are announced upwards to the step, which owns the draft and
+ * makes every request. It saves nothing itself, and has no save button: that is the step's, beside the set.
  */
 @Component({
   selector: 'cp-content-pipeline-image-grid',
@@ -91,9 +93,9 @@ export class ContentPipelineImageGridComponent {
   /**
    * Where each picture stands with the library, or null on a surface that files nothing.
    *
-   * Null and an empty map are different instructions: null means there is no library here and the keep
-   * checkbox is the control, while a map says this run files pictures and carries one entry per picture, a
-   * picture with nothing saved included.
+   * Null and an empty map are different instructions: null means there is no library here and ticking marks a
+   * keeper, while a map says this run files pictures — ticking chooses what to save — and carries one entry per
+   * picture, a picture with nothing saved included.
    */
   readonly saves = input<ReadonlyMap<string, StagedImageSave> | null>(null);
   /** Pictures the run is still making: each is a skeleton tile after the ones made, until it lands. */
@@ -103,7 +105,6 @@ export class ContentPipelineImageGridComponent {
 
   readonly keepToggled = output<{ readonly id: string; readonly keep: boolean }>();
   readonly declineRequested = output<string>();
-  readonly saveRequested = output<string>();
   readonly opened = output<string>();
 
   protected readonly tiles = computed<readonly Tile[]>(() => {
@@ -126,6 +127,7 @@ export class ContentPipelineImageGridComponent {
         // holding are the asset's now (AF.4.2).
         canAct: isStagedImageActionable(image.status) && !busy && !isFiling(save),
         statusLabel: STAGED_IMAGE_STATUS_LABELS[image.status],
+        showStatus: image.status !== 'Staged',
         statusTone: STAGED_IMAGE_STATUS_TONES[image.status],
         facts: `${imageFormatText(image.mediaType)} · ${image.width} × ${image.height} · ${fileSizeText(image.sizeBytes)}`,
         // The original, by name. A tile has room for one link, and what a creator means by downloading a

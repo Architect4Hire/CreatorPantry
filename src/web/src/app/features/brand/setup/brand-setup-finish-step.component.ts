@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CpButtonComponent, CpFieldComponent, CpFormSectionComponent, CpNoticeComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpFieldComponent, CpNoticeComponent } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../../core/confirm.service';
 import { BrandSetupStepDefinition, BrandSetupStepReport } from '../../../models/brand-setup.models';
@@ -50,7 +50,7 @@ type Outcome = 'undecided' | 'kept' | 'activated';
 @Component({
   selector: 'cp-brand-setup-finish-step',
   standalone: true,
-  imports: [RouterLink, CpButtonComponent, CpFieldComponent, CpFormSectionComponent, CpNoticeComponent],
+  imports: [RouterLink, CpButtonComponent, CpFieldComponent, CpNoticeComponent],
   templateUrl: './brand-setup-finish-step.component.html',
   styleUrl: './brand-setup-finish-step.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

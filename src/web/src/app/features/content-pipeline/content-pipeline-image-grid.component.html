@@ -11,12 +11,17 @@
 
       <p class="meta">
         <span class="name">Picture {{ tile.position }} of {{ tile.total }}</span>
-        <cp-status-pill [tone]="tile.statusTone">{{ tile.statusLabel }}</cp-status-pill>
+        <!-- Said only when there is something to say. A picture waiting on a decision is the ordinary one, and every
+             tile in the set being "Ready" tells a creator nothing; what is worth a word is that one is in the
+             library, gone, or no longer available. -->
+        @if (tile.showStatus) {
+          <cp-status-pill [tone]="tile.statusTone">{{ tile.statusLabel }}</cp-status-pill>
+        }
       </p>
       <p class="cp-muted specs">{{ tile.facts }}</p>
 
       @if (tile.save; as save) {
-        <!-- Saving is the decision on this surface, so there is no mark to make beside it. -->
+        <!-- Where the library is the end of the choice, a picture says where it stands with it. -->
         @switch (save.state) {
           @case ('saved') {
             <!-- No live region: this is what the picture *is* from now on, and the surface announces the save
@@ -45,39 +50,17 @@
             >
           }
           @case ('failed') {
-            <cp-notice tone="error" role="alert">
-              {{ save.problem }}
-              <button
-                cpButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                [attr.aria-label]="'Try again: save picture ' + tile.position + ' of ' + tile.total"
-                (click)="saveRequested.emit(tile.image.id)"
-              >
-                Try again
-              </button>
-            </cp-notice>
+            <!-- Nothing was lost and the picture is still ticked, so saving the ticked ones again is the way on. -->
+            <cp-notice tone="error" role="alert">{{ save.problem }}</cp-notice>
           }
         }
       }
 
       <div class="cp-actions">
-        @if (tile.save; as save) {
-          @if (save.state === 'staged') {
-            <button
-              cpButton
-              type="button"
-              variant="primary"
-              size="sm"
-              [disabled]="!tile.canAct"
-              [attr.aria-label]="'Save to library: picture ' + tile.position + ' of ' + tile.total"
-              (click)="saveRequested.emit(tile.image.id)"
-            >
-              Save to library
-            </button>
-          }
-        } @else {
+        <!-- The one control for the decision, wherever it is made: it marks a keeper for the steps that follow, or —
+             where the run files pictures — chooses the ones to save. A picture already in the library, or on its
+             way, has nothing left to choose. -->
+        @if (!tile.save || tile.save.state === 'staged' || tile.save.state === 'failed') {
           <cp-checkbox
             label="Keep this one"
             [inputId]="'cp-pipeline-keep-' + tile.image.id"
@@ -116,10 +99,10 @@
             type="button"
             variant="text"
             size="sm"
-            [attr.aria-label]="'Decline picture ' + tile.position + ' of ' + tile.total"
+            [attr.aria-label]="'Delete picture ' + tile.position + ' of ' + tile.total"
             (click)="declineRequested.emit(tile.image.id)"
           >
-            Decline
+            Delete
           </button>
         }
       </div>

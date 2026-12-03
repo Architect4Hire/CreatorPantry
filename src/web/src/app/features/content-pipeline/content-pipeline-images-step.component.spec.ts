@@ -648,7 +648,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await generate();
 
       confirmAnswer = false;
-      labelled('button', 'Decline picture 1 of 2')!.click();
+      labelled('button', 'Delete picture 1 of 2')!.click();
       await settle();
 
       expect(confirmCalls.length).toBe(1);
@@ -660,11 +660,11 @@ describe('ContentPipelineImagesStepComponent', () => {
       await generate();
       const before = watches.length;
 
-      labelled('button', 'Decline picture 1 of 2')!.click();
+      labelled('button', 'Delete picture 1 of 2')!.click();
       await settle();
 
       expect(rejected).toEqual(['cozy-fall|img-1']);
-      expect(text()).toContain('Declined.');
+      expect(text()).toContain('Deleted.');
       expect(watches.length)
         .withContext('asked again')
         .toBe(before + 1);
@@ -675,7 +675,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await generate();
       expect(keepers()).toEqual(['img-1']);
 
-      labelled('button', 'Decline picture 1 of 2')!.click();
+      labelled('button', 'Delete picture 1 of 2')!.click();
       await settle();
 
       expect(keepers()).withContext('a declined picture is not one the creator wants').toEqual([]);
@@ -686,7 +686,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await generate();
       rejectOutcomes['img-1'] = { status: 'conflict' };
 
-      labelled('button', 'Decline picture 1 of 2')!.click();
+      labelled('button', 'Delete picture 1 of 2')!.click();
       await settle();
 
       expect(text()).toContain('no longer waiting on a decision');
@@ -697,7 +697,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await generate();
       rejectOutcomes['img-1'] = { status: 'not_found' };
 
-      labelled('button', 'Decline picture 1 of 2')!.click();
+      labelled('button', 'Delete picture 1 of 2')!.click();
       await settle();
 
       expect(text()).toContain('had already gone');
@@ -714,7 +714,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await click("Tidy away the ones I didn't keep");
 
       expect(rejected).toEqual(['cozy-fall|img-1', 'cozy-fall|img-3', 'cozy-fall|img-4']);
-      expect(text()).toContain('3 pictures were declined.');
+      expect(text()).toContain('3 pictures were deleted.');
     });
 
     it('asks first, naming how many it would tidy away, and does nothing on a no', async () => {
@@ -736,7 +736,7 @@ describe('ContentPipelineImagesStepComponent', () => {
 
       await click("Tidy away the ones I didn't keep");
 
-      expect(text()).toContain('One picture was declined.');
+      expect(text()).toContain('One picture was deleted.');
       expect(text()).toContain('had already gone');
       expect(text().match(/had already gone/g)?.length)
         .withContext('said once')

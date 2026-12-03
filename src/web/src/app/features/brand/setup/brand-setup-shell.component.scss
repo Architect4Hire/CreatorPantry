@@ -33,17 +33,7 @@
   font-weight: 700;
 }
 
-.help summary {
-  color: var(--cp-text-muted);
-}
-
-.help p,
 .state {
-  margin: 0;
-}
-
-/* The step's one sentence about what it needs, between the help disclosure and the first section. */
-.legend {
   margin: 0;
 }
 
@@ -66,8 +56,4 @@
   margin: 0;
   color: var(--cp-text-muted);
   font-size: var(--cp-font-size-sm);
-}
-
-.secondary-row {
-  color: var(--cp-text-muted);
 }

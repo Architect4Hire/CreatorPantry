@@ -4,18 +4,14 @@ import { CpChoiceGroupComponent, CpChoiceOption, CpFieldComponent, CpFormSection
 import { BrandSetupStepDefinition, BrandSetupStepReport } from '../../../models/brand-setup.models';
 import {
   AUDIENCE_OPTIONS,
-  AVOID_MAX,
   GoalOption,
   CHANNEL_OPTIONS,
-  DIFFERENT_MAX,
   GoalsAnswers,
   NOTE_MAX,
   PURPOSE_OPTIONS,
-  WEBSITE_MAX,
   decodeGoals,
   goalsComplete,
   sameAnswers,
-  websiteProblem,
 } from './brand-setup-goals';
 
 /** The feature's own option vocabulary in the shape the library's choice group takes. */
@@ -45,9 +41,6 @@ export class BrandSetupGoalsStepComponent implements OnInit {
   protected readonly audienceChoices = choices(AUDIENCE_OPTIONS);
   protected readonly channelChoices = choices(CHANNEL_OPTIONS);
   protected readonly noteMax = NOTE_MAX;
-  protected readonly differentMax = DIFFERENT_MAX;
-  protected readonly avoidMax = AVOID_MAX;
-  protected readonly websiteMax = WEBSITE_MAX;
 
   protected readonly answers = signal<GoalsAnswers>(decodeGoals(null));
   /** Where the creator started from: the saved answers, or the defaults. */
@@ -57,13 +50,8 @@ export class BrandSetupGoalsStepComponent implements OnInit {
   /** Once the creator has changed anything, every later state is reported, including a return to the start. */
   private edited = false;
 
-  protected readonly websiteError = computed(() => websiteProblem(this.answers().website));
   protected readonly complete = computed(() => goalsComplete(this.answers()));
   protected readonly touched = signal(false);
-  protected readonly hasDetails = computed(() => {
-    const a = this.answers();
-    return a.different !== '' || a.avoid !== '' || a.website !== '';
-  });
 
   constructor() {
     effect(() => {
@@ -107,10 +95,7 @@ export class BrandSetupGoalsStepComponent implements OnInit {
     this.answers.update((a) => ({ ...a, audience: picked[0] }));
   }
 
-  protected setText(
-    field: 'purposeNote' | 'audienceNote' | 'channelNote' | 'different' | 'avoid' | 'website',
-    event: Event,
-  ): void {
+  protected setText(field: 'purposeNote' | 'audienceNote' | 'channelNote', event: Event): void {
     this.touched.set(true);
     const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
     this.answers.update((a) => ({ ...a, [field]: value }));

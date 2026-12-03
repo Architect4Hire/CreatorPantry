@@ -2,11 +2,10 @@
   display: block;
 }
 
-/* Sections a space-8 apart, as every form in the app stacks them. */
 .finish {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-8);
+  gap: var(--cp-space-5);
 }
 
 .parts {
@@ -14,6 +13,7 @@
   gap: var(--cp-space-3);
   margin: 0;
   padding: 0;
+  padding-block-start: var(--cp-space-2);
   list-style: none;
 }
 
@@ -34,4 +34,38 @@
   max-inline-size: var(--cp-measure-prose);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* The two ways to finish, each with what it does beside it: the button, then its sentence, side by side when wide. */
+.choices {
+  display: grid;
+  gap: var(--cp-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices > li,
+.try {
+  display: grid;
+  gap: var(--cp-space-2) var(--cp-space-4);
+  align-items: center;
+}
+
+.choices p,
+.try p {
+  margin: 0;
+  max-inline-size: var(--cp-measure-prose);
+}
+
+.choices button,
+.try a {
+  justify-self: start;
+}
+
+@media (min-width: 40rem) {
+  .choices > li,
+  .try {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
 }

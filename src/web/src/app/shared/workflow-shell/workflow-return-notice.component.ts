@@ -19,6 +19,16 @@ import { workflowRunLink } from './workflow-return';
   standalone: true,
   imports: [RouterLink, CpButtonComponent, CpNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.is-notice]': "mode() === 'notice'" },
+  // Every page puts this line between its head and its content, none of which sets the space: the line carries
+  // its own, the page's section gap, so it never sits against what follows. The action form is a button inside
+  // a page's own actions row and takes none.
+  styles: `
+    :host(.is-notice) {
+      display: block;
+      margin-block-end: var(--cp-space-6);
+    }
+  `,
   template: `
     @if (mode() === 'action') {
       <a cpButton variant="primary" [routerLink]="link()" [state]="state()"

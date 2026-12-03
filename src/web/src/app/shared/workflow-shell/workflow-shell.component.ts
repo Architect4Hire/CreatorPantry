@@ -230,6 +230,18 @@ export class WorkflowShellComponent {
       }
     });
   });
+
+  /**
+   * What Continue was told the step still lacks goes once the screen says it has it — a voice switched on, a guide
+   * approved — rather than standing over a step that is now done until the next move is made. Only a screen that
+   * reports readiness takes part, and only the moment it turns ready: a step that never says leaves it alone.
+   */
+  private readonly clearReadyBlock = effect(() => {
+    const ready = this.port.registration()?.ready?.() ?? null;
+    untracked(() => {
+      if (ready === true && this.shownNeed === null && this.blocked().length > 0) this.blocked.set([]);
+    });
+  });
   readonly problem = signal<ActionProblem | null>(null);
   /** Said once, after a run was found changed elsewhere and read again. */
   readonly changedElsewhere = signal(false);

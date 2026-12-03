@@ -478,7 +478,7 @@ export class SaveToLibraryDialogComponent {
       case 'image_gone':
         this.gone.set(true);
         this.problem.set(
-          'This picture can no longer be saved. It may have been declined, or kept past the time generated pictures are held.',
+          'This picture can no longer be saved. It may have been deleted, or kept past the time generated pictures are held.',
         );
         // Not reported as a failed save: the picture itself has gone, which is a fact about the picture, and
         // the surface behind reads its own state rather than being told a save to try again.

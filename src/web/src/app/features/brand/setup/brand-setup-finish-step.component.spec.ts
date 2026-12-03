@@ -195,7 +195,7 @@ describe('BrandSetupFinishStepComponent', () => {
       await mount();
       expect(guides.createCalls).toEqual([]);
       expect(last().canContinue).toBeFalse();
-      expect(text()).toContain('Choose one of these');
+      expect(button('Keep it as a draft')).not.toBeNull();
     });
 
     it('shows the parts that have words in them, and what switching on would mean', async () => {

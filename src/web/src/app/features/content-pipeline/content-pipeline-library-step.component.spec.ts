@@ -500,7 +500,7 @@ describe('ContentPipelineLibraryStepComponent (AF.4.3, FLU-002)', () => {
     it('says a declined picture cannot be saved, and offers no save for it', async () => {
       await mount(['img-1', 'img-2'], ['Rejected', 'Staged']);
 
-      expect(rows()[0].textContent).toContain('was declined, so it cannot be saved');
+      expect(rows()[0].textContent).toContain('was deleted, so it cannot be saved');
       expect(labelled('button', 'Save to library: picture 1 of 2')).toBeNull();
       expect(labelled('button', 'Save to library: picture 2 of 2')).not.toBeNull();
     });

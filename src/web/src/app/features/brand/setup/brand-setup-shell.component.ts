@@ -16,6 +16,8 @@ import {
   CpButtonComponent,
   CpCardComponent,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpPageHeadComponent,
   CpProgressComponent,
   CpSkeletonComponent,
@@ -73,10 +75,10 @@ export const BRAND_SETUP_AUTOSAVE_MS = new InjectionToken<number>('BRAND_SETUP_A
 
 /**
  * `loading | fresh | resumable | unavailable | not_found` are the ways a session load can end; `active` is a
- * wizard in use, `completed` a finished one, `cancelled` a wizard the creator left. Saving and save failure
+ * wizard in use, `completed` a finished one. Saving and save failure
  * are not phases: they are the autosave indicator (`SaveIndicator`), which never hides the wizard.
  */
-type Phase = 'loading' | 'fresh' | 'resumable' | 'unavailable' | 'not_found' | 'active' | 'completed' | 'cancelled';
+type Phase = 'loading' | 'fresh' | 'resumable' | 'unavailable' | 'not_found' | 'active' | 'completed';
 
 type SaveIndicator =
   | { readonly kind: 'idle' }
@@ -132,7 +134,7 @@ const SAVE_FAILED_NOTE =
 
 /**
  * "Create my voice" (11A.22): the resumable wizard *shell* — step routing, progress, autosave, Back, Continue,
- * Save and exit, Cancel, Start over, help and the completion summary. Step bodies are placeholders that speak
+ * Save and exit, Start over, help and the completion summary. Step bodies are placeholders that speak
  * to the shell only through `BrandSetupStepReport`; the shell never looks inside a step's draft slice.
  *
  * **Nothing here activates anything.** Completing marks the setup finished and says plainly that nothing is on
@@ -155,6 +157,7 @@ const SAVE_FAILED_NOTE =
     CpButtonComponent,
     CpCardComponent,
     CpNoticeComponent,
+    CpOverflowMenuComponent,
     CpProgressComponent,
     CpSkeletonComponent,
     BrandSetupCreateStepComponent,
@@ -283,6 +286,17 @@ export class BrandSetupShellComponent {
   protected readonly summaryStepperSteps = computed(() => this.summaryRows().map(asStep));
 
   readonly hasSession = computed(() => this.serverSession() !== null || this.phase() === 'active');
+
+  /** The two ways out of a step that are not Back or Continue, behind one menu at the card's corner. */
+  protected readonly moreItems = computed<readonly CpOverflowMenuItem[]>(() => [
+    { id: 'save-and-exit', label: 'Save and exit' },
+    ...(this.hasSession() ? [{ id: 'start-over', label: 'Start over' }] : []),
+  ]);
+
+  protected onMore(id: string): void {
+    if (id === 'save-and-exit') void this.saveAndExit();
+    else if (id === 'start-over') void this.startOver();
+  }
 
   readonly resumeStep = computed(() => {
     const session = this.serverSession();
@@ -649,16 +663,6 @@ export class BrandSetupShellComponent {
     await this.flush();
   }
 
-  /**
-   * A step's own Save: writes now rather than at the end of the autosave debounce. It is the same write — the
-   * status line, the failure notice and the conflict panel below report it — so a step never grows a second
-   * account of whether the creator's work is saved.
-   */
-  async saveNow(): Promise<void> {
-    if (this.busy() !== '') return;
-    await this.retry();
-  }
-
   // ---- Actions ----
 
   back(): void {
@@ -741,12 +745,6 @@ export class BrandSetupShellComponent {
     this.leaving = true;
     const navigated = await this.router.navigate(this.exitLink(), this.exitExtras());
     if (!navigated) this.leaving = false;
-  }
-
-  /** Leaves and keeps whatever was saved. The route guard asks first when there are unsaved edits. */
-  async cancel(): Promise<void> {
-    const navigated = await this.router.navigate(this.exitLink(), this.exitExtras());
-    if (navigated) this.phase.set('cancelled');
   }
 
   async startOver(): Promise<void> {

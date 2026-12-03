@@ -20,6 +20,7 @@ import {
   CpDrawerComponent,
   CpChoiceOption,
   CpEmptyStateComponent,
+  CpFieldComponent,
   CpFormSectionComponent,
   CpGeneratedComponent,
   CpNoticeComponent,
@@ -35,7 +36,14 @@ import {
   clampVariantCount,
 } from '../../models/content-pipeline.models';
 import { CreativeContextReference } from '../../models/creative-context.models';
-import { DamCreatedAsset, DamKeepRecipe } from '../../models/dam-asset.models';
+import {
+  DAM_ASSET_LIMITS,
+  DamCreatedAsset,
+  DamKeepDraft,
+  DamKeepRecipe,
+  encodeDamKeep,
+  validateDamKeepDraft,
+} from '../../models/dam-asset.models';
 import {
   GeneratedImageSubject,
   StagedImage,
@@ -54,10 +62,6 @@ import {
 } from '../../models/generated-image.models';
 import { AiUsageService } from '../../services/ai-usage.service';
 import { allowanceIsCountable, formatAllowanceAmount, formatAllowanceReset } from '../../shared/allowance-text';
-import {
-  SaveToLibraryDialogComponent,
-  SaveToLibraryProgress,
-} from '../../shared/save-to-library/save-to-library-dialog.component';
 import { IdempotencyKey } from './content-pipeline-idempotency';
 import { ContentPipelineImageGridComponent } from './content-pipeline-image-grid.component';
 import { ContentPipelineImageLightboxComponent } from './content-pipeline-image-lightbox.component';
@@ -219,12 +223,13 @@ const STAGED_SAVE: StagedImageSave = { state: 'staged', assetId: null, title: nu
  * **Two sections in the order the work happens** — asking for the pictures, then choosing among them. The
  * second appears once there is something in it, because an empty contact sheet is not a thing to choose from.
  *
- * **Two things a creator can decide about a picture, and a surface offers one of them.** Without
- * {@link GeneratedImageRunComponent.library} a mark is all this is: `GeneratedImageStatus.Kept` then never
- * arrives, a marked picture is still `Staged` server-side, and retention will collect it on its own schedule
- * — which the run says rather than letting a tick imply something was put away safely. **With a library it
- * files them** (AF.4.2): saving is the decision, there is no separate mark, and a saved picture is permanent,
- * can no longer be declined here, and carries the way to its asset.
+ * **One checkbox, "Keep this one", and what it means depends on the surface.** Without
+ * {@link GeneratedImageRunComponent.library} a tick is a mark: `GeneratedImageStatus.Kept` then never arrives, a
+ * marked picture is still `Staged` server-side, and retention will collect it on its own schedule — which the
+ * run says rather than letting a tick imply something was put away safely. **With a library a tick chooses what
+ * to file** (AF.4.2): the ticked pictures are saved together, from a title and a button in the page and in the
+ * drawer — no dialog — and a saved picture is permanent, can no longer be declined here, and carries the way to
+ * its asset. What is left unticked is what "Tidy away" removes.
  *
  * **A saved picture is saved because the server says so**, not because this screen remembers it. The `Kept`
  * status is the authority and survives a reload, another device and another tab; the asset's own id is the
@@ -247,6 +252,7 @@ const STAGED_SAVE: StagedImageSave = { state: 'staged', assetId: null, title: nu
     CpChoiceGroupComponent,
     CpDrawerComponent,
     CpEmptyStateComponent,
+    CpFieldComponent,
     CpFormSectionComponent,
     CpGeneratedComponent,
     CpNoticeComponent,
@@ -255,7 +261,6 @@ const STAGED_SAVE: StagedImageSave = { state: 'staged', assetId: null, title: nu
     CpStatusPillComponent,
     ContentPipelineImageGridComponent,
     ContentPipelineImageLightboxComponent,
-    SaveToLibraryDialogComponent,
   ],
   templateUrl: './generated-image-run.component.html',
   styleUrl: './generated-image-run.component.scss',
@@ -317,9 +322,9 @@ export class GeneratedImageRunComponent {
   }
 
   /**
-   * The larger view and the save form are modals that sit in the page, and a drawer makes the page inert while it is
-   * open — a form drawn over it could not be used. So the drawer steps aside for them and comes back when they close,
-   * on the same pictures, rather than leaving either unreachable.
+   * The larger view is a modal that sits in the page, and a drawer makes the page inert while it is open — a view drawn
+   * over it could not be used. So the drawer steps aside for it and comes back when it closes, on the same pictures,
+   * rather than leaving either unreachable.
    */
   private drawerSteppedAside = false;
 
@@ -331,11 +336,12 @@ export class GeneratedImageRunComponent {
   }
 
   private comeBack(): void {
-    if (!this.drawerSteppedAside || this.lightboxId() !== null || this.saveTarget() !== null) return;
+    if (!this.drawerSteppedAside || this.lightboxId() !== null) return;
 
     this.drawerSteppedAside = false;
     this.drawerOpen.set(true);
   }
+
   /** What this surface needs to file pictures in the library, or null when it files none. */
   readonly library = input<GeneratedImageRunLibrary | null>(null);
 
@@ -372,8 +378,30 @@ export class GeneratedImageRunComponent {
   /** What this run knows about each picture's save. The server's `Kept` status is the other half. */
   private readonly saveRecords = signal<ReadonlyMap<string, SaveRecord>>(new Map());
 
-  /** The picture the save form is open for, or null. One place decides, as with the lightbox. */
-  protected readonly saveTarget = signal<string | null>(null);
+  /**
+   * The pictures the creator has ticked, where this run files them: the ones they do not want to throw away.
+   *
+   * Local to this screen on purpose. A tick here is a step on the way to a save, which is what the server records;
+   * the ids of pictures that have since been declined or saved are simply not read back out (`selectedImages`).
+   */
+  private readonly selected = signal<ReadonlySet<string>>(new Set());
+
+  /** What the creator has typed in the Title box, or null until they have: then the work's own title stands. */
+  private readonly titleText = signal<string | null>(null);
+
+  /** True while the ticked pictures are being saved, one after another. */
+  protected readonly savingAll = signal(false);
+
+  /** What is wrong with the title, beside the box. Empty unless the last save was refused for it. */
+  protected readonly titleError = signal('');
+
+  /** What is wrong with the save as a whole, as opposed to the title or one picture. */
+  protected readonly saveProblem = signal('');
+
+  protected readonly titleMaxLength = DAM_ASSET_LIMITS.titleMaxLength;
+
+  /** One key per picture and title, held across a retry of the same entry and so dropped when the title changes. */
+  private readonly saveKeys = new Map<string, string>();
 
   protected readonly runLabels = GENERATED_IMAGE_RUN_LABELS;
   protected readonly runTones = GENERATED_IMAGE_RUN_TONES;
@@ -533,7 +561,10 @@ export class GeneratedImageRunComponent {
     // Saves belong to the run whose pictures they are. Another run's pictures have other ids, so carrying
     // these would at best say nothing and at worst name an asset for a picture it was never made from.
     this.saveRecords.set(new Map());
-    this.saveTarget.set(null);
+    this.selected.set(new Set());
+    this.titleError.set('');
+    this.saveProblem.set('');
+    this.saveKeys.clear();
     this.namedKey = null;
 
     if (operationId === null) this.tracker.reset();
@@ -928,21 +959,27 @@ export class GeneratedImageRunComponent {
       return count === 0 ? 'Nothing kept yet.' : count === 1 ? 'One picture kept.' : `${count} pictures kept.`;
     }
 
-    const count = this.savedCount();
-    if (count === 0) return 'Nothing saved to your library yet.';
+    const saved = this.savedCount();
+    const picked = this.selectedCount();
+    const savedText =
+      saved === 0 ? '' : saved === 1 ? 'One picture is in your library.' : `${saved} pictures are in your library.`;
+    const pickedText =
+      picked === 0 ? '' : picked === 1 ? 'One picture is ticked to save.' : `${picked} pictures are ticked to save.`;
 
-    return count === 1 ? 'One picture is in your library.' : `${count} pictures are in your library.`;
+    return [pickedText, savedText].filter((part) => part !== '').join(' ') || 'Nothing saved to your library yet.';
   });
 
   /**
    * The pictures a tidy-up would decline.
    *
-   * Still staged, and not chosen — which on a filing surface means not saved and not being saved. A picture
-   * whose save failed is included, because it is a picture the creator does not have.
+   * Still staged, and not chosen — which on a filing surface means not ticked, not saved and not being saved. A
+   * picture whose save failed is included unless it is still ticked, because it is a picture the creator does not
+   * have and has not said they want.
    */
   protected readonly nonKeepers = computed(() => {
     const keepers = this.keepers();
     const saves = this.saves();
+    const picked = this.selected();
 
     return this.stagedImages().filter((image) => {
       if (!isStagedImageActionable(image.status)) return false;
@@ -950,8 +987,51 @@ export class GeneratedImageRunComponent {
 
       const state = saves.get(image.id)?.state;
 
+      return (state === 'staged' || state === 'failed') && !picked.has(image.id);
+    });
+  });
+
+  /**
+   * The ticked pictures that can still be saved: staged or failed, in the order of the set. A picture that has been
+   * saved, declined or lost since it was ticked is not one of them, whatever the selection still remembers.
+   */
+  protected readonly selectedImages = computed<readonly StagedImage[]>(() => {
+    const saves = this.saves();
+    const picked = this.selected();
+    if (saves === null) return [];
+
+    return this.stagedImages().filter((image) => {
+      if (!picked.has(image.id) || !isStagedImageActionable(image.status)) return false;
+
+      const state = saves.get(image.id)?.state;
+
       return state === 'staged' || state === 'failed';
     });
+  });
+
+  protected readonly selectedCount = computed(() => this.selectedImages().length);
+
+  /** What the grid and the lightbox show ticked: the choice of what to save where pictures are filed, else the marks. */
+  protected readonly ticked = computed<readonly string[]>(() =>
+    this.files() ? this.selectedImages().map((image) => image.id) : this.keepers(),
+  );
+
+  /** The title the creator sees in the box: theirs once they have typed, the work's own until then. */
+  protected readonly titleValue = computed(() => this.titleText() ?? this.library()?.defaultTitle ?? '');
+
+  /** Said under the title when several are saved at once, so the numbering is no surprise. */
+  protected readonly titleHint = computed(() => {
+    const count = this.selectedCount();
+    const base = this.titleValue().trim();
+    if (count < 2 || base === '') return '';
+
+    return `Each is numbered: “${base} 1”, “${base} 2”${count > 2 ? ' and so on' : ''}.`;
+  });
+
+  protected readonly saveLabel = computed(() => {
+    const count = this.selectedCount();
+
+    return count === 1 ? 'Save this picture to your library' : `Save ${count} pictures to your library`;
   });
 
   protected readonly canTidyUp = computed(() => this.nonKeepers().length > 0 && !this.working());
@@ -1366,6 +1446,12 @@ export class GeneratedImageRunComponent {
   }
 
   protected onKeepToggled(change: { readonly id: string; readonly keep: boolean }): void {
+    // Where pictures are filed a tick is this screen's own choice of what to save, and nothing is written for it.
+    if (this.files()) {
+      this.toggleSelected(change.id, change.keep);
+      return;
+    }
+
     // Announced upwards and written by the caller: a mark belongs to the work, and the run does not know
     // where the work keeps its own answers.
     this.keepToggled.emit(change);
@@ -1378,69 +1464,180 @@ export class GeneratedImageRunComponent {
 
   // ---- Saving to the library (AF.4.2) ----
 
-  /** The picture the save form describes. Empty while the form is closed, which is when it reads nothing. */
-  protected readonly saveTargetId = computed(() => this.saveTarget() ?? '');
+  private toggleSelected(id: string, keep: boolean): void {
+    this.selected.update((picked) => {
+      const next = new Set(picked);
+      if (keep) next.add(id);
+      else next.delete(id);
 
-  /** Open the save form for one picture. A picture already in the library, or on its way, has nothing to ask. */
-  protected requestSave(id: string): void {
-    const state = this.saves()?.get(id)?.state;
-    if (state !== 'staged' && state !== 'failed') return;
-
+      return next;
+    });
+    this.saveProblem.set('');
     this.report.set('');
-    this.stepAside();
-    this.saveTarget.set(id);
+
+    // Taking the tick off a picture whose save did not land lets go of that failure: it is just a picture again.
+    if (!keep && this.saveRecords().get(id)?.state === 'failed') this.record(id, null);
   }
 
-  /** The form has something to say about a save that has not finished: it is in flight, or it did not land. */
-  protected onSaveProgress(progress: SaveToLibraryProgress): void {
-    const id = this.saveTarget();
-    if (id === null) return;
+  /** Lets go of a picture's tick, for one declined or no longer there. */
+  private deselect(id: string): void {
+    if (!this.selected().has(id)) return;
 
-    this.record(
-      id,
-      progress.state === 'saving'
-        ? { state: 'saving', assetId: null, title: null, problem: '' }
-        : { state: 'failed', assetId: null, title: null, problem: progress.problem },
-    );
+    this.toggleSelected(id, false);
+  }
+
+  /** The id the Title box has in the page, or in the drawer: both can be in the document at once. */
+  protected titleId(where: string): string {
+    return `${this.sectionIdPrefix()}-save-title-${where}`;
+  }
+
+  protected onTitleInput(event: Event): void {
+    this.titleText.set((event.target as HTMLInputElement).value);
+    this.titleError.set('');
+  }
+
+  protected onSaveSubmit(event: Event): void {
+    event.preventDefault();
+    void this.saveSelected();
   }
 
   /**
-   * The picture is in the library.
+   * Save every ticked picture to the library, one after another, from the one title.
    *
-   * The asset is kept so the picture can be opened from here, handed to the caller so the work names it, and
-   * the run is read again — the picture's own row says `Kept` from now on, and that is what every other
-   * screen reads.
+   * Sequential rather than together, as a tidy-up is: each is its own request, each says how it went, and a burst of
+   * writes is the shape the edge's rate limiter turns away. A picture that does not land stays ticked and keeps its
+   * place, so pressing the button again saves what is left; nothing already saved is asked for twice, because a
+   * saved picture is no longer one of the ticked.
+   *
+   * **The title is the creator's, and so is nothing else.** No alt text, no tags and no prompt go with it: a run keeps
+   * request ids and not a prompt's lineage, and nothing here has read these pixels (.claude/rules/media.md). The
+   * recipe the work is about is linked, as the dialog offered it, and the rest is said about the picture later, in
+   * the library or on the step that describes it. Several at once are numbered so they can be told apart.
    */
-  protected onSaved(asset: DamCreatedAsset): void {
-    const id = this.saveTarget();
-    if (id === null) return;
+  protected async saveSelected(): Promise<void> {
+    const library = this.library();
+    const targets = this.selectedImages();
+    if (library === null || targets.length === 0 || this.savingAll()) return;
 
-    this.record(id, { state: 'saved', assetId: asset.id, title: asset.title, problem: '' });
-    this.saved.emit(asset);
+    const base = this.titleValue().trim();
+    const drafts = targets.map((image, index) => ({
+      image,
+      draft: this.draftFor(library, targets.length > 1 ? `${base} ${index + 1}` : base),
+    }));
 
-    const sentence = `Saved to your library as “${asset.title}”.`;
+    const problem = drafts.map(({ draft }) => validateDamKeepDraft(draft).title).find((message) => !!message);
+    if (problem) {
+      this.titleError.set(problem);
+      this.saveProblem.set('');
+      this.focusTitle();
+      return;
+    }
+
+    const slug = this.workspaceSlug();
+    this.savingAll.set(true);
+    this.titleError.set('');
+    this.saveProblem.set('');
+    this.report.set('');
+
+    let saved = 0;
+    let failed = 0;
+    let gone = 0;
+    let lastTitle = '';
+
+    for (const { image, draft } of drafts) {
+      this.record(image.id, { state: 'saving', assetId: null, title: null, problem: '' });
+
+      const outcome = await this.assets.keepGeneratedImage(
+        slug,
+        encodeDamKeep(image.id, draft, null, library.creativeContextId ?? null),
+        this.saveKey(image.id, draft.title),
+      );
+      // A screen that has gone, or been pointed at another workspace, reports nothing and records nothing.
+      if (this.gone || this.workspaceSlug() !== slug) return;
+
+      if (outcome.status === 'saved') {
+        this.saveKeys.delete(`${image.id}|${draft.title}`);
+        this.record(image.id, {
+          state: 'saved',
+          assetId: outcome.asset.id,
+          title: outcome.asset.title,
+          problem: '',
+        });
+        this.saved.emit(outcome.asset);
+        this.deselect(image.id);
+        saved += 1;
+        lastTitle = outcome.asset.title;
+        continue;
+      }
+
+      if (outcome.status === 'image_gone') {
+        // Its own row is the truth about that, so the run reads it again; the picture is simply not here to save.
+        this.record(image.id, null);
+        this.deselect(image.id);
+        gone += 1;
+        continue;
+      }
+
+      failed += 1;
+
+      if (outcome.status === 'invalid') {
+        const title = outcome.fieldErrors['title']?.[0];
+        if (title) this.titleError.set(title);
+        this.fail(image.id, 'This picture could not be saved as entered. Nothing was saved.');
+        this.saveProblem.set(title ? '' : outcome.message);
+        break;
+      }
+
+      if (outcome.status === 'forbidden') {
+        this.fail(image.id, 'You need Contributor access in this workspace to save a picture. Nothing was saved.');
+        this.saveProblem.set('You need Contributor access in this workspace to save a picture. Nothing was saved.');
+        break;
+      }
+
+      if (outcome.status === 'key_reused') this.saveKeys.delete(`${image.id}|${draft.title}`);
+      this.fail(image.id, 'This picture could not be saved just now. Nothing was lost, so try again.');
+    }
+
+    this.savingAll.set(false);
+
+    const parts: string[] = [];
+    if (saved === 1 && failed === 0 && gone === 0) parts.push(`Saved to your library as “${lastTitle}”.`);
+    else if (saved > 0) parts.push(`Saved ${picturesInSentence(saved)} to your library.`);
+    if (failed > 0) parts.push(`${pictureCount(failed)} could not be saved. Nothing was lost, so try again.`);
+    if (gone > 0) parts.push(`${pictureCount(gone)} ${gone === 1 ? 'was' : 'were'} no longer there to save.`);
+
+    const sentence = parts.join(' ');
     this.report.set(sentence);
     this.announced.emit(sentence);
     this.tracker.reread();
   }
 
-  /** The form found the picture gone. Its own row is the truth about that, so the run reads it again. */
-  protected onSaveImageGone(): void {
-    const id = this.saveTarget();
-    if (id !== null) this.record(id, null);
-
-    this.tracker.reread();
+  private draftFor(library: GeneratedImageRunLibrary, title: string): DamKeepDraft {
+    return { title, altText: '', tagIds: [], recipe: library.defaultRecipe, keepPrompt: false };
   }
 
-  protected onSaveClosed(): void {
-    const id = this.saveTarget();
-    this.saveTarget.set(null);
+  /** A save that did not land, said on the picture. It stays ticked, so the same button tries it again. */
+  private fail(id: string, problem: string): void {
+    this.record(id, { state: 'failed', assetId: null, title: null, problem });
+  }
 
-    // Cancel is held while a save is in flight, so a form closed mid-save is not something a creator can do;
-    // if it happens anyway, the picture goes back to offering a save rather than claiming one is running.
-    if (id !== null && this.saveRecords().get(id)?.state === 'saving') this.record(id, null);
+  /** Held across a retry of the same entry on purpose: an answer that never arrived may have saved it. */
+  private saveKey(id: string, title: string): string {
+    const entry = `${id}|${title}`;
+    let key = this.saveKeys.get(entry);
+    if (key === undefined) {
+      key = crypto.randomUUID();
+      this.saveKeys.set(entry, key);
+    }
 
-    this.comeBack();
+    return key;
+  }
+
+  /** Puts focus in the Title box that is showing: the drawer's while it is open, the page's otherwise. */
+  private focusTitle(): void {
+    const where = this.inDrawer() && this.drawerOpen() ? 'drawer' : 'page';
+
+    afterNextRender(() => document.getElementById(this.titleId(where))?.focus(), { injector: this.injector });
   }
 
   private record(id: string, save: SaveRecord | null): void {
@@ -1495,9 +1692,9 @@ export class GeneratedImageRunComponent {
     if (this.working()) return;
 
     const confirmed = await this.confirm.confirm({
-      title: 'Decline this picture?',
+      title: 'Delete this picture?',
       message: 'It will be removed and cannot be brought back. If you want a copy, download it first.',
-      confirmLabel: 'Decline it',
+      confirmLabel: 'Delete it',
       cancelLabel: 'Keep it for now',
     });
     if (!confirmed || this.gone) return;
@@ -1510,6 +1707,7 @@ export class GeneratedImageRunComponent {
     // Un-marked whatever the outcome: a picture the server would not let us decline is still one the creator
     // has said they do not want, and leaving the mark on would carry it into the next step.
     this.unkeep(id);
+    this.deselect(id);
     if (this.lightboxId() === id) this.lightboxId.set(null);
 
     const sentence = declineSentence(outcome);
@@ -1557,7 +1755,7 @@ export class GeneratedImageRunComponent {
     if (this.gone) return;
 
     const parts: string[] = [];
-    if (declined > 0) parts.push(`${pictureCount(declined)} ${declined === 1 ? 'was' : 'were'} declined.`);
+    if (declined > 0) parts.push(`${pictureCount(declined)} ${declined === 1 ? 'was' : 'were'} deleted.`);
     // The distinct reasons rather than one per picture: three identical sentences say nothing the first did not.
     parts.push(...Array.from(new Set(problems)));
 
@@ -1581,15 +1779,15 @@ export class GeneratedImageRunComponent {
 function declineSentence(outcome: StagedImageRejectOutcome): string {
   switch (outcome.status) {
     case 'declined':
-      return 'Declined.';
+      return 'Deleted.';
     case 'conflict':
       // Kept or expired — every state but staged is terminal, and neither is something to retry.
-      return 'That one could not be declined, because it is no longer waiting on a decision.';
+      return 'That one could not be deleted, because it is no longer waiting on a decision.';
     case 'not_found':
       return 'That one had already gone.';
     case 'forbidden':
-      return 'You do not have permission to decline pictures in this workspace.';
+      return 'You do not have permission to delete pictures in this workspace.';
     default:
-      return 'That one could not be declined just now. Trying again usually works.';
+      return 'That one could not be deleted just now. Trying again usually works.';
   }
 }

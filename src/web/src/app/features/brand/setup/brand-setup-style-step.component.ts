@@ -3,7 +3,9 @@ import { CpChoiceGroupComponent, CpChoiceOption, CpFieldComponent, CpFormSection
 
 import { BrandSetupStepDefinition, BrandSetupStepReport } from '../../../models/brand-setup.models';
 import {
+  ASKED_QUESTIONS,
   BLANK_ANSWERS,
+  NOTE_KEY,
   NOTE_MAX,
   STYLE_QUESTIONS,
   StyleAnswers,
@@ -57,7 +59,8 @@ export class BrandSetupStyleStepComponent implements OnInit {
   readonly draft = input<Readonly<Record<string, unknown>> | null>(null);
   readonly reported = output<BrandSetupStepReport>();
 
-  protected readonly questions = STYLE_QUESTIONS;
+  protected readonly questions = ASKED_QUESTIONS;
+  protected readonly noteKey = NOTE_KEY;
   protected readonly noteMax = NOTE_MAX;
   protected readonly tonesMax = TONES_MAX;
 
@@ -105,7 +108,7 @@ export class BrandSetupStyleStepComponent implements OnInit {
   }
 
   protected setNote(key: StyleQuestionKey, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const value = (event.target as HTMLTextAreaElement).value;
     this.answers.update((a) => withNote(a, key, value));
   }
 }

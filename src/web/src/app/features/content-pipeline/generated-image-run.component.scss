@@ -50,3 +50,10 @@
   margin: 0;
   font-size: var(--cp-font-size-sm);
 }
+
+// The title and the save beside the set: a form of one field, held to the field measure like any other.
+.save-strip {
+  display: grid;
+  gap: var(--cp-space-4);
+  max-width: var(--cp-measure-field);
+}

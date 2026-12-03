@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BRAND_SETUP_STEPS, BrandSetupStepReport } from '../../../models/brand-setup.models';
 import { BrandSetupStyleStepComponent } from './brand-setup-style-step.component';
-import { STYLE_QUESTIONS, decodeStyle } from './brand-setup-style';
+import { ASKED_QUESTIONS, decodeStyle } from './brand-setup-style';
 
 @Component({
   imports: [BrandSetupStyleStepComponent],
@@ -35,6 +35,7 @@ async function mount(draft: Record<string, unknown> | null = null): Promise<void
 
 const last = (): BrandSetupStepReport => host.reports[host.reports.length - 1];
 const input = (id: string): HTMLInputElement => el.querySelector<HTMLInputElement>('#' + id)!;
+const note = (): HTMLTextAreaElement => el.querySelector<HTMLTextAreaElement>('#cp-style-note')!;
 
 async function click(id: string): Promise<void> {
   input(id).click();
@@ -42,12 +43,13 @@ async function click(id: string): Promise<void> {
 }
 
 describe('BrandSetupStyleStepComponent', () => {
-  it('asks the questions in the approved order, with nothing preselected', async () => {
+  it('asks four questions in order, with nothing preselected', async () => {
     await mount();
     const headings = Array.from(el.querySelectorAll('cp-form-section h2')).map((h) => h.textContent?.trim());
-    expect(headings).toEqual(STYLE_QUESTIONS.map((q) => q.heading));
+    expect(headings).toEqual(ASKED_QUESTIONS.map((q) => q.heading));
+    expect(headings.length).toBe(4);
     // Only each question's "Not sure yet" is selected; no real choice is.
-    expect(el.querySelectorAll('input:checked').length).toBe(STYLE_QUESTIONS.filter((q) => !q.multiple).length);
+    expect(el.querySelectorAll('input:checked').length).toBe(ASKED_QUESTIONS.filter((q) => !q.multiple).length);
     expect(
       Array.from(el.querySelectorAll<HTMLInputElement>('input:checked')).every((i) => i.id.endsWith('-unsure')),
     ).toBeTrue();
@@ -63,7 +65,7 @@ describe('BrandSetupStyleStepComponent', () => {
   it('shows a sample sentence beside the choices that have one', async () => {
     await mount();
     expect(el.textContent).toContain('Okay, this lasagna is going to be your new favorite.');
-    expect(el.textContent).toContain('Brown it. Drain it. Layer it.');
+    expect(el.textContent).toContain('Toss it all in, give it a stir, done.');
   });
 
   it('hands over a pick and lets "Not sure yet" clear it', async () => {
@@ -95,20 +97,21 @@ describe('BrandSetupStyleStepComponent', () => {
     expect(input('cp-style-tones-confident').disabled).toBeFalse();
   });
 
-  it('saves free text, trimmed to its limit', async () => {
+  it('has one note for everything else, not a box under each question, and trims it to its limit', async () => {
     await mount();
-    const note = input('cp-style-cta-note');
-    note.value = 'x'.repeat(250);
-    note.dispatchEvent(new Event('input'));
+    expect(el.querySelectorAll('textarea').length).toBe(1);
+    expect(el.querySelectorAll('input[type="text"]').length).toBe(0);
+    note().value = 'x'.repeat(250);
+    note().dispatchEvent(new Event('input'));
     await settle();
-    expect((last().draft as { notes: Record<string, string> }).notes['cta'].length).toBe(200);
+    expect((last().draft as { notes: Record<string, string> }).notes['voice'].length).toBe(200);
   });
 
   it('restores saved answers and treats unknown ones as blank', async () => {
-    await mount({ choices: { voice: ['calm-teacher'], humor: ['bogus'] }, notes: { words: 'plain' } });
+    await mount({ choices: { voice: ['calm-teacher'], formality: ['bogus'] }, notes: { voice: 'plain' } });
     expect(input('cp-style-voice-calm-teacher').checked).toBeTrue();
-    expect(input('cp-style-humor-unsure').checked).toBeTrue();
-    expect(input('cp-style-words-note').value).toBe('plain');
+    expect(input('cp-style-formality-unsure').checked).toBeTrue();
+    expect(note().value).toBe('plain');
     expect(last().isDirty).toBeFalse();
     const bad = decodeStyle({ choices: 'x', notes: [] });
     expect(bad.choices.voice).toEqual([]);
@@ -117,7 +120,7 @@ describe('BrandSetupStyleStepComponent', () => {
   it('is accessible: grouped, named, keyboard-native, and free of jargon', async () => {
     await mount();
     const groups = Array.from(el.querySelectorAll('[role="group"], [role="radiogroup"]'));
-    expect(groups.length).toBe(STYLE_QUESTIONS.length);
+    expect(groups.length).toBe(ASKED_QUESTIONS.length);
     for (const g of groups) expect(g.getAttribute('aria-label')).toBeTruthy();
     for (const control of Array.from(el.querySelectorAll<HTMLInputElement>('input'))) {
       expect(control.labels?.length || control.getAttribute('aria-label'))

@@ -122,11 +122,6 @@ export class BrandSetupCreateStepComponent implements OnInit {
       used.filter((entry) => entry.state === 'visual').length,
     );
   });
-  protected readonly usedTitles = computed(() =>
-    this.entries()
-      .filter((entry) => isUsed(entry.state))
-      .map((entry) => this.titleOf(entry.row)),
-  );
 
   protected readonly picked = computed<readonly string[]>(() => {
     const method = this.method();

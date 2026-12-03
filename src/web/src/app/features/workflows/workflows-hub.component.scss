@@ -58,6 +58,20 @@
   list-style: none;
 }
 
+/* "Needs attention" can grow long, so its rows scroll inside the card rather than lengthening the page. The inset
+   keeps the scrollbar clear of each row's button and the focus ring inside the clipped edge. */
+.rows.scrolling {
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: var(--cp-space-3);
+  scrollbar-gutter: stable;
+}
+
+.rows.scrolling:focus-visible {
+  outline-offset: -2px;
+}
+
 .rows > li {
   display: flex;
   flex-wrap: wrap;

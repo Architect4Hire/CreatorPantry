@@ -2,8 +2,7 @@
   <div class="top">
     @if (awaitingDraft()) {
       <cp-notice role="status">
-        You asked us to draft your guide. It isn't written yet, so each part below starts from what you told us earlier.
-        Change anything, or write your own.
+        Your draft isn't written yet, so each part starts from what you told us earlier.
       </cp-notice>
     }
 
@@ -15,51 +14,51 @@
         <button cpButton type="button" variant="secondary" size="sm" (click)="retryCitations()">Try again</button>
       </cp-notice>
     }
-
-    <cp-anchor-nav
-      ariaLabel="Parts of your guide"
-      [items]="anchors()"
-      [activeTargetId]="active()"
-      (activated)="jump($event)"
-    />
   </div>
 
-  @for (view of views(); track view.definition.id) {
-    <cp-form-section [heading]="view.definition.label" [sectionId]="view.anchorId">
-      <div class="where">
-        @if (view.generated) {
-          <cp-generated-label />
-        } @else {
-          <cp-status-pill [tone]="view.tone">{{ view.pill }}</cp-status-pill>
-        }
-        <p class="marker cp-muted">
-          {{ view.marker }}
-          @if (view.citation) {
-            {{ view.citation }}
-          }
-        </p>
-      </div>
+  <!-- Each part is a row you open to change: its name, whether it is written, and the first of its words. The
+       first is open; the rest are one tap away, so the step reads as a guide rather than a wall of boxes. The text
+       boxes stay in the page when closed, so nothing typed is ever lost by closing a row. -->
+  <ul class="parts">
+    @for (view of views(); track view.definition.id) {
+      <li>
+        <details class="cp-disclosure part" [open]="$first">
+          <summary>
+            <span class="head">
+              <span class="name">{{ view.definition.label }}</span>
+              @if (view.generated) {
+                <cp-generated-label />
+              } @else {
+                <cp-status-pill [tone]="view.tone">{{ view.pill }}</cp-status-pill>
+              }
+            </span>
+            @if (view.preview) {
+              <span class="preview cp-muted">{{ view.preview }}</span>
+            }
+          </summary>
 
-      <details class="cp-disclosure">
-        <summary>What goes in this part?</summary>
-        <p class="cp-muted">{{ view.definition.help }}</p>
-      </details>
-
-      <cp-field label="In your words" [forId]="'cp-guide-body-' + view.definition.id" [hint]="view.definition.hint">
-        <textarea
-          [id]="'cp-guide-body-' + view.definition.id"
-          class="body"
-          [maxLength]="bodyMax"
-          [value]="view.section.body"
-          (input)="setBody(view.definition.id, $event)"
-        ></textarea>
-      </cp-field>
-    </cp-form-section>
-  }
-
-  <div class="cp-actions">
-    <button cpButton type="button" variant="secondary" (click)="save()">Save draft</button>
-  </div>
+          <div class="panel">
+            @if (view.citation) {
+              <p class="citation cp-muted">{{ view.citation }}</p>
+            }
+            <cp-field
+              label="In your words"
+              [forId]="'cp-guide-body-' + view.definition.id"
+              [hint]="view.definition.hint"
+            >
+              <textarea
+                [id]="'cp-guide-body-' + view.definition.id"
+                class="body"
+                [maxLength]="bodyMax"
+                [value]="view.section.body"
+                (input)="setBody(view.definition.id, $event)"
+              ></textarea>
+            </cp-field>
+          </div>
+        </details>
+      </li>
+    }
+  </ul>
 
   @if (written() === 0) {
     <p class="cp-muted" role="status">Write at least one part of your guide, then press Continue.</p>

@@ -19,23 +19,3 @@
 .result p {
   margin: 0;
 }
-
-.detail-body {
-  display: grid;
-  gap: var(--cp-space-2);
-  max-inline-size: var(--cp-measure-prose);
-  padding-block-start: var(--cp-space-2);
-}
-
-.detail-body p {
-  margin: 0;
-}
-
-.detail-body ul {
-  margin: 0;
-  padding-inline-start: var(--cp-space-5);
-}
-
-.detail-body li {
-  overflow-wrap: anywhere;
-}

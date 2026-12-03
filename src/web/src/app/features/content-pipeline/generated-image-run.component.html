@@ -224,6 +224,7 @@
          stand, in a sentence, and one button. -->
     <cp-form-section [heading]="wording().chooseHeading" [sectionId]="sectionIdPrefix() + '-choose'">
       <p class="cp-muted" role="status">{{ hasPictures() ? chosenText() : 'Your pictures are on their way.' }}</p>
+      <ng-container [ngTemplateOutlet]="saveStrip" [ngTemplateOutletContext]="{ $implicit: 'page' }" />
       <div class="cp-actions">
         <button cpButton type="button" variant="secondary" (click)="openDrawer($event)">Review the pictures</button>
       </div>
@@ -242,7 +243,7 @@
   <cp-empty-state
     class="no-pictures"
     title="No pictures yet"
-    description="Make the pictures and they appear here, side by side, to look at larger and to keep or decline."
+    description="Make the pictures and they appear here, side by side, to look at larger and to keep or delete."
     illustration="picture"
   />
 }
@@ -277,6 +278,11 @@
   }
 
   @if (hasPictures()) {
+    <ng-container
+      [ngTemplateOutlet]="saveStrip"
+      [ngTemplateOutletContext]="{ $implicit: inDrawer() ? 'drawer' : 'page' }"
+    />
+
     @if (report(); as sentence) {
       <cp-notice role="status">{{ sentence }}</cp-notice>
     }
@@ -290,9 +296,9 @@
 </ng-template>
 
 @if (inDrawer()) {
-  <!-- Every choice is kept as it is made, so there is nothing unsaved to discard and closing asks nothing. The pictures
-       stay mounted while the step is, so a run still being made is not lost by closing the drawer. The lightbox and the
-       save form below are modals of their own and open over it. -->
+  <!-- Closing asks nothing: a decline is made as it is pressed, and a tick only chooses what to save, so there is no
+       entry to lose. The pictures stay mounted while the step is, so a run still being made is not lost by closing the
+       drawer. The larger view below is a modal of its own and opens over it. -->
   <cp-drawer
     size="wide"
     [open]="drawerOpen()"
@@ -302,7 +308,21 @@
   >
     <ng-container [ngTemplateOutlet]="choose" />
     <div cpDrawerActions class="cp-actions">
-      <button cpButton type="button" variant="primary" (click)="closeDrawer()">Done</button>
+      @if (files() && (selectedCount() > 0 || savingAll())) {
+        <button
+          cpButton
+          type="button"
+          variant="primary"
+          [busy]="savingAll()"
+          [disabled]="savingAll()"
+          (click)="saveSelected()"
+        >
+          {{ savingAll() ? 'Saving…' : saveLabel() }}
+        </button>
+        <button cpButton type="button" variant="secondary" (click)="closeDrawer()">Done</button>
+      } @else {
+        <button cpButton type="button" variant="primary" (click)="closeDrawer()">Done</button>
+      }
     </div>
   </cp-drawer>
 }
@@ -311,14 +331,13 @@
   <cp-content-pipeline-image-grid
     [workspaceSlug]="workspaceSlug()"
     [images]="stagedImages()"
-    [keepers]="keepers()"
-    [busy]="working()"
+    [keepers]="ticked()"
+    [busy]="working() || savingAll()"
     [saves]="saves()"
     [pending]="pendingCount()"
     [pendingAspect]="pendingAspect()"
     (keepToggled)="onKeepToggled($event)"
     (declineRequested)="decline($event)"
-    (saveRequested)="requestSave($event)"
     (opened)="onOpened($event)"
   />
 </ng-template>
@@ -328,34 +347,48 @@
   [provenance]="showMaker() ? provenance() : ''"
   [images]="stagedImages()"
   [openAt]="lightboxId()"
-  [keepers]="keepers()"
-  [busy]="working()"
+  [keepers]="ticked()"
+  [busy]="working() || savingAll()"
   [saves]="saves()"
   (closed)="onLightboxClosed()"
   (keepToggled)="onKeepToggled($event)"
   (declineRequested)="decline($event)"
-  (saveRequested)="requestSave($event)"
 />
 
-@if (library(); as library) {
-  <!-- One form, opened for whichever picture the creator chose: it reads the picture it is given when it
-       opens, so a half-written entry for one picture can never be waiting here for the next (AF.4.1).
+<!-- Saving what is ticked: a title, and the button — in the page and in the drawer, never in a dialog. The same title
+     in both, so a creator who ticks in the drawer and saves from the page has said it once.
 
-       No prompt is offered with it, and no alt text. A prompt record needs the proposal, the model's draft
-       and the template that wrote it together, and a run keeps request ids rather than any of those, so the
-       tick would be a refusal waiting to happen — AF.4.3 is where that lineage is assembled. Alt text stays
-       the creator's: nothing here has read these pixels, so there is nothing to suggest from
-       (.claude/rules/media.md). -->
-  <cp-save-to-library-dialog
-    [open]="saveTarget() !== null"
-    [workspaceSlug]="workspaceSlug()"
-    [generatedImageId]="saveTargetId()"
-    [defaultTitle]="library.defaultTitle"
-    [defaultRecipe]="library.defaultRecipe"
-    [creativeContextId]="library.creativeContextId ?? null"
-    (saved)="onSaved($event)"
-    (progress)="onSaveProgress($event)"
-    (imageGone)="onSaveImageGone()"
-    (closed)="onSaveClosed()"
-  />
-}
+     Only a title goes with it. No alt text, because nothing here has read these pixels and alt text stays the creator's
+     (.claude/rules/media.md); no tags and no prompt, because a run keeps request ids and not a prompt's lineage. The
+     recipe the work is about is linked, and the rest is said about the picture afterwards, where it is described.
+     `where` tells the page's copy from the drawer's: both can be in the document at once, so their ids differ, and the
+     drawer's button is its footer's. -->
+<ng-template #saveStrip let-where>
+  @if (files() && (selectedCount() > 0 || savingAll())) {
+    <form class="save-strip" novalidate (submit)="onSaveSubmit($event)">
+      <cp-field label="Title" [forId]="titleId(where)" [required]="true" [hint]="titleHint()" [error]="titleError()">
+        <input
+          type="text"
+          autocomplete="off"
+          [id]="titleId(where)"
+          [attr.maxlength]="titleMaxLength"
+          [disabled]="savingAll()"
+          [value]="titleValue()"
+          (input)="onTitleInput($event)"
+        />
+      </cp-field>
+
+      @if (saveProblem(); as problem) {
+        <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
+      }
+
+      @if (where !== 'drawer') {
+        <div class="cp-actions">
+          <button cpButton type="submit" variant="primary" [busy]="savingAll()" [disabled]="savingAll()">
+            {{ savingAll() ? 'Saving…' : saveLabel() }}
+          </button>
+        </div>
+      }
+    </form>
+  }
+</ng-template>

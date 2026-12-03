@@ -58,7 +58,6 @@ class StubDocuments {
     [choice]="choice()"
     [workspaceSlug]="slug"
     (reported)="reports.push($event)"
-    (saveRequested)="saves = saves + 1"
   />`,
 })
 class HostComponent {
@@ -69,7 +68,6 @@ class HostComponent {
   readonly style = signal<Record<string, unknown> | null>(null);
   readonly choice = signal<Record<string, unknown> | null>(null);
   readonly reports: BrandSetupStepReport[] = [];
-  saves = 0;
 }
 
 let fixture: ComponentFixture<HostComponent>;
@@ -90,8 +88,6 @@ const NO_ANSWERS = {
   audience: 'other',
   audienceNote: '',
   channels: ['blog'],
-  different: '',
-  avoid: '',
 };
 
 async function mount(options: MountOptions = {}): Promise<void> {
@@ -116,8 +112,9 @@ async function settle(): Promise<void> {
 const last = (): BrandSetupStepReport => host.reports[host.reports.length - 1];
 const text = (): string => el.textContent ?? '';
 const body = (id: string): HTMLTextAreaElement => el.querySelector<HTMLTextAreaElement>(`#cp-guide-body-${id}`)!;
+const rows = (): HTMLDetailsElement[] => Array.from(el.querySelectorAll<HTMLDetailsElement>('details.part'));
 const headings = (): string[] =>
-  Array.from(el.querySelectorAll('cp-form-section h2')).map((each) => each.textContent!.trim());
+  Array.from(el.querySelectorAll('details.part .name')).map((each) => each.textContent!.trim());
 
 function sectionOf(id: string): GuideSection {
   const slice = last().draft as { sections: readonly GuideSection[] };
@@ -156,7 +153,7 @@ describe('BrandSetupGuideStepComponent', () => {
       expect(headings()).not.toContain('Your social posts');
       expect(headings()).toContain('Your photos');
       expect(headings()).toContain('Anything else');
-      expect(el.querySelectorAll('cp-form-section').length).toBe(headings().length);
+      expect(rows().length).toBe(headings().length);
     });
 
     it('offers a social part when any social channel was picked, and only one', async () => {
@@ -248,11 +245,10 @@ describe('BrandSetupGuideStepComponent', () => {
         goals: NO_ANSWERS,
       });
       // The product's one mark for what a model made, not a pill of the step's own (AU.6.3).
-      const where = () => el.querySelector('#cp-guide-voice .where')!;
+      const where = () => rows()[0].querySelector('summary')!;
       expect(where().querySelector('cp-generated-label')?.textContent).toContain('Drafted by AI');
       expect(where().querySelector('cp-status-pill')).toBeNull();
       expect(text()).not.toContain('Written for you');
-      expect(text()).toContain('Change anything that does not sound like you.');
       expect(text()).toContain('Written from My best banana bread post.');
       expect(documents.reads).toEqual(['d1']);
 
@@ -260,7 +256,6 @@ describe('BrandSetupGuideStepComponent', () => {
       // Once the creator has rewritten it, it is theirs: a pill, and no generated mark.
       expect(where().querySelector('cp-generated-label')).toBeNull();
       expect(text()).toContain('Changed by you');
-      expect(text()).toContain('stays exactly as you left it');
       expect(sectionOf('voice')).toEqual(jasmine.objectContaining({ origin: 'draft', edited: true }));
     });
 
@@ -310,17 +305,7 @@ describe('BrandSetupGuideStepComponent', () => {
     });
   });
 
-  describe('saving and the draft that is not written yet', () => {
-    it('asks the shell to save rather than saving on its own', async () => {
-      await mount({ goals: NO_ANSWERS });
-      await type('voice', 'Mine.');
-      button('Save draft')!.click();
-      await settle();
-      expect(host.saves).toBe(1);
-      // No second account of whether the work is saved: that line belongs to the shell.
-      expect(text()).not.toContain('Saved at');
-    });
-
+  describe('the draft that is not written yet', () => {
     it('says so when a draft was asked for and has not been written', async () => {
       await mount({ goals: NO_ANSWERS, choice: { method: 'draft', costAcknowledged: true } });
       expect(text()).toContain("isn't written yet");
@@ -342,23 +327,29 @@ describe('BrandSetupGuideStepComponent', () => {
   });
 
   describe('getting around and accessibility', () => {
-    it('lists the parts as links that say whether each is written, and moves to the one picked', async () => {
+    it('lists the parts as rows that say whether each is written, with the first open and the rest closed', async () => {
       await mount({ goals: NO_ANSWERS, style: { choices: { voice: ['warm-friend'] }, notes: {} } });
-      const nav = el.querySelector('nav[aria-label="Parts of your guide"]')!;
-      const links = Array.from(nav.querySelectorAll('a'));
-      expect(links.length).toBe(headings().length);
-      expect(links[0].textContent).toContain('How you come across');
-      expect(links[0].textContent).toContain('Written');
-      expect(links[links.length - 1].textContent).toContain('Empty');
-
-      links[1].click();
-      await settle();
-      const target = el.querySelector('#cp-guide-tone')!;
-      expect(document.activeElement).toBe(target);
-      expect(links[1].getAttribute('aria-current')).toBe('true');
+      const all = rows();
+      expect(all.length).toBe(headings().length);
+      expect(all[0].open).toBeTrue();
+      expect(all.slice(1).every((each) => !each.open)).toBeTrue();
+      expect(all[0].querySelector('summary')!.textContent).toContain('How you come across');
+      expect(all[0].querySelector('summary')!.textContent).toContain('From your answers');
+      expect(all[all.length - 1].querySelector('summary')!.textContent).toContain('Empty');
+      expect(el.querySelector('nav')).toBeNull();
+      expect(button('Save draft')).toBeNull();
     });
 
-    it('names every box, caps what one part can hold, and explains each part in a disclosure', async () => {
+    it("shows the first of a part's words in its closed row, and keeps every box in the page", async () => {
+      await mount({ goals: NO_ANSWERS });
+      await type('tone', 'Cozy and a little cheeky, like a Sunday kitchen.');
+      const tone = rows().find((each) => each.querySelector('.name')!.textContent!.trim() === 'How it feels to read')!;
+      expect(tone.open).toBeFalse();
+      expect(tone.querySelector('.preview')!.textContent).toContain('Cozy and a little cheeky');
+      expect(el.querySelectorAll('textarea').length).toBe(rows().length);
+    });
+
+    it('names every box and caps what one part can hold', async () => {
       await mount({ goals: NO_ANSWERS });
       const boxes = Array.from(el.querySelectorAll<HTMLTextAreaElement>('textarea'));
       expect(boxes.length).toBe(headings().length);
@@ -367,7 +358,7 @@ describe('BrandSetupGuideStepComponent', () => {
         expect(box.getAttribute('aria-describedby')).withContext(box.id).toBeTruthy();
         expect(box.maxLength).toBe(2000);
       }
-      expect(el.querySelectorAll('details.cp-disclosure').length).toBe(headings().length);
+      expect(rows().length).toBe(headings().length);
     });
 
     it('states optionality once, and never part by part', async () => {
