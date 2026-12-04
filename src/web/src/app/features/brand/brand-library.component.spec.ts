@@ -676,14 +676,15 @@ describe('BrandLibraryComponent', () => {
 
   // ---- Adding ----
 
-  it('opens the upload dialog and reloads from the first page once an example is added', async () => {
+  it('opens the upload drawer and reloads from the first page once an example is added', async () => {
     searchSpy = jasmine.createSpy('searchLibrary').and.returnValue(ok(page([row('d1', 'House Style')], 'cursor-1')));
     await create();
     await settle();
 
     button('Upload example').click();
     harness.detectChanges();
-    expect(root().querySelector('[role="dialog"]')).toBeTruthy();
+    // An open drawer moves itself to <body>, so it is found through the fixture's own tree.
+    expect(harness.routeDebugElement!.query(By.css('[role="dialog"]'))).toBeTruthy();
 
     // A second page read, so the reload has somewhere to come back from.
     button('Load more').click();
@@ -691,7 +692,7 @@ describe('BrandLibraryComponent', () => {
     expect(lastQuery().cursor).toBe('cursor-1');
 
     // Emitted through the real output rather than as a DOM event, which an Angular output binding would not
-    // be listening for — the point of the test is that the library is wired to the dialog.
+    // be listening for — the point of the test is that the library is wired to the drawer.
     const upload = harness.routeDebugElement!.query(By.directive(BrandLibraryUploadComponent));
     upload.componentInstance.uploaded.emit(row('d9', 'Just added'));
     harness.detectChanges();
