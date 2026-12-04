@@ -309,6 +309,17 @@ describe('ContentBoardComponent', () => {
   // ---- Filters ----
 
   describe('filters', () => {
+    it('draw the date as tall as the selects beside it, with its bottom on their line', async () => {
+      await mount();
+
+      const channel = root().querySelector<HTMLElement>('select[name="channel"]')!.getBoundingClientRect();
+      const day = root().querySelector<HTMLElement>('select[name="day"]')!.getBoundingClientRect();
+      const date = root().querySelector<HTMLElement>('#content-board-date')!.getBoundingClientRect();
+      expect(date.height).toBeCloseTo(channel.height, 0);
+      expect(date.height).toBeCloseTo(day.height, 0);
+      expect(date.bottom).toBeCloseTo(channel.bottom, 0);
+    });
+
     it('are read from the address and sent to the server, column by column', async () => {
       await mount(`/${SLUG}/content-board?channel=instagram&day=Friday&date=2026-10-16`);
 

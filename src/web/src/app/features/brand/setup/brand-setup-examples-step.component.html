@@ -1,101 +1,88 @@
 <div class="examples">
-  <!-- One place to add: say what the example shows, then give it. -->
-  <cp-form-section heading="Add an example" intro="What does it show?">
+  <!-- One place to add. The step's own heading already says what this is, so nothing here repeats it: whether the
+       example sounds like the creator, what kind of writing it is, then one way of giving it at a time. -->
+  <div class="add">
     <cp-choice-group
-      label="What does this example show?"
-      idPrefix="cp-examples-kind-"
+      label="Does this sound like you?"
+      idPrefix="cp-examples-voice-"
       layout="fit"
-      [options]="kindChoices"
-      [value]="kind() ? [kind()!] : []"
-      (valueChange)="chooseKind($event)"
+      [options]="voiceChoices"
+      [value]="[voice()]"
+      (valueChange)="chooseVoice($event)"
     />
-    @if (canAdd()) {
-      <cp-uploader
-        label="Drop a file here, or browse"
-        hint="PDF, Word, text, web page or image. Up to 20 MB, or 5 MB for text files."
-        [accept]="accept"
-        [multiple]="true"
-        (filesSelected)="onFiles($event)"
-      />
-      <div class="cp-actions">
-        <button
-          cpButton
-          type="button"
-          variant="secondary"
-          size="sm"
-          [attr.aria-expanded]="pasteOpen()"
-          aria-controls="cp-examples-paste"
-          (click)="togglePaste()"
-        >
-          Paste text instead
-        </button>
-        @if (pickable().length > 0) {
+
+    <!-- Only for an example in the creator's voice: "doesn't sound like me" is filed on its own. -->
+    @if (!notMine()) {
+      <cp-field label="What kind of writing is it?" forId="cp-examples-writing">
+        <select id="cp-examples-writing" (change)="chooseWriting($event)">
+          @for (choice of writingChoices; track choice.key) {
+            <option [value]="choice.key" [selected]="choice.key === writing()">{{ choice.label }}</option>
+          }
+        </select>
+      </cp-field>
+    }
+
+    @switch (mode()) {
+      @case ('file') {
+        <cp-uploader
+          label="Drop a file here, or browse"
+          hint="PDF, Word, text, web page or image. Up to 20 MB, or 5 MB for text files."
+          [accept]="accept"
+          [multiple]="true"
+          (filesSelected)="onFiles($event)"
+        />
+      }
+      @case ('paste') {
+        <cp-field label="Paste your text" forId="cp-examples-paste-text" [error]="pasteProblem()">
+          <textarea
+            id="cp-examples-paste-text"
+            [value]="pasteText()"
+            [attr.aria-invalid]="pasteProblem() ? 'true' : null"
+            (input)="setPasteText($event)"
+          ></textarea>
+        </cp-field>
+        <div class="cp-actions">
+          <button cpButton type="button" variant="primary" size="sm" (click)="addPasted()">Add this text</button>
+        </div>
+      }
+      @case ('pick') {
+        <cp-choice-group
+          label="Examples you've already added"
+          idPrefix="cp-examples-pick-"
+          [options]="pickableChoices()"
+          [multiple]="true"
+          [value]="pickedList()"
+          (valueChange)="setPicked($event)"
+        />
+        <div class="cp-actions">
           <button
             cpButton
             type="button"
-            variant="secondary"
+            variant="primary"
             size="sm"
-            [attr.aria-expanded]="pickerOpen()"
-            aria-controls="cp-examples-picker"
-            (click)="togglePicker()"
+            [disabled]="picked().size === 0"
+            (click)="usePicked()"
+            >Use these</button
           >
-            Pick one you've already added
-          </button>
-        }
-      </div>
-
-      @if (pasteOpen()) {
-        <div id="cp-examples-paste" class="panel">
-          <cp-field label="Name this" forId="cp-examples-paste-title">
-            <input
-              id="cp-examples-paste-title"
-              type="text"
-              [maxLength]="titleMax"
-              [value]="pasteTitle()"
-              (input)="setPasteTitle($event)"
-            />
-          </cp-field>
-          <cp-field label="Paste your text" forId="cp-examples-paste-text" [error]="pasteProblem()">
-            <textarea
-              id="cp-examples-paste-text"
-              [value]="pasteText()"
-              [attr.aria-invalid]="pasteProblem() ? 'true' : null"
-              (input)="setPasteText($event)"
-            ></textarea>
-          </cp-field>
-          <div class="cp-actions">
-            <button cpButton type="button" variant="primary" size="sm" (click)="addPasted()">Add this text</button>
-            <button cpButton type="button" variant="ghost" size="sm" (click)="togglePaste()">Cancel</button>
-          </div>
-        </div>
-      }
-
-      @if (pickerOpen()) {
-        <div id="cp-examples-picker" class="panel">
-          <cp-choice-group
-            label="Examples you've already added"
-            idPrefix="cp-examples-pick-"
-            [options]="pickableChoices()"
-            [multiple]="true"
-            [value]="pickedList()"
-            (valueChange)="setPicked($event)"
-          />
-          <div class="cp-actions">
-            <button
-              cpButton
-              type="button"
-              variant="primary"
-              size="sm"
-              [disabled]="picked().size === 0"
-              (click)="usePicked()"
-              >Use these</button
-            >
-            <button cpButton type="button" variant="ghost" size="sm" (click)="togglePicker()">Cancel</button>
-          </div>
         </div>
       }
     }
-  </cp-form-section>
+
+    <!-- The other ways in, as plain links: one way shows at a time, and this swaps it. -->
+    <div class="cp-actions">
+      @if (mode() !== 'file') {
+        <button cpButton type="button" variant="text" size="sm" (click)="setMode('file')">Upload a file instead</button>
+      }
+      @if (mode() !== 'paste') {
+        <button cpButton type="button" variant="text" size="sm" (click)="setMode('paste')">Paste text instead</button>
+      }
+      @if (mode() !== 'pick' && pickable().length > 0) {
+        <button cpButton type="button" variant="text" size="sm" (click)="setMode('pick')"
+          >Pick one you've already added</button
+        >
+      }
+    </div>
+  </div>
 
   <!-- Always present, even while nothing is listed, so its words change rather than arrive with it (AU.6.3). -->
   <p class="cp-sr-only" role="status">{{
@@ -103,7 +90,7 @@
   }}</p>
 
   @if (showList()) {
-    <cp-form-section heading="Your examples">
+    <cp-form-section heading="Added so far">
       @if (library() === 'loading' && entries().length === 0) {
         <!-- The examples arriving as rows. -->
         <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>

@@ -265,7 +265,7 @@ function heading(): HTMLElement {
 
 describe('BrandSetupShellComponent', () => {
   describe('routing and steps', () => {
-    it('opens a fresh setup at step 1 with one h1, a named step region and Back disabled', async () => {
+    it('opens a fresh setup at step 1 with one h1, a named step region and no Back', async () => {
       await create();
       expect(root().querySelectorAll('h1').length).toBe(1);
       expect(root().querySelector('h1')?.textContent).toBe('Create my voice');
@@ -276,7 +276,7 @@ describe('BrandSetupShellComponent', () => {
       const crumb = root().querySelector('cp-page-head a[cpBackLink]') as HTMLAnchorElement;
       expect(crumb.textContent).toContain('Brand settings');
       expect(crumb.textContent).not.toContain('Back to');
-      expect(button('Back')?.disabled).toBeTrue();
+      expect(button('Back')).toBeNull();
       expect(text()).toContain('Who are you writing for?');
       expect(text()).not.toContain('What are you creating for?');
     });
@@ -429,7 +429,7 @@ describe('BrandSetupShellComponent', () => {
     it('is operable by keyboard: every action is a native button or link', async () => {
       await create();
       const controls = Array.from(root().querySelectorAll('button, a'));
-      expect(controls.length).toBeGreaterThan(3);
+      expect(controls.length).toBeGreaterThan(2);
       for (const control of controls) expect(control.getAttribute('tabindex')).not.toBe('-1');
     });
   });
@@ -492,11 +492,11 @@ describe('BrandSetupShellComponent', () => {
       expect(shell.data().draft['goals']).toEqual(jasmine.objectContaining({ purposes: ['blog'] }));
     });
 
-    it('offers Skip only on optional steps and records the step as skipped', async () => {
+    it('offers Skip only on optional steps, in the card menu, and records the step as skipped', async () => {
       await create({ sessions: { [SLUG]: session() } });
       await click('Continue'); // resume
-      expect(button('Skip for now')).not.toBeNull();
-      await click('Skip for now');
+      expect(button('Skip for now')).withContext('not a footer button').toBeNull();
+      await chooseMore('Skip for now');
       expect(save.calls.mostRecent().args[1].skippedSteps).toEqual(['examples']);
       expect(router.url).toBe(`/${SLUG}/brand/setup/review-text`);
       const word = root().querySelectorAll('cp-stepper ol li')[2].querySelector('.word')?.textContent;
@@ -506,6 +506,12 @@ describe('BrandSetupShellComponent', () => {
     it('has no Skip on a required step', async () => {
       await create();
       expect(button('Skip for now')).toBeNull();
+      root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger')!.click();
+      await settle();
+      const items = Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((each) =>
+        each.textContent?.trim(),
+      );
+      expect(items).not.toContain('Skip for now');
     });
   });
 
@@ -653,6 +659,7 @@ describe('BrandSetupShellComponent', () => {
 
     it('guards router navigation away, but never a move between steps', async () => {
       await create();
+      await answerGoals();
       await click('Continue');
       expect(confirm).not.toHaveBeenCalled();
       save.and.resolveTo({ status: 'unavailable' }); // keep the edit unsaved

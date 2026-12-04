@@ -19,6 +19,7 @@ import {
   CpBackLinkComponent,
   CpButtonComponent,
   CpCardComponent,
+  CpDrawerComponent,
   CpEmptyStateComponent,
   CpFactComponent,
   CpFactsComponent,
@@ -34,6 +35,7 @@ import {
   CpValidationSummaryComponent,
 } from '@creator-pantry/ui';
 import { injectRouteTitle } from '../../core/route-title';
+import { RECIPE_STATUS_LABELS } from '../../models/recipe-readiness.models';
 
 import { ConfirmRequest, ConfirmService } from '../../core/confirm.service';
 import { CreateRecipeOutcome, RecipeService, UpdateRecipeOutcome } from '../../services/recipe.service';
@@ -56,8 +58,6 @@ import {
 import { RecipeDuplicated } from './recipe-duplicate.component';
 import { RecipeHistoryComponent } from './recipe-history.component';
 import { RecipeMediaChanged, RecipeMediaComponent } from './recipe-media.component';
-import { RecipeReadinessComponent } from './recipe-readiness.component';
-import { RecipePublishPanelComponent } from './recipe-publish-panel.component';
 import { RecipeTestKitchenComponent } from './recipe-test-kitchen.component';
 import { RecipeIngredientEditorComponent, composeDisplayText } from './recipe-ingredient-editor.component';
 import { errorListKey } from './recipe-field-errors';
@@ -99,7 +99,7 @@ const GENERAL_SCROLL_FALLBACK_MS = 1500;
 /** How long after a jump's scroll ends before the highlight goes back to following the page. */
 const GENERAL_SCROLL_SETTLE_MS = 150;
 
-/** The surfaces the Edit area is split into, in tablist order. */
+/** The tabs that hold the form one Save writes, in tablist order. */
 type EditTabId = 'general' | 'ingredients' | 'instructions';
 
 /** Where each field the server can name lives, so an error on one out of view can be reached. */
@@ -296,6 +296,7 @@ type RecipeEditorSaveState =
     CpAnchorNavComponent,
     CpButtonComponent,
     CpCardComponent,
+    CpDrawerComponent,
     CpEmptyStateComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
@@ -305,8 +306,6 @@ type RecipeEditorSaveState =
     CpValidationSummaryComponent,
     RecipeHistoryComponent,
     RecipeMediaComponent,
-    RecipePublishPanelComponent,
-    RecipeReadinessComponent,
     RecipeTestKitchenComponent,
     RecipeDetailsSectionComponent,
     RecipeIngredientEditorComponent,
@@ -329,6 +328,9 @@ type RecipeEditorSaveState =
 export class RecipeEditorComponent {
   /** The page's name, from its own route: the `h1` for a state that has no title of its own. */
   protected readonly pageTitle = injectRouteTitle();
+
+  /** The recipe's status in words, for the page head: where it stands is said beside its name. */
+  protected readonly statusLabels = RECIPE_STATUS_LABELS;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recipeService = inject(RecipeService);
@@ -366,53 +368,77 @@ export class RecipeEditorComponent {
   readonly hostedSections: readonly FormSectionId[] = this.host ? FOCUS_SECTIONS[this.host.focus] : [];
 
   /**
-   * Six areas, not ten tabs. Everything one Save writes is inside `edit` as anchored sections, so a single
-   * save operation is no longer spread across five tablist clicks — which is what let the "Unsaved changes"
-   * pill say only that *something* was dirty, and let a field error land on a panel nobody was looking at.
+   * One row of tabs, all at the same level. The first three hold the form one Save writes — General,
+   * Ingredients, Instructions — and none of them needs a saved recipe. The rest read a *saved* recipe (the
+   * calculators refuse to run while the form is dirty, so they must not sit inline beside edits they
+   * structurally cannot see), and each is disabled until the first save.
    *
-   * The tools — the calculators and the AI requests — are not an area at all. They read a *saved* version:
-   * they are tools on a recipe, not fields of one, and they open beside it in a drawer from the Tools control
-   * in the page head ({@link tools}).
+   * The tools — the calculators and the AI requests — and the version history are not tabs at all. They are
+   * things done *about* a recipe while still reading it, not fields of one, and they open beside it in a
+   * drawer from the Tools and History controls in the page head.
+   *
+   * What made an earlier five-tab form unusable was that a field error could land on a panel nobody was
+   * looking at; revealFirstFieldError() selects the tab holding the field, so the row costs nothing there.
    */
-  readonly areas: CpTabDefinition[] = [
-    { id: 'edit', label: 'Edit' },
+  readonly allTabs: CpTabDefinition[] = [
+    { id: 'general', label: 'General' },
+    { id: 'ingredients', label: 'Ingredients' },
+    { id: 'instructions', label: 'Instructions' },
     { id: 'media', label: 'Media', disabled: this.isCreateMode },
-    { id: 'history', label: 'History', disabled: this.isCreateMode },
-    // What happened when the recipe was cooked. Before Readiness because that is the order the work happens
-    // in: testing is what produces the evidence a readiness check then reads. A test is filed against an
-    // exact saved version, which a recipe being created does not have yet.
+    // What happened when the recipe was cooked. A test is filed against an exact saved version, which a recipe
+    // being created does not have yet.
     { id: 'tests', label: 'Test kitchen', disabled: this.isCreateMode },
-    // Checks the saved recipe and moves it through Draft to Approved, neither of which a recipe being created
-    // has yet.
-    { id: 'readiness', label: 'Readiness', disabled: this.isCreateMode },
-    // Reads the saved version's export summary, which a recipe being created does not have yet.
-    { id: 'publish', label: 'Publish', disabled: this.isCreateMode },
   ];
-  /**
-   * The area the recipe opens on: `?area=` when it names one this recipe can show (the dashboard links a
-   * blocked recipe straight to Readiness and a test issue to Test kitchen), and Edit otherwise. Read once, as
-   * the page opens — it is where the creator lands, not a setting the address keeps in step with.
-   */
-  readonly selectedAreaId = signal(this.openingArea());
 
   /**
-   * Why three of the four areas are greyed out before the first save, said in words beside them.
+   * The tabs that are drawn. A recipe being created can use only the three form tabs, so it gets those and no
+   * greyed-out five: a tablist with three live tabs and five dead ones is chrome, and what they hold is said
+   * once, in words ({@link lockedAreaNotice}).
+   */
+  readonly tabs: CpTabDefinition[] = this.isCreateMode ? this.allTabs.filter((tab) => !tab.disabled) : this.allTabs;
+
+  /**
+   * The tab the recipe opens on: `?area=` when it names one this recipe can show (the dashboard links a
+   * blocked recipe straight to Readiness and a test issue to Test kitchen), and General otherwise. Read once,
+   * as the page opens — it is where the creator lands, not a setting the address keeps in step with.
+   */
+  readonly selectedTabId = signal<string>(this.openingTab());
+
+  /**
+   * Why the five saved-recipe tabs are not there before the first save, said in words.
    *
-   * Derived from {@link areas} rather than written out, so an area disabled before the first save is named
+   * Derived from {@link allTabs} rather than written out, so a tab disabled before the first save is named
    * here automatically instead of being the next unexplained control.
    *
-   * It is a plain line of text, not a tooltip on the disabled tabs and not a live region. A disabled tab is
+   * It is a plain line of text, not a tooltip on a disabled tab and not a live region. A disabled tab is
    * not focusable and `onKeydown` skips it, so anything hung on the button itself would be reachable only by
    * a screen reader's browse mode — never by a keyboard user, who is exactly who cannot tell why the tab will
    * not take their arrow key. And the rule is true from first render, which is the case a live region is
    * worst at: one populated at creation is not reliably announced.
    */
   readonly lockedAreaNotice = describeLockedAreas([
-    // Named first, as it always was: Tools is a control in the page head now rather than a tab, and it is
+    // Named first, as it always was: Tools is a control in the page head rather than a tab, and it is
     // locked by the same thing and explained by the same sentence.
     { id: 'tools', label: 'Tools', disabled: this.isCreateMode },
-    ...this.areas,
+    // History is the same, a drawer rather than a tab, so it is named here in the place it used to be listed:
+    // after the pictures and before the test kitchen.
+    ...this.allTabs.flatMap((tab) =>
+      tab.id === 'tests' ? [{ id: 'history', label: 'History', disabled: this.isCreateMode }, tab] : [tab],
+    ),
+    // And Ready to share, which is a page of its own: the checks that approve a recipe and the files it goes out
+    // as, both reading the saved recipe, so both wait for the first save.
+    { id: 'share', label: 'Ready to share', disabled: this.isCreateMode },
   ]);
+
+  /** Whether the history drawer is open. It is a drawer, not a tab: the recipe stays where it is behind it. */
+  readonly historyOpen = signal(false);
+
+  /**
+   * Whether the history has ever been opened. Its panel is mounted the first time and then kept, as a tab
+   * panel that has been visited is: the history and any comparison are fetched when it is first opened rather
+   * than on every recipe load, and a comparison the creator built is still there when they come back.
+   */
+  readonly historyMounted = signal(false);
 
   /** The tools drawer, which owns what is open in it. Absent in create mode, where there is nothing to read. */
   private readonly toolsDrawer = viewChild(RecipeToolsDrawerComponent);
@@ -423,17 +449,6 @@ export class RecipeEditorComponent {
    * there is something in Tools to come back to.
    */
   readonly openToolRequests = computed(() => this.toolsDrawer()?.openRequestCount() ?? 0);
-
-  /**
-   * The three surfaces inside Edit. None is ever disabled: they hold the form a creator is filling in, and
-   * unlike Tools/Media/History none of them needs a saved recipe to render.
-   */
-  readonly editTabs: CpTabDefinition[] = [
-    { id: 'general', label: 'General' },
-    { id: 'ingredients', label: 'Ingredients' },
-    { id: 'instructions', label: 'Instructions' },
-  ];
-  readonly selectedEditTabId = signal<string>('general');
 
   private readonly loadStateSignal = signal<RecipeEditorLoadState>(
     this.isCreateMode ? { status: 'ready' } : { status: 'loading' },
@@ -764,6 +779,7 @@ export class RecipeEditorComponent {
       this.form.markClean();
     } else {
       void this.loadDetail();
+      this.followLegacyArea();
 
       // Decides whether the archive action is offered at all. Shared with the workspace switcher and usually
       // already loaded; a failure leaves it hidden rather than offering a control of unknown permission.
@@ -782,26 +798,50 @@ export class RecipeEditorComponent {
     });
   }
 
-  /** The `?area=` the page was opened with, when it is an area this recipe offers; Edit otherwise. */
-  private openingArea(): string {
-    if (this.host) return 'edit';
-    const asked = this.route.snapshot.queryParamMap.get('area');
-    const area = this.areas.find((candidate) => candidate.id === asked && !candidate.disabled);
+  /**
+   * Where links written before the tabs were flattened still land. History is a drawer now, and the readiness
+   * checks and the downloads are the "Ready to share" page — both were areas of this page, and the server's
+   * workflow suggestions and a creator's bookmarks still name them.
+   */
+  private followLegacyArea(): void {
+    if (this.host) return;
 
-    return area?.id ?? 'edit';
+    switch (this.route.snapshot.queryParamMap.get('area')) {
+      case 'history':
+        this.openHistory();
+        break;
+      case 'readiness':
+      case 'publish':
+        void this.router.navigate(['/', this.workspaceSlug, 'recipes', this.recipeIdOrEmpty, 'share'], {
+          replaceUrl: true,
+        });
+        break;
+    }
+  }
+
+  /**
+   * The `?area=` the page was opened with, when it names a tab this recipe offers; General otherwise. `edit`
+   * is what links used to say for the form, so it still opens the first form tab.
+   */
+  private openingTab(): string {
+    if (this.host) return 'general';
+    const asked = this.route.snapshot.queryParamMap.get('area');
+    const tab = this.tabs.find((candidate) => candidate.id === asked && !candidate.disabled);
+
+    return tab?.id ?? 'general';
   }
 
   /**
    * Brings the first field the server complained about into view and focuses it.
    *
    * The generic banner alone is not enough: the field at fault can be on a form tab that is not showing, or
-   * on another area entirely, because Save lives in the header and can be pressed from Tools, Media or
-   * History. So the area is forced back to `edit` and the form tab to whichever one holds the field, and only
-   * then — after that render — is the control scrolled to and focused, which is what puts the existing visible
+   * on another tab entirely, because Save lives in the header and can be pressed from Media or History.
+   * So the tab holding the field is selected, and only then — after that render — is the control scrolled to
+   * and focused, which is what puts the existing visible
    * focus ring on it. `aria-invalid` and the adjacent message were already there; this is only what makes them
    * reachable.
    *
-   * Both selections have to happen before the query, and that is a fact about `CpTabPanelComponent` rather
+   * The selection has to happen before the query, and that is a fact about `CpTabPanelComponent` rather
    * than an ordering preference: a panel renders its content only once its tab has been selected, and keeps it
    * mounted but `hidden` afterwards. So a field on a tab never opened is absent from the DOM, and one on a
    * tab opened earlier is present but unfocusable. Selecting first answers both.
@@ -842,8 +882,7 @@ export class RecipeEditorComponent {
   }
 
   private revealLocation(target: FieldLocation): void {
-    this.selectedAreaId.set('edit');
-    this.selectedEditTabId.set(target.tabId);
+    this.selectedTabId.set(target.tabId);
 
     afterNextRender(
       () => {
@@ -1058,7 +1097,8 @@ export class RecipeEditorComponent {
       recipeLink: null,
     });
 
-    this.selectedAreaId.set('edit');
+    this.historyOpen.set(false);
+    this.selectedTabId.set('general');
   }
 
   /**
@@ -1093,24 +1133,6 @@ export class RecipeEditorComponent {
   }
 
   /**
-   * A move the server confirmed on the Readiness tab: the recipe as it now stands.
-   *
-   * Applied through {@link applyDetail} like a restore, which is safe here only because the Readiness tab is
-   * not offered while the form has unsaved edits — otherwise taking the new token would overwrite them.
-   */
-  onRecipeTransitioned(detail: RecipeDetail): void {
-    this.applyDetail(detail);
-    this.saveStateSignal.set({ status: 'idle' });
-    this.form.fieldErrors.set({});
-    this.clearPendingIdempotencyKey();
-  }
-
-  /** Evidence names a record of the recipe; the only surface for any of them today is the form. */
-  onReadinessEvidenceActivated(): void {
-    this.selectedAreaId.set('edit');
-  }
-
-  /**
    * A version named as carrying a correction, activated from the Test Kitchen.
    *
    * History is where a version can actually be read, so that is where this goes. It selects the area and
@@ -1118,7 +1140,30 @@ export class RecipeEditorComponent {
    * would be this component deciding something it does not own.
    */
   onTestVersionActivated(): void {
-    this.selectedAreaId.set('history');
+    this.openHistory();
+  }
+
+  /**
+   * Opens the history drawer, beside the recipe it is about. Refused before the first save: there is no
+   * history yet, and the control is not offered.
+   */
+  openHistory(): void {
+    if (this.isCreateMode) return;
+
+    // The drawer gives focus back, on close, to whatever held it when it opened. A click does not focus a
+    // button in every browser, so the control is focused here rather than left to chance — without scrolling
+    // the page to it, because the version that asked for this can be a long way down.
+    document.getElementById('recipe-history-control')?.focus({ preventScroll: true });
+    this.historyMounted.set(true);
+    this.historyOpen.set(true);
+  }
+
+  /**
+   * Shuts the history drawer. Nothing is asked first: it holds nothing the creator has typed, and a restore
+   * or a comparison in flight is the panel's own to answer for.
+   */
+  closeHistory(): void {
+    this.historyOpen.set(false);
   }
 
   /**

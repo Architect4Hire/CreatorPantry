@@ -7,6 +7,7 @@ import {
   BrandSourceDescription,
   BrandSourceDocumentSummary,
 } from '../../models/brand-source-document.models';
+import { ConfirmService } from '../../core/confirm.service';
 import { BrandSourceAddOutcome, BrandSourceDocumentService } from '../../services/brand-source-document.service';
 import { BrandLibraryUploadComponent } from './brand-library-upload.component';
 
@@ -46,10 +47,24 @@ function fileList(...files: File[]): FileList {
 
 describe('BrandLibraryUploadComponent', () => {
   let uploadSpy: jasmine.Spy<(...args: UploadArgs) => Promise<BrandSourceAddOutcome>>;
+  let confirmSpy: jasmine.Spy<ConfirmService['confirm']>;
+
+  beforeEach(() => {
+    // Agreeing to discard, unless a test says otherwise.
+    confirmSpy = jasmine.createSpy('confirm').and.resolveTo(true);
+  });
   let fixture: ComponentFixture<BrandLibraryUploadComponent>;
 
   function root(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
+    return panel() ?? (fixture.nativeElement as HTMLElement);
+  }
+
+  /**
+   * This fixture's own drawer panel, wherever it sits: an open drawer moves itself to `<body>`, but it is still this
+   * fixture's in Angular's tree, so it is found through the fixture.
+   */
+  function panel(): HTMLElement | null {
+    return (fixture.debugElement.query(By.css('[role="dialog"]'))?.nativeElement as HTMLElement | undefined) ?? null;
   }
 
   function text(): string {
@@ -100,7 +115,10 @@ describe('BrandLibraryUploadComponent', () => {
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      providers: [{ provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } }],
+      providers: [
+        { provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } },
+        { provide: ConfirmService, useValue: { confirm: confirmSpy } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BrandLibraryUploadComponent);
@@ -340,13 +358,14 @@ describe('BrandLibraryUploadComponent', () => {
     expect(input('brand-example-audience').required).toBeFalse();
   });
 
-  it('is a labelled modal dialog', async () => {
+  it('is a labelled modal drawer', async () => {
     await create();
-    const dialog = root().querySelector('[role="dialog"]');
+    const drawer = panel();
 
-    expect(dialog?.getAttribute('aria-modal')).toBe('true');
-    expect(dialog?.getAttribute('aria-labelledby')).toBe('brand-library-upload-title');
-    expect(root().querySelector('#brand-library-upload-title')?.textContent).toContain('Add an example');
+    expect(drawer?.getAttribute('aria-modal')).toBe('true');
+    const titleId = drawer?.getAttribute('aria-labelledby') as string;
+    expect(document.getElementById(titleId)?.textContent).toContain('Add an example');
+    expect(fixture.debugElement.query(By.css('.scrim'))).not.toBeNull();
   });
 
   it('closes without uploading, and clears the form for the next time', async () => {
@@ -356,11 +375,42 @@ describe('BrandLibraryUploadComponent', () => {
 
     describeFully();
     button('Close').click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(uploads().length).toBe(0);
     expect(closed.length).toBe(1);
     expect(input('brand-example-title').value).toBe('');
+  });
+
+  it('keeps what was entered when the creator decides not to discard it', async () => {
+    await create();
+    confirmSpy.and.resolveTo(false);
+    const closed: number[] = [];
+    fixture.componentInstance.closed.subscribe(() => closed.push(1));
+
+    describeFully();
+    // The drawer's own ways out — here the scrim — ask the same question as the Close button.
+    (fixture.debugElement.query(By.css('.scrim')).nativeElement as HTMLElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(closed.length).toBe(0);
+    expect(input('brand-example-title').value).toBe('House Style');
+  });
+
+  it('closes an untouched form without asking', async () => {
+    await create();
+    const closed: number[] = [];
+    fixture.componentInstance.closed.subscribe(() => closed.push(1));
+
+    button('Close').click();
+    await fixture.whenStable();
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(closed.length).toBe(1);
   });
 
   it('does not give two different controls the same name', async () => {
@@ -381,7 +431,10 @@ describe('BrandLibraryUploadComponent', () => {
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      providers: [{ provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } }],
+      providers: [
+        { provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } },
+        { provide: ConfirmService, useValue: { confirm: confirmSpy } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BrandLibraryUploadComponent);
@@ -423,7 +476,10 @@ describe('BrandLibraryUploadComponent', () => {
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      providers: [{ provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } }],
+      providers: [
+        { provide: BrandSourceDocumentService, useValue: { upload: uploadSpy } },
+        { provide: ConfirmService, useValue: { confirm: confirmSpy } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BrandLibraryUploadComponent);

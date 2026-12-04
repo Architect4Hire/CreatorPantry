@@ -191,8 +191,9 @@ export class RecipeReadinessComponent {
   readonly headingLevel = input<2 | 3>(2);
 
   /**
-   * Whether this is the content of a guided step rather than a card of the recipe page. In a step the card goes —
-   * the step's own card is the surface — the introduction the step has already given goes, the status joins the
+   * Whether this is the content of something that has its own card and heading — a guided step, or a topic card of
+   * the recipe's "Ready to share" page — rather than a card of its own. There the card goes (the host's is the
+   * surface), the introduction the host has already given goes, the status joins the
    * counts, and the moves come straight under them instead of after the whole list. The findings are the same, but
    * what is only advice stays closed while something is in the way, and each finding shows its first few records and
    * the rest on asking. Off on the recipe page.

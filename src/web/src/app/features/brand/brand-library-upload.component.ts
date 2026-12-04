@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import {
   CpButtonComponent,
-  CpDialogComponent,
+  CpDrawerComponent,
   CpFieldComponent,
   CpFormSectionComponent,
   CpUploadItem,
   CpUploaderComponent,
 } from '@creator-pantry/ui';
 
+import { ConfirmService } from '../../core/confirm.service';
 import {
   BRAND_SOURCE_ACCEPT,
   BRAND_SOURCE_AUDIENCE_MAX,
@@ -55,8 +56,9 @@ const FAILURE_MESSAGE: Record<BrandSourceAddFailure, string> = {
  * Adds one example to the Brand Library: a file, plus the creator's description of what it is and what it is
  * evidence of.
  *
- * A modal that **hosts a form** — its own fields, validation and focus order — which is what
- * `CpDialogComponent` is for. It is not a confirmation, so it does not go through `ConfirmService`.
+ * A drawer beside the page it is opened from — the creator's own library, or a step of "Create my brand voice" — so
+ * the page stays in view while they describe the example. Escape, the scrim and the close control ask to close;
+ * a form with something typed in it asks before discarding it (`ConfirmService`), as every drawer here does.
  *
  * **What a file is stays the server's decision.** Only the outer 20 MB ceiling is checked here, to spare a
  * creator an upload that cannot succeed at any size; everything about the kind of file comes from its bytes,
@@ -65,13 +67,14 @@ const FAILURE_MESSAGE: Record<BrandSourceAddFailure, string> = {
 @Component({
   selector: 'cp-brand-library-upload',
   standalone: true,
-  imports: [CpButtonComponent, CpDialogComponent, CpFieldComponent, CpFormSectionComponent, CpUploaderComponent],
+  imports: [CpButtonComponent, CpDrawerComponent, CpFieldComponent, CpFormSectionComponent, CpUploaderComponent],
   templateUrl: './brand-library-upload.component.html',
   styleUrl: './brand-library-upload.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandLibraryUploadComponent {
   private readonly documents = inject(BrandSourceDocumentService);
+  private readonly confirmService = inject(ConfirmService);
 
   readonly open = input(false);
   readonly workspaceSlug = input.required<string>();
@@ -286,9 +289,22 @@ export class BrandLibraryUploadComponent {
     this.stateSignal.set({ status: 'failed', message: FAILURE_MESSAGE[outcome.reason] });
   }
 
-  /** Closing mid-upload would leave the creator unable to see how it ended, so it is refused while one runs. */
-  protected cancel(): void {
+  /**
+   * Closing mid-upload would leave the creator unable to see how it ended, so it is refused while one runs. Closing
+   * with something entered asks first, because closing clears the form.
+   */
+  protected async cancel(): Promise<void> {
     if (this.isUploading()) return;
+
+    if (this.hasEdits()) {
+      const discard = await this.confirmService.confirm({
+        title: 'Discard this example?',
+        message: 'What you entered here will be cleared, and nothing will be added to your library.',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+      });
+      if (!discard || this.isUploading()) return;
+    }
 
     this.reset();
     this.closed.emit();
@@ -301,6 +317,17 @@ export class BrandLibraryUploadComponent {
   private describedDifferently(): void {
     this.idempotencyKey.set(null);
     if (this.state().status === 'failed') this.stateSignal.set({ status: 'editing' });
+  }
+
+  /** Whether the form holds anything the creator typed or chose, which closing would lose. */
+  private hasEdits(): boolean {
+    return (
+      this.file() !== null ||
+      this.title().trim() !== '' ||
+      this.documentType() !== '' ||
+      this.purpose() !== '' ||
+      this.audience().trim() !== ''
+    );
   }
 
   private reset(): void {

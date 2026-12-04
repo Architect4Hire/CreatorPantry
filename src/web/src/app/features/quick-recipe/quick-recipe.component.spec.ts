@@ -345,7 +345,8 @@ async function create(scenario: Scenario = {}): Promise<void> {
             note('picture.watch', slug, id);
             return of(scenario.imageWatch ?? { status: 'found', operation: imageRun('Succeeded') });
           },
-          preview: () => of({ status: 'unavailable' }),
+          // The picture's bytes arrive, so it is on screen and its glass is drawn.
+          preview: () => of({ status: 'found' as const, bytes: new Blob(['picture'], { type: 'image/png' }) }),
         },
       },
       {
@@ -392,8 +393,8 @@ const url = (): string => TestBed.inject(Router).url;
 
 function control(label: string): HTMLElement | null {
   return (
-    Array.from(root().querySelectorAll<HTMLElement>('button, a')).find((el) =>
-      (el.textContent ?? '').trim().startsWith(label),
+    Array.from(root().querySelectorAll<HTMLElement>('button, a')).find(
+      (el) => (el.textContent ?? '').trim().startsWith(label) || (el.getAttribute('aria-label') ?? '') === label,
     ) ?? null
   );
 }
@@ -734,6 +735,11 @@ describe('QuickRecipeComponent', () => {
       try {
         expect(root().querySelector('[role="dialog"]')).toBeNull();
 
+        // The glass in the picture's corner, named by its label: there is no "View larger" button beside it.
+        const glass = control('View larger')!;
+        expect(glass.closest('cp-content-pipeline-staged-image')).not.toBeNull();
+        expect(glass.textContent?.trim()).toBe('');
+        expect(glass.querySelector('cp-icon[data-name="zoom"]')).not.toBeNull();
         await press('View larger');
 
         const dialog = root().querySelector<HTMLElement>('[role="dialog"]')!;

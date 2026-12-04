@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
-import { CpButtonComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpIconComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
 
 import { StagedImage } from '../../models/generated-image.models';
 import { PictureRendition } from '../../models/picture-rendition.models';
@@ -26,17 +36,27 @@ type PictureState = 'loading' | 'ready' | 'gone' | 'unavailable';
  * picture of how many, and how large — because nothing here has looked at the pixels. Reading the prompt back
  * as a description would claim the picture shows what was asked for, which is exactly the claim a creator is
  * on this screen to check for themselves.
+ *
+ * **It can offer to be opened larger.** Given a `zoomLabel`, a ready picture carries a small magnifying-glass button
+ * in its top-right corner, named by that label, and says `zoomRequested` when it is pressed. The button is a
+ * sibling of the picture, not the picture as a button, and it is drawn only while the picture is — a picture that
+ * has gone or could not load has nothing to open. What opens, and where focus goes back to, is the consumer's.
  */
 @Component({
   selector: 'cp-content-pipeline-staged-image',
   standalone: true,
-  imports: [CpButtonComponent, CpNoticeComponent, CpSkeletonComponent],
+  imports: [CpButtonComponent, CpIconComponent, CpNoticeComponent, CpSkeletonComponent],
   template: `
     <!-- Always present (APP-003, AU.7): the one status this picture keeps while its bytes are read. -->
     <p class="cp-sr-only" role="status">{{ state() === 'loading' ? 'Loading this picture…' : '' }}</p>
     @switch (state()) {
       @case ('ready') {
         <img [src]="objectUrl()" [alt]="altText()" [attr.width]="image().width" [attr.height]="image().height" />
+        @if (zoomLabel(); as label) {
+          <button type="button" class="zoom" [attr.aria-label]="label" (click)="zoom($event)">
+            <cp-icon name="zoom" />
+          </button>
+        }
       }
       @case ('loading') {
         <!-- The picture's own shape, from the size the server gave, so nothing moves when it arrives. -->
@@ -56,6 +76,7 @@ type PictureState = 'loading' | 'ready' | 'gone' | 'unavailable';
   styles: [
     `
       :host {
+        position: relative;
         display: grid;
         place-items: center;
         min-height: 8rem;
@@ -71,6 +92,42 @@ type PictureState = 'loading' | 'ready' | 'gone' | 'unavailable';
       }
       .arriving {
         width: 100%;
+      }
+
+      /* A 40px target in the picture's top-right corner, on a scrim of the page's own colour so the glass reads on
+         a light or a dark picture alike; the ring is the action colour's, inside a transparent outline for forced
+         colours. */
+      .zoom {
+        position: absolute;
+        inset-block-start: var(--cp-space-4);
+        inset-inline-end: var(--cp-space-4);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+        padding: 0;
+        border: 1px solid var(--cp-border-control);
+        border-radius: var(--cp-radius-md);
+        background: color-mix(in srgb, var(--cp-surface) 88%, transparent);
+        color: var(--cp-text);
+        font-size: var(--cp-font-size-md);
+        cursor: pointer;
+        transition: background var(--cp-duration-fast) var(--cp-ease);
+      }
+      .zoom:hover {
+        background: var(--cp-surface);
+      }
+      .zoom:focus-visible {
+        border-color: var(--cp-primary);
+        outline: 2px solid transparent;
+        outline-offset: 0;
+        box-shadow: 0 0 0 var(--cp-ring-width) var(--cp-focus);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .zoom {
+          transition: none;
+        }
       }
     `,
   ],
@@ -94,6 +151,15 @@ export class ContentPipelineStagedImageComponent {
    * creator its full size.
    */
   readonly rendition = input<PictureRendition>('web');
+
+  /**
+   * The name of the button that opens the picture larger ("View larger: picture 2 of 3"), which also switches it on.
+   * Null, the default, draws no button.
+   */
+  readonly zoomLabel = input<string | null>(null);
+
+  /** The button was pressed. Carries the event, so the consumer can return focus to the button when it closes. */
+  readonly zoomRequested = output<Event>();
 
   /** The picture's shape while its bytes are on their way: the server's own size, 4:3 when it gave none. */
   protected readonly aspect = computed(() => {
@@ -140,6 +206,12 @@ export class ContentPipelineStagedImageComponent {
       this.loadedKey = key;
       this.load();
     });
+  }
+
+  protected zoom(event: Event): void {
+    // Focused first: a click does not focus a button in every browser, and the lightbox gives focus back to it.
+    (event.currentTarget as HTMLElement).focus();
+    this.zoomRequested.emit(event);
   }
 
   /** Ask for the bytes again — what the creator presses after a failure the route says retrying can fix. */

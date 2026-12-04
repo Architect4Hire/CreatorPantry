@@ -19,6 +19,7 @@ import {
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
+import { FlowMovesComponent } from '../../shared/flow-moves/flow-moves.component';
 import { ShellNavIconComponent } from '../../shared/nav-icon/shell-nav-icon.component';
 import { CONTEXT_ROUTE_PARAM } from '../../shared/use-this-in/handoff-destinations';
 import { RecipeConceptStudioComponent } from './recipe-concept-studio.component';
@@ -83,6 +84,7 @@ function indexOf(step: RecipeStudioStep): number {
     CpProgressComponent,
     CpStepperComponent,
     CpTopicCardComponent,
+    FlowMovesComponent,
     RecipeConceptStudioComponent,
     RecipeFirstDraftReviewComponent,
     ShellNavIconComponent,

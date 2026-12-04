@@ -28,9 +28,13 @@ function picture(overrides: Partial<StagedImage> = {}): StagedImage {
     [image]="image()"
     [position]="position()"
     [total]="total()"
+    [zoomLabel]="zoomLabel()"
+    (zoomRequested)="zoomed.push($event)"
   />`,
 })
 class HostComponent {
+  readonly zoomLabel = signal<string | null>(null);
+  readonly zoomed: Event[] = [];
   readonly image = signal<StagedImage>(picture());
   readonly position = signal(2);
   readonly total = signal(4);
@@ -165,6 +169,47 @@ describe('ContentPipelineStagedImageComponent', () => {
 
     expect(text()).toContain('not there any more');
     expect(el.querySelector('button')).toBeNull();
+  });
+
+  describe('the glass that opens it larger', () => {
+    const glass = (): HTMLButtonElement | null => el.querySelector<HTMLButtonElement>('button.zoom');
+    const land = async (): Promise<void> => {
+      previews[0].next({ status: 'found', bytes: new Blob(['bytes'], { type: 'image/png' }) });
+      await settle();
+    };
+
+    it('draws none unless it is given a label', async () => {
+      await land();
+
+      expect(glass()).toBeNull();
+    });
+
+    it('draws a named glass over a ready picture, and says when it is pressed, with focus on it', async () => {
+      host.zoomLabel.set('View larger: picture 2 of 4');
+      await land();
+
+      const button = glass()!;
+      expect(button.getAttribute('aria-label')).toBe('View larger: picture 2 of 4');
+      expect(button.textContent?.trim()).toBe('');
+      expect(button.querySelector('cp-icon[data-name="zoom"]')).not.toBeNull();
+      // Over the picture's corner, and a sibling of it: a button inside the picture would be invalid.
+      expect(button.contains(img())).toBeFalse();
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
+
+      button.click();
+      expect(host.zoomed.length).toBe(1);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('draws none while the picture is on its way or when it could not be shown', async () => {
+      host.zoomLabel.set('View larger');
+      await settle();
+      expect(glass()).toBeNull();
+
+      previews[0].next({ status: 'gone' });
+      await settle();
+      expect(glass()).toBeNull();
+    });
   });
 
   it('does not fetch the same picture again when the run is simply re-read', async () => {

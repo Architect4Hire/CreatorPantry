@@ -218,6 +218,8 @@
                             [image]="$any(pictureView()).image"
                             [position]="1"
                             [total]="1"
+                            zoomLabel="View larger"
+                            (zoomRequested)="viewPictureLarger($event)"
                           />
                           <p class="cp-muted">
                             <cp-generated-label kind="picture" />
@@ -238,19 +240,6 @@
                         }
                       }
                       <div class="cp-actions">
-                        @if (pictureView().kind === 'ready') {
-                          <!-- A button beside the picture rather than the picture as a button: the picture can
-                             hold a control of its own ("Try again"), and a button inside a button is invalid. -->
-                          <button
-                            cpButton
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            (click)="viewPictureLarger($event)"
-                          >
-                            View larger
-                          </button>
-                        }
                         @if (!alreadySaved() && !pictureWorking()) {
                           <button
                             cpButton

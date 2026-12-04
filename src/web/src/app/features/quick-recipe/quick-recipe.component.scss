@@ -1,5 +1,10 @@
 :host {
   display: block;
+
+  /* Full-width fields, as in every flow: a field fills the step's card rather than stopping at the 60ch measure, so
+     a step has one right edge. A row of short fields (cp-field-row) keeps its own measure. */
+  --cp-measure-field: 100%;
+  --cp-field-row-measure: 60ch;
 }
 
 .quick,

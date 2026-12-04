@@ -75,21 +75,13 @@ cp-tab-panel:not([hidden]) {
   }
 }
 
-/* A recipe being created has no row of areas, so its form is laid out the way an Edit panel is: the same
-   one-column grid and gap, minus the panel's entrance animation, which belongs to switching tabs. */
-.edit-surface {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-4);
-}
-
-/* Sits under the required-fields legend, so the two read as the notes about the form. Muted, because it
-   explains a state rather than reporting a problem — the unavailable areas are not an error. */
+/* Above the tabs of a recipe being created, saying why the tabs that read a saved recipe are not there. Muted,
+   because it explains a state rather than reporting a problem — the unavailable tabs are not an error. */
 .area-lock-note {
   display: flex;
   align-items: flex-start;
   gap: var(--cp-space-2);
-  margin: 0;
+  margin: 0 0 var(--cp-space-4);
   color: var(--cp-text-muted);
   font-size: var(--cp-font-size-md);
 }
@@ -181,7 +173,7 @@ cp-tab-panel:not([hidden]) {
   }
 }
 
-/* The one statement of what the asterisk means, above the form tabs because the convention spans all three. */
+/* The one statement of what the asterisk means, at the top of each of the three form tabs. */
 .required-legend {
   margin: 0 0 var(--cp-space-3);
   color: var(--cp-text-muted);

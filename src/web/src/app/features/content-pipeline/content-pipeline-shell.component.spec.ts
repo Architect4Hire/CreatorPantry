@@ -357,6 +357,32 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+/** What the card's ellipsis menu holds, opened and closed again. */
+async function menuLabels(): Promise<string[]> {
+  const trigger = root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+  if (!trigger) return [];
+  trigger.click();
+  await settle();
+  const labels = Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map(
+    (each) => each.textContent?.trim() ?? '',
+  );
+  trigger.click();
+  await settle();
+  return labels;
+}
+
+/** Leaving and starting over are in the card's ellipsis menu: open it, then choose. */
+async function choose(label: string): Promise<void> {
+  root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger')!.click();
+  await settle();
+  const item = Array.from(root().querySelectorAll<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')).find(
+    (each) => each.textContent?.trim() === label,
+  );
+  if (!item) throw new Error(`No "${label}" in the menu`);
+  item.click();
+  await settle();
+}
+
 /** Pick one of the three ways to work, by position: description, idea, combined. */
 async function chooseBrief(index: number): Promise<void> {
   root().querySelectorAll<HTMLInputElement>('#cp-pipeline-brief-choice input[type="radio"]')[index].click();
@@ -513,23 +539,16 @@ describe('ContentPipelineShellComponent', () => {
     expect(card.querySelector('.footer')?.textContent).toContain('Continue');
   });
 
-  it("lays out the step's moves as a workflow run does: Back and Continue, then Save and exit, then More options", async () => {
+  it("lays out the step's moves as a workflow run does: Back and Continue in the footer, the rest in the card's menu", async () => {
     await create({ run: filledDraft({ furthestStep: 'picture' }), url: `${RUN}/picture` });
 
     const footer = root().querySelector('cp-topic-card .footer') as HTMLElement;
-    const rowOf = (label: string): string | undefined =>
-      Array.from(footer.querySelectorAll('button'))
-        .find((each) => each.textContent?.trim() === label)
-        ?.closest('.cp-actions')?.className;
-
-    expect(rowOf('Back')).toContain('primary-row');
-    expect(rowOf('Continue')).toContain('primary-row');
-    expect(rowOf('Save and exit')).toContain('secondary-row');
-    // Folded away: throwing the run out is not part of doing the step.
-    const more = footer.querySelector('details.more') as HTMLDetailsElement;
-    expect(more.querySelector('summary')?.textContent).toContain('More options');
-    expect(more.open).toBeFalse();
-    expect(more.textContent).toContain('Start over');
+    const moves = Array.from(footer.querySelectorAll('cp-flow-moves button')).map((each) => each.textContent?.trim());
+    expect(moves).toEqual(['Back', 'Continue']);
+    // Nothing else in the footer, and nothing folded away behind a second click.
+    expect(footer.querySelectorAll('button').length).toBe(2);
+    expect(footer.querySelector('details.more')).toBeNull();
+    expect(await menuLabels()).toEqual(['Save and exit', 'Start over']);
     // What stands in the way sits above the buttons it is about.
     const needed = footer.querySelector('[data-testid="needed"]') as HTMLElement;
     expect(needed.compareDocumentPosition(button('Continue')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -944,7 +963,7 @@ describe('ContentPipelineShellComponent', () => {
     expect(text()).toContain('Step 4 of 4');
     // The last step: nothing here has to be answered, and leaving is always offered.
     expect(button('Continue')).toBeNull();
-    expect(button('Save and exit')).not.toBeNull();
+    expect(await menuLabels()).toContain('Save and exit');
   });
 
   it('offers no Continue on the last step, which has nowhere to go', async () => {
@@ -1161,7 +1180,7 @@ describe('ContentPipelineShellComponent', () => {
       await create({ run: filledDraft(), url: `${RUN}/about` });
       await typeConcept('Typed, then left.');
 
-      await click('Save and exit');
+      await choose('Save and exit');
 
       expect(router.url).toBe(`/${SLUG}/workflows`);
       expect(server.stored(SLUG, CTX)?.pictureBrief).toBe('Typed, then left.');
@@ -1362,7 +1381,7 @@ describe('ContentPipelineShellComponent', () => {
       await create({ run: filledDraft({ furthestStep: 'picture' }), url: `${RUN}/picture` });
 
       confirmAnswer = false;
-      await click('Start over');
+      await choose('Start over');
 
       expect(router.url).toBe(`${RUN}/picture`);
       expect(keptFor(CTX)).not.toBeNull();
@@ -1380,7 +1399,7 @@ describe('ContentPipelineShellComponent', () => {
         url: `${RUN}/picture`,
       });
 
-      await click('Start over');
+      await choose('Start over');
 
       expect(router.url).toBe(`${PIPELINE}/about`);
       expect(localStorage.getItem(keptKey(CTX))).toBeNull();

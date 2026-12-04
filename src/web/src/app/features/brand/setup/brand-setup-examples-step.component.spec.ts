@@ -97,8 +97,17 @@ const text = (): string => el.textContent ?? '';
 const button = (label: string): HTMLButtonElement | undefined =>
   Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
 
+/** Answers the two questions the way the old seven tiles did: whether it sounds like them, then what kind it is. */
 async function pick(kind: string): Promise<void> {
-  byId('cp-examples-kind-' + kind).click();
+  if (kind === 'not-like-me') {
+    byId('cp-examples-voice-not-like-me').click();
+  } else {
+    byId('cp-examples-voice-sounds-like-me').click();
+    await settle();
+    const writing = el.querySelector<HTMLSelectElement>('#cp-examples-writing')!;
+    writing.value = kind;
+    writing.dispatchEvent(new Event('change'));
+  }
   await settle();
 }
 
@@ -143,13 +152,16 @@ describe('BrandSetupExamplesStepComponent', () => {
     expect(el.querySelector('[aria-busy="true"] cp-skeleton')).toBeNull();
   });
 
-  it('starts as just the form, with nothing to add until the creator says what it shows', async () => {
+  it('starts ready to add, as an example in the creator’s voice, with nothing to answer first', async () => {
     await mount();
     // Optionality is the shell's legend, said once per step: the step itself must not repeat it per field.
     expect(text()).not.toMatch(/\(optional\)/);
+    // The step's own heading says what this is, so the form does not say it again.
     expect(text()).not.toContain('Your examples');
-    expect(el.querySelector('cp-uploader')).toBeNull();
-    expect(el.querySelectorAll('input[type="radio"]:checked').length).toBe(0);
+    expect(text()).not.toContain('What does it show?');
+    expect(el.querySelector('cp-uploader')).not.toBeNull();
+    expect(byId('cp-examples-voice-sounds-like-me').checked).toBeTrue();
+    expect(byId('cp-examples-voice-not-like-me').checked).toBeFalse();
     expect(last().canContinue).toBeTrue();
     expect(last().isDirty).toBeFalse();
     expect(last().draft).toBeNull();
@@ -182,6 +194,24 @@ describe('BrandSetupExamplesStepComponent', () => {
       expect(upload.calls.mostRecent().args[2]).toEqual(jasmine.objectContaining({ documentType, purpose }));
     }
     expect(text()).not.toMatch(/NotMyVoice|WritingSample|documentType|purpose/);
+  });
+
+  it('files a file as plain voice when nothing else is chosen', async () => {
+    await mount();
+    await chooseFiles(file('plain.txt'));
+    expect(upload.calls.mostRecent().args[2]).toEqual(
+      jasmine.objectContaining({ documentType: 'WritingSample', purpose: 'Voice' }),
+    );
+    expect(last().draft).toEqual({ items: [{ documentId: 'new', kind: 'sounds-like-me' }] });
+  });
+
+  it('asks what kind of writing it is only for an example in the creator’s voice', async () => {
+    await mount();
+    expect(el.querySelector('#cp-examples-writing')).not.toBeNull();
+    await pick('not-like-me');
+    expect(el.querySelector('#cp-examples-writing')).toBeNull();
+    await pick('blog');
+    expect(el.querySelector('#cp-examples-writing')).not.toBeNull();
   });
 
   it('adds a file, shows it, and hands over only its id and label', async () => {
@@ -293,14 +323,12 @@ describe('BrandSetupExamplesStepComponent', () => {
     expect(last().draft).toEqual({ items: [] });
   });
 
-  it('pastes text under a name, filed by the chosen kind', async () => {
+  it('pastes text, named for when it was pasted, filed by the chosen kind', async () => {
     await mount();
     await pick('not-like-me');
     await click('Paste text instead');
-    const title = byId('cp-examples-paste-title');
-    expect(title.value).toMatch(/^Pasted text, /);
-    title.value = 'Stiff intro';
-    title.dispatchEvent(new Event('input'));
+    // No name to give up front: the text is the only thing asked for.
+    expect(el.querySelector('#cp-examples-paste-title')).toBeNull();
     const area = byId('cp-examples-paste-text') as unknown as HTMLTextAreaElement;
     area.value = 'We are pleased to present';
     area.dispatchEvent(new Event('input'));
@@ -308,7 +336,7 @@ describe('BrandSetupExamplesStepComponent', () => {
     expect(pasteText).toHaveBeenCalledTimes(1);
     expect(pasteText.calls.mostRecent().args[1]).toEqual(
       jasmine.objectContaining({
-        title: 'Stiff intro',
+        title: jasmine.stringMatching(/^Pasted text, /),
         text: 'We are pleased to present',
         documentType: 'WritingSample',
         purpose: 'NotMyVoice',
@@ -316,6 +344,42 @@ describe('BrandSetupExamplesStepComponent', () => {
     );
     expect(text()).toContain("This doesn't sound like me");
     expect(last().draft).toEqual({ items: [{ documentId: 'pasted', kind: 'not-like-me' }] });
+  });
+
+  it('shows one way of giving an example at a time, and swaps between them', async () => {
+    await mount(null, { status: 'ok', page: { items: [doc('a')], nextCursor: null } });
+    expect(el.querySelector('cp-uploader')).not.toBeNull();
+    expect(el.querySelector('#cp-examples-paste-text')).toBeNull();
+    expect(button('Upload a file instead')).toBeUndefined();
+
+    await click('Paste text instead');
+    expect(el.querySelector('cp-uploader')).toBeNull();
+    expect(el.querySelector('#cp-examples-paste-text')).not.toBeNull();
+    expect(button('Paste text instead')).toBeUndefined();
+
+    await click("Pick one you've already added");
+    expect(el.querySelector('#cp-examples-paste-text')).toBeNull();
+    expect(el.querySelector('#cp-examples-pick-a')).not.toBeNull();
+
+    await click('Upload a file instead');
+    expect(el.querySelector('cp-uploader')).not.toBeNull();
+    expect(el.querySelector('#cp-examples-pick-a')).toBeNull();
+  });
+
+  it('goes back to the file picker once pasted text or a pick has been added', async () => {
+    await mount(null, { status: 'ok', page: { items: [doc('a')], nextCursor: null } });
+    await click('Paste text instead');
+    const area = byId('cp-examples-paste-text') as unknown as HTMLTextAreaElement;
+    area.value = 'Some words';
+    area.dispatchEvent(new Event('input'));
+    await click('Add this text');
+    expect(el.querySelector('cp-uploader')).not.toBeNull();
+
+    await click("Pick one you've already added");
+    byId('cp-examples-pick-a').click();
+    await settle();
+    await click('Use these');
+    expect(el.querySelector('cp-uploader')).not.toBeNull();
   });
 
   it('will not paste nothing, and says so next to the box', async () => {

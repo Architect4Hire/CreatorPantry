@@ -114,7 +114,7 @@ export class BrandVoiceExamplesStepComponent implements OnInit {
 
   protected closeUpload(): void {
     this.uploading.set(false);
-    // Back to the button that opened it, as a dialog always returns focus.
+    // Back to the button that opened it, as a drawer always returns focus.
     this.addButton()?.nativeElement.focus();
   }
 

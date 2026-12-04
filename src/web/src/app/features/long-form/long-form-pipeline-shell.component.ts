@@ -17,6 +17,8 @@ import {
   CpButtonComponent,
   CpCardComponent,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpPageHeadComponent,
   CpProgressComponent,
   CpSkeletonComponent,
@@ -28,6 +30,7 @@ import { combineLatest, map } from 'rxjs';
 
 import { ConfirmService } from '../../core/confirm.service';
 import { injectRouteTitle } from '../../core/route-title';
+import { FlowMovesComponent } from '../../shared/flow-moves/flow-moves.component';
 import { injectFlowNarrow } from '../../shared/workflow-shell/flow-narrow';
 import { AiQuotaRefusal } from '../../models/ai-quota.models';
 import { linkedRecipeOf } from '../../models/creative-context.models';
@@ -125,12 +128,14 @@ function memoryFiling(): CreativeContextFilingStore {
     CpButtonComponent,
     CpCardComponent,
     CpNoticeComponent,
+    CpOverflowMenuComponent,
     CpPageHeadComponent,
     CpProgressComponent,
     CpSkeletonComponent,
     CpStepperComponent,
     CpTopicCardComponent,
     CreativeContextSaveNoticeComponent,
+    FlowMovesComponent,
     LongFormAboutStepComponent,
     LongFormDocumentReviewComponent,
     LongFormPlanReviewComponent,
@@ -707,6 +712,17 @@ export class LongFormPipelineShellComponent {
 
     this.resumeOffer.set(null);
     await this.router.navigate(this.address(place.contextId, place.draftId, place.step));
+  }
+
+  /** Everything on a step that is not Back or the way on, behind one menu at the card's corner. */
+  protected readonly moreItems: readonly CpOverflowMenuItem[] = [
+    { id: 'save-and-exit', label: 'Save and exit' },
+    { id: 'start-new', label: 'Start a new piece' },
+  ];
+
+  protected onMore(id: string): void {
+    if (id === 'save-and-exit') void this.saveAndExit();
+    else if (id === 'start-new') void this.startNew();
   }
 
   /** Leave the journey. Everything is already on the server, so this saves nothing and loses nothing. */

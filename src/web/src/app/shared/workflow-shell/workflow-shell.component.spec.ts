@@ -219,6 +219,34 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+/** What the card's ellipsis menu offers, opening it first; the menu is closed again before anything else is read. */
+async function menuLabels(): Promise<string[]> {
+  const trigger = el().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+  if (!trigger) return [];
+  trigger.click();
+  await settle();
+  const labels = Array.from(el().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((item) =>
+    item.textContent!.trim(),
+  );
+  trigger.click();
+  await settle();
+  return labels;
+}
+
+/** Picks an item from the card's ellipsis menu, as a creator does: open it, then choose. */
+async function choose(label: string): Promise<void> {
+  const trigger = el().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+  if (!trigger) throw new Error(`No menu on screen to choose "${label}" from. Showing: ${text()}`);
+  trigger.click();
+  await settle();
+  const item = Array.from(el().querySelectorAll<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')).find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  if (!item) throw new Error(`No "${label}" in the menu. It offers: ${(await menuLabels()).join(', ')}`);
+  item.click();
+  await settle();
+}
+
 function liveRegion(): HTMLElement | null {
   return el().querySelector('[role="status"][aria-live="polite"]');
 }
@@ -492,7 +520,7 @@ describe('WorkflowShellComponent', () => {
 
     const notice = el().querySelector('.footer cp-notice[tone="warning"]');
     expect(notice?.textContent).toContain('Add at least one ingredient.');
-    const primary = el().querySelector('.primary-row');
+    const primary = el().querySelector('cp-flow-moves');
     expect(notice!.compareDocumentPosition(primary!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -525,22 +553,52 @@ describe('WorkflowShellComponent', () => {
     );
   });
 
-  it('keeps the step footer to the moves through the steps, and ending the run beside the steps', async () => {
+  it('keeps the step footer to Back at the start and Continue at the end, with everything else in the menu', async () => {
     await onIngredients();
 
-    const row = el().querySelector('.footer .primary-row')!;
+    const row = el().querySelector('.footer cp-flow-moves')!;
     const labels = Array.from(row.querySelectorAll('button')).map((each) => each.textContent!.trim());
-    // Back quiet at the start, the way on at the end. No "Save and exit": the step saves itself, and leaving keeps
-    // the place.
+    // No "Save and exit": the step saves itself, and leaving keeps the place.
     expect(labels).toEqual(['Back', 'Continue']);
-    expect(row.querySelector('.back')?.getAttribute('variant')).toBe('text');
+    expect(row.querySelector('.back')?.getAttribute('variant')).toBe('secondary');
     expect(el().querySelector('.footer')!.textContent).toContain('You can leave and pick up here later.');
     expect(text()).not.toContain('Save and exit');
-    // Stopping is the run's: one quiet control with its steps, and Start over is offered in its dialog.
-    expect(el().querySelector('.progress button.stop-run')?.textContent?.trim()).toBe('Stop this run');
+    // Ending or restarting the run is in the card's ellipsis menu, not beside the steps and not in the footer.
+    expect(el().querySelector('button.stop-run')).toBeNull();
+    expect(button('Stop this run')).toBeNull();
     expect(button('Start over')).toBeNull();
     // Nothing folded away behind a second click.
     expect(el().querySelector('details.more')).toBeNull();
+    expect(await menuLabels()).toEqual(['Start over', 'Stop this run']);
+  });
+
+  it('keeps Continue at the end of the row on the first step, where there is no Back', async () => {
+    await create(fresh());
+
+    const row = el().querySelector<HTMLElement>('.footer cp-flow-moves')!;
+    const continueButton = button('Continue')!;
+    expect(button('Back')).toBeNull();
+    expect(continueButton.getBoundingClientRect().right).toBeCloseTo(row.getBoundingClientRect().right, 0);
+  });
+
+  it('starts over from the card’s menu once the step holds work, asked about first', async () => {
+    // Nothing done yet, on the step this host has a screen for.
+    await create(
+      run({
+        completedStepCount: 0,
+        steps: STEPS.map((step) => ({ ...step, status: 'NotStarted', completedAt: null })),
+      }),
+    );
+    expect(await menuLabels()).toEqual(['Stop this run']);
+
+    screen.unsaved.set(true);
+    await settle();
+    expect(await menuLabels()).toEqual(['Start over', 'Stop this run']);
+
+    service.restart.and.resolveTo({ status: 'started', run: run({ id: 'run-2' }) });
+    await choose('Start over');
+    expect(confirm).toHaveBeenCalledOnceWith(jasmine.objectContaining({ title: 'Start this over?' }));
+    expect(navigate).toHaveBeenCalledWith(['/', SLUG, 'workflows', 'runs', 'run-2']);
   });
 
   it('goes Back, and offers no Back on the first step', async () => {
@@ -557,14 +615,15 @@ describe('WorkflowShellComponent', () => {
     expect(focusedId()).toBe('cp-workflow-step-heading');
   });
 
-  it('offers Skip only on an optional step, and skips it', async () => {
+  it('offers Skip only on an optional step, in the card’s menu, and skips it', async () => {
     await onIngredients();
-    expect(button('Skip for now')).toBeNull();
+    expect(await menuLabels()).not.toContain('Skip for now');
 
     service.completeStep.and.returnValue(done(onPhoto()));
     await click('Continue');
+    expect(button('Skip for now')).withContext('not a button in the footer').toBeNull();
     service.skip.and.returnValue(done(allDone()));
-    await click('Skip for now');
+    await choose('Skip for now');
 
     expect(service.skip).toHaveBeenCalledOnceWith(SLUG, jasmine.anything(), 'photo');
     expect(text()).toContain('Every step is done');
@@ -592,11 +651,11 @@ describe('WorkflowShellComponent', () => {
 
     beforeEach(() => (chosen.length = 0));
 
-    it('draws no button while the screen offers no extras', async () => {
+    it('holds only the run’s own items while the screen offers no extras', async () => {
       await onIngredients();
 
-      expect(trigger()).toBeNull();
-      expect(el().querySelector('cp-overflow-menu')).toBeNull();
+      expect(trigger()!.getAttribute('aria-label')).toBe('More for this step');
+      expect(await menuLabels()).toEqual(['Start over', 'Stop this run']);
     });
 
     it('draws the screen’s extras at the card’s top right, level with its heading, and tells it what was chosen', async () => {
@@ -608,24 +667,23 @@ describe('WorkflowShellComponent', () => {
       const heading = el().querySelector('#cp-workflow-step-heading')!.getBoundingClientRect();
       expect(trigger()!.getBoundingClientRect().left).toBeGreaterThanOrEqual(heading.right);
 
-      trigger()!.click();
-      await settle();
-      el().querySelector<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')!.click();
-      await settle();
+      // The step's own extras come first, then the run's.
+      expect(await menuLabels()).toEqual(['A brief', 'Start over', 'Stop this run']);
+      await choose('A brief');
 
       expect(chosen).toEqual(['brief']);
     });
 
-    it('takes the button away when the screen stops offering extras', async () => {
+    it('takes the extras away, and keeps the run’s items, when the screen stops offering them', async () => {
       await onIngredients();
       screen.menu.set(extras());
       await settle();
-      expect(trigger()).not.toBeNull();
+      expect(await menuLabels()).toContain('A brief');
 
       screen.menu.set(null);
       await settle();
 
-      expect(trigger()).toBeNull();
+      expect(await menuLabels()).toEqual(['Start over', 'Stop this run']);
     });
 
     it('offers none to a Viewer, who can only read the run', async () => {
@@ -683,11 +741,11 @@ describe('WorkflowShellComponent', () => {
     await click('Continue');
     expect(el().querySelector('.legend')).toBeNull();
     expect(text()).not.toContain('Skip it if you don’t need it');
-    expect(button('Skip for now')).not.toBeNull();
+    expect(await menuLabels()).toContain('Skip for now');
 
     await create(fresh());
     expect(text()).not.toContain('needed to finish');
-    expect(button('Skip for now')).toBeNull();
+    expect(await menuLabels()).not.toContain('Skip for now');
   });
 
   it('shows a step with no screen of its own as links to where it is done', async () => {
@@ -1031,7 +1089,7 @@ describe('WorkflowShellComponent', () => {
   it('starts over from the stop dialog, asked once there, and retries under the same key', async () => {
     await onIngredients();
 
-    await click('Stop this run');
+    await choose('Stop this run');
     service.restart.and.resolveTo({ status: 'unavailable', offline: false });
     await click('Start over instead');
     // The dialog was the question: no second one before starting over.
@@ -1052,7 +1110,7 @@ describe('WorkflowShellComponent', () => {
 
     expect(text()).toContain('Start your recipe');
     // The run exists from the moment it was started, so it can always be stopped rather than left behind.
-    await click('Stop this run');
+    await choose('Stop this run');
     expect(button('Start over instead')).toBeNull();
   });
 
@@ -1065,7 +1123,7 @@ describe('WorkflowShellComponent', () => {
       }),
     );
     expect(el().querySelector('.test-screen')).not.toBeNull();
-    await click('Stop this run');
+    await choose('Stop this run');
     expect(button('Start over instead')).toBeNull();
 
     screen.unsaved.set(true);
@@ -1079,7 +1137,7 @@ describe('WorkflowShellComponent', () => {
       done(run({ status: 'Abandoned', abandonedAt: '2026-10-15T10:00:00Z', abandonReason: 'Not this week' })),
     );
 
-    await click('Stop this run');
+    await choose('Stop this run');
     const reason = el().querySelector<HTMLTextAreaElement>('#cp-workflow-stop-reason')!;
     reason.value = '  Not this week ';
     reason.dispatchEvent(new Event('input'));
@@ -1180,7 +1238,7 @@ describe('WorkflowShellComponent', () => {
     await onIngredients();
     service.restart.and.resolveTo({ status: 'unavailable', offline: true });
 
-    await click('Stop this run');
+    await choose('Stop this run');
     await click('Start over instead');
     expect(text()).toContain('retry when you’re back online');
 
@@ -1213,6 +1271,7 @@ describe('WorkflowShellComponent', () => {
     for (const label of ['Back', 'Continue', 'Stop this run', 'Start over instead']) {
       expect(button(label)).withContext(label).toBeNull();
     }
+    expect(el().querySelector('cp-overflow-menu')).withContext('no menu: each item changes the run').toBeNull();
   });
 
   it("turns read-only when the server refuses a move as not this reader's", async () => {
@@ -1361,7 +1420,7 @@ describe('WorkflowShellComponent', () => {
   it('guards the new run after Start over lands on the same page', async () => {
     const component = await onIngredients();
     service.restart.and.resolveTo({ status: 'started', run: run({ id: 'run-2' }) });
-    await click('Stop this run');
+    await choose('Stop this run');
     await click('Start over instead');
     expect(navigate).toHaveBeenCalledWith(['/', SLUG, 'workflows', 'runs', 'run-2']);
 

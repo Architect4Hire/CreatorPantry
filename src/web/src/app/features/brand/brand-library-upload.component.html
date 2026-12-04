@@ -1,9 +1,8 @@
-<cp-dialog
+<cp-drawer
   [open]="open()"
-  title="Add an example"
+  heading="Add an example"
   description="A piece of your own work the library can learn your voice from."
-  titleId="brand-library-upload-title"
-  (closed)="cancel()"
+  (closeRequested)="cancel()"
 >
   <!-- Said once, here, rather than on each field: one of the four is optional, and marking it would make the
        other three read as optional by contrast. -->
@@ -103,12 +102,12 @@
     </cp-field>
   </cp-form-section>
 
-  <div cpDialogActions>
-    <!-- "Close", not "Cancel": the uploader's own per-item control is already labelled Cancel, and two
-         buttons with the same accessible name doing different things is ambiguous for everyone. -->
-    <button cpButton variant="secondary" type="button" [disabled]="isUploading()" (click)="cancel()">Close</button>
-    <button cpButton [busy]="isUploading()" type="button" [disabled]="isUploading()" (click)="add()">
-      {{ isUploading() ? 'Adding…' : 'Add example' }}
-    </button>
-  </div>
-</cp-dialog>
+  <!-- "Close", not "Cancel": the uploader's own per-item control is already labelled Cancel, and two
+       buttons with the same accessible name doing different things is ambiguous for everyone. -->
+  <button cpDrawerActions cpButton variant="secondary" type="button" [disabled]="isUploading()" (click)="cancel()">
+    Close
+  </button>
+  <button cpDrawerActions cpButton [busy]="isUploading()" type="button" [disabled]="isUploading()" (click)="add()">
+    {{ isUploading() ? 'Adding…' : 'Add example' }}
+  </button>
+</cp-drawer>

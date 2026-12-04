@@ -10,8 +10,8 @@
   max-width: none;
 }
 
-/* A field and its Remove sit on one line where there is room, and stack where there is not. The field itself
-   keeps the reading measure; the space beside it is the layout working (DESIGN-SYSTEM.md). */
+/* A field and its Remove sit on one line where there is room, and stack where there is not. The field takes
+   what is left beside Remove, so a full-width field does not push it onto a line of its own. */
 .rows {
   display: grid;
   /* minmax(0, …) so one wide descendant cannot hold the column wider than the card (DESIGN-SYSTEM.md). */
@@ -30,7 +30,7 @@
 }
 
 .rows cp-field {
-  flex: 1 1 min(var(--cp-measure-field), 100%);
+  flex: 1 1 min(20rem, 100%);
   min-width: 0;
 }
 

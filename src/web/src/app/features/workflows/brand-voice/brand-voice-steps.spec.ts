@@ -280,7 +280,7 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
   });
 
   describe('Add writing you’re proud of', () => {
-    it('says how many examples there are, and adds one in the library’s own dialog', async () => {
+    it('says how many examples there are, and adds one in the library’s own drawer', async () => {
       const fixture = await render(BrandVoiceExamplesStepComponent, { run: voiceRun(), workspaceSlug: SLUG });
 
       expect(text(fixture)).toContain('You haven’t added any examples yet.');

@@ -11,19 +11,19 @@
 
   @switch (phase()) {
     @case ('loading') {
-      <!-- The page as it will arrive: a card of work in progress, then the goals to choose from. -->
+      <!-- The page as it will arrive: the goals to choose from, then a card of work in progress. -->
       <div class="loading" aria-busy="true">
-        <ul cpCardGrid minColumn="100%">
-          <li
-            ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
-          ></li>
-        </ul>
         <ul cpCardGrid flow="masonry" minColumn="18rem">
           @for (place of goalPlaces; track place) {
             <li
               ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
             ></li>
           }
+        </ul>
+        <ul cpCardGrid minColumn="100%">
+          <li
+            ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
+          ></li>
         </ul>
       </div>
     }
@@ -47,348 +47,410 @@
         </cp-notice>
       }
 
-      <!-- Where the work in progress will be, while it is still being read. -->
-      @if (checking() && !workInProgressShown()) {
-        <ul cpCardGrid minColumn="100%" class="topics" aria-busy="true" aria-hidden="true">
-          <li
-            ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
-          ></li>
-        </ul>
-      }
-
-      <!-- Returning: what was under way and what needs a look come first. Each card is only here when it has something
-           to say, or something it couldn't read. -->
-      @if (workInProgressShown()) {
-        <ul cpCardGrid minColumn="100%" aria-label="Your work in progress" class="topics">
-          @if (continueRows().length > 0 || continueDegraded()) {
-            <li>
-              <cp-topic-card #continueCard heading="Continue where you left off" headingId="hub-continue-heading" wide>
-                @if (continueDegraded()) {
-                  <cp-notice tone="warning" role="status">
-                    Some of your work in progress couldn’t be loaded right now.
-                    <button
-                      cpButton
-                      [busy]="retrying().has('continue')"
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      [attr.aria-disabled]="retrying().has('continue') || null"
-                      (click)="retrySection('continue')"
-                    >
-                      {{ retrying().has('continue') ? 'Trying again…' : 'Try again' }}
-                    </button>
-                  </cp-notice>
-                }
-                @if (continueSearchable()) {
-                  <!-- The filter, the list in a region that scrolls, and the footer that pages it ten at a time. -->
-                  <cp-list-filter
-                    label="Search your work in progress"
-                    name="continue-search"
-                    placeholder="Search, such as “recipe” or “bread”"
-                    noun="recipes in progress"
-                    [(query)]="continueQuery"
-                    [(shown)]="continueShown"
-                    [total]="continueMatches().length"
-                    [status]="continueMatchText()"
-                    [noMatch]="continueMatches().length === 0 && continueFiltering()"
-                    [hasMore]="continueHasMore()"
-                    [loadingMore]="loadingMore() === 'mine'"
-                    loadMoreLabel="Load more"
-                    (loadMore)="loadMoreContinue()"
-                    noMatchTitle="Nothing in progress matches that"
-                    noMatchDescription="Try another word, or clear the search to see everything you have under way."
-                  >
-                    <ul class="rows" aria-labelledby="hub-continue-heading">
-                      @for (row of continueVisible(); track row.id) {
-                        <li>
-                          <span class="row-text">
-                            <strong>{{ row.goal }}</strong>
-                            @if (row.title) {
-                              <span>{{ row.title }}</span>
-                            }
-                            <span class="cp-muted">{{ row.detail }}</span>
-                            @if (row.when) {
-                              <span class="cp-muted">Last saved {{ row.when }}</span>
-                            }
-                          </span>
-                          <span class="cp-actions">
-                            <a
-                              cpButton
-                              variant="secondary"
-                              size="sm"
-                              [routerLink]="row.link"
-                              [state]="row.state"
-                              [attr.aria-label]="row.actionLabel"
-                              >{{ row.action }}</a
-                            >
-                            <!-- A run left behind can be stopped here, without opening it. Quiet, after Continue. -->
-                            @if (row.runId && !viewOnly()) {
-                              <button
-                                cpButton
-                                [busy]="stoppingRun() === row.runId"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                [attr.aria-label]="row.stopLabel"
-                                [attr.aria-disabled]="stoppingRun() !== null || null"
-                                (click)="stopRun(row)"
-                              >
-                                {{ stoppingRun() === row.runId ? 'Stopping…' : 'Stop' }}
-                              </button>
-                            }
-                          </span>
-                        </li>
-                      }
-                    </ul>
-                  </cp-list-filter>
-                }
-                @if (stopProblem(); as problem) {
-                  <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
-                }
-                @if (moreProblem() === 'mine') {
-                  <cp-notice tone="warning" role="status">
-                    More couldn’t be loaded right now.
-                    <button
-                      cpButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      [attr.aria-disabled]="loadingMore() !== null || null"
-                      (click)="retryMore('mine')"
-                      >Try again</button
-                    >
-                  </cp-notice>
-                }
-              </cp-topic-card>
-            </li>
+      <!-- Beside each other where the page is wide: the goals, which are what the page is for, and the work in progress
+           in a rail on the right. Goals come first in the source, so reading and tab order are the same stacked. -->
+      <div class="layout">
+        <section class="goals" aria-labelledby="hub-goals-heading">
+          <h2 #goalsHeading id="hub-goals-heading" tabindex="-1">What do you want to accomplish?</h2>
+          @if (firstUse()) {
+            <!-- Compact, as the dashboard's "Nothing under way": the goals right below it are the first thing to do. -->
+            <cp-empty-state
+              variant="no-results"
+              illustration="board"
+              title="Nothing in progress yet"
+              description="Pick something below to begin. Each one takes you through it a step at a time."
+            />
           }
 
-          @if (attentionRows().length > 0 || attentionDegraded()) {
-            <li>
-              <cp-topic-card #attentionCard heading="Needs attention" headingId="hub-attention-heading" wide>
-                @if (attentionDegraded()) {
-                  <cp-notice tone="warning" role="status">
-                    What needs a look couldn’t all be loaded right now.
-                    <button
-                      cpButton
-                      [busy]="retrying().has('attention')"
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      [attr.aria-disabled]="retrying().has('attention') || null"
-                      (click)="retrySection('attention')"
-                    >
-                      {{ retrying().has('attention') ? 'Trying again…' : 'Try again' }}
-                    </button>
-                  </cp-notice>
-                }
-                @if (attentionVisible().length > 0) {
-                  <!-- Focusable so a keyboard user can scroll it; the list is named by the card's own heading. -->
-                  <ul class="rows scrolling" tabindex="0" aria-labelledby="hub-attention-heading">
-                    @for (row of attentionVisible(); track row.id) {
+          <div class="search">
+            <cp-search-field label="Search what you can do">
+              <input
+                type="search"
+                name="search"
+                placeholder="Search, such as “recipe” or “posts”"
+                autocomplete="off"
+                [value]="query()"
+                (input)="onSearchInput($event)"
+              />
+            </cp-search-field>
+            <!-- The one announcement of what the search found, including nothing. -->
+            <p class="plain cp-muted" role="status">{{ matchText() }}</p>
+          </div>
+
+          @if (definitions().state === 'unavailable') {
+            <cp-notice tone="warning" role="status">
+              Some of what you can do couldn’t be loaded right now.
+              <button
+                cpButton
+                [busy]="retrying().has('definitions')"
+                type="button"
+                variant="secondary"
+                size="sm"
+                [attr.aria-disabled]="retrying().has('definitions') || null"
+                (click)="retrySection('definitions')"
+              >
+                {{ retrying().has('definitions') ? 'Trying again…' : 'Try again' }}
+              </button>
+            </cp-notice>
+          }
+
+          @if (shownGoals().length === 0) {
+            <cp-empty-state
+              variant="no-results"
+              illustration="search"
+              title="Try another word"
+              description="Or clear the search to see everything you can do."
+            >
+              <button cpEmptyStateActions cpButton type="button" variant="secondary" (click)="setQuery('')"
+                >Clear search</button
+              >
+            </cp-empty-state>
+          } @else {
+            <!-- Filed under headings, each group its own list, so like work sits together. A grid, not packed columns: the
+               goals share the width with the work-in-progress rail, and packed columns in what is left stagger into
+               holes (one card alone beside a column of two). A grid reads across, in the order they are ranked. -->
+            <div class="goal-groups">
+              @for (group of goalGroups(); track group.id) {
+                <div class="goal-group">
+                  <h3 [id]="'hub-group-' + group.id">{{ group.heading }}</h3>
+                  <ul cpCardGrid minColumn="18rem" class="goal-cards" [attr.aria-labelledby]="'hub-group-' + group.id">
+                    @for (card of group.cards; track card.id) {
                       <li>
-                        <span class="row-text">
-                          <span class="reason">
-                            <strong>{{ row.goal }}</strong>
-                            <cp-status-pill tone="warning">Needs a look</cp-status-pill>
-                          </span>
-                          @if (row.title) {
-                            <span>{{ row.title }}</span>
+                        <cp-topic-card [heading]="card.goal" [headingLevel]="4" [headingId]="'hub-goal-' + card.id">
+                          <p class="plain">{{ card.description }}</p>
+                          <p class="plain cp-muted">You’ll end up with: {{ card.outcome }}</p>
+                          @if (card.caveat; as caveat) {
+                            <p class="plain cp-muted">{{ caveat }}</p>
                           }
-                          @for (line of row.lines; track line) {
-                            <span>{{ line }}</span>
+
+                          @if (card.roleNote) {
+                            <cp-notice role="note">{{ card.roleNote }}</cp-notice>
                           }
-                          @if (row.detail) {
-                            <span class="cp-muted">{{ row.detail }}</span>
+                          @for (need of card.needs; track need.message) {
+                            <cp-notice tone="warning" role="note">
+                              {{ need.message }}
+                              @if (need.link) {
+                                <a [routerLink]="need.link">{{ need.linkText }}</a>
+                              }
+                            </cp-notice>
                           }
-                          <!-- Three runs of one workflow with one reason read alike; when each was last saved does not. -->
-                          @if (row.when) {
-                            <span class="cp-muted">Last saved {{ row.when }}</span>
+                          @if (startProblems()[card.id]; as problem) {
+                            <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
                           }
-                        </span>
-                        <a
-                          cpButton
-                          variant="secondary"
-                          size="sm"
-                          [routerLink]="row.link"
-                          [state]="row.state"
-                          [attr.aria-label]="row.actionLabel"
-                          >{{ row.action }}</a
-                        >
+
+                          @if (card.canStart) {
+                            <div cpTopicCardActions class="cp-actions">
+                              @if (card.start.kind === 'run') {
+                                <button
+                                  cpButton
+                                  [busy]="starting() === card.id"
+                                  type="button"
+                                  variant="primary"
+                                  [attr.aria-disabled]="starting() !== null || null"
+                                  [attr.aria-label]="'Start: ' + card.goal"
+                                  (click)="start(card)"
+                                >
+                                  {{ starting() === card.id ? 'Starting…' : 'Start' }}
+                                </button>
+                              } @else {
+                                @for (link of card.start.links; track link.label) {
+                                  <a
+                                    cpButton
+                                    [variant]="link.primary ? 'primary' : 'secondary'"
+                                    [routerLink]="link.link"
+                                    [queryParams]="link.queryParams"
+                                    [attr.aria-label]="link.ariaLabel"
+                                    >{{ link.label }}</a
+                                  >
+                                }
+                              }
+                            </div>
+                          }
+                        </cp-topic-card>
                       </li>
                     }
                   </ul>
-                }
-                @if (moreProblem() === 'attention') {
-                  <cp-notice tone="warning" role="status">
-                    More couldn’t be loaded right now.
-                    <button
-                      cpButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      [attr.aria-disabled]="loadingMore() !== null || null"
-                      (click)="retryMore('attention')"
-                      >Try again</button
-                    >
-                  </cp-notice>
-                }
-                @if (attentionHasMore()) {
-                  <div cpTopicCardActions class="cp-actions">
-                    <button
-                      cpButton
-                      [busy]="loadingMore() === 'attention'"
-                      type="button"
-                      variant="ghost"
-                      [attr.aria-disabled]="loadingMore() !== null || null"
-                      (click)="showMore('attention')"
-                    >
-                      {{ loadingMore() === 'attention' ? 'Loading more…' : 'Show more' }}
-                    </button>
-                  </div>
-                }
-              </cp-topic-card>
-            </li>
-          }
-        </ul>
-      }
-
-      <section class="goals" aria-labelledby="hub-goals-heading">
-        <h2 #goalsHeading id="hub-goals-heading" tabindex="-1">What do you want to accomplish?</h2>
-        @if (firstUse()) {
-          <!-- Compact, as the dashboard's "Nothing under way": the goals right below it are the first thing to do. -->
-          <cp-empty-state
-            variant="no-results"
-            illustration="board"
-            title="Nothing in progress yet"
-            description="Pick something below to begin. Each one takes you through it a step at a time."
-          />
-        }
-
-        <div class="search">
-          <cp-search-field label="Search what you can do">
-            <input
-              type="search"
-              name="search"
-              placeholder="Search, such as “recipe” or “posts”"
-              autocomplete="off"
-              [value]="query()"
-              (input)="onSearchInput($event)"
-            />
-          </cp-search-field>
-          <!-- The one announcement of what the search found, including nothing. -->
-          <p class="plain cp-muted" role="status">{{ matchText() }}</p>
-        </div>
-
-        @if (definitions().state === 'unavailable') {
-          <cp-notice tone="warning" role="status">
-            Some of what you can do couldn’t be loaded right now.
-            <button
-              cpButton
-              [busy]="retrying().has('definitions')"
-              type="button"
-              variant="secondary"
-              size="sm"
-              [attr.aria-disabled]="retrying().has('definitions') || null"
-              (click)="retrySection('definitions')"
-            >
-              {{ retrying().has('definitions') ? 'Trying again…' : 'Try again' }}
-            </button>
-          </cp-notice>
-        }
-
-        @if (shownGoals().length === 0) {
-          <cp-empty-state
-            variant="no-results"
-            illustration="search"
-            title="Try another word"
-            description="Or clear the search to see everything you can do."
-          >
-            <button cpEmptyStateActions cpButton type="button" variant="secondary" (click)="setQuery('')"
-              >Clear search</button
-            >
-          </cp-empty-state>
-        } @else {
-          <!-- Filed under headings, each group its own list, so like work sits together: masonry reads down a column
-               before across, and one list of every goal would split a group across the foot of one column and the
-               head of the next. Masonry, not a grid: a card carrying a role note, a missing need or a start problem
-               is far taller than the rest, and a row as tall as it leaves its neighbours standing in a gap. -->
-          <div class="goal-groups">
-            @for (group of goalGroups(); track group.id) {
-              <div class="goal-group">
-                <h3 [id]="'hub-group-' + group.id">{{ group.heading }}</h3>
-                <ul cpCardGrid flow="masonry" minColumn="18rem" [attr.aria-labelledby]="'hub-group-' + group.id">
-                  @for (card of group.cards; track card.id) {
-                    <li>
-                      <cp-topic-card [heading]="card.goal" [headingLevel]="4" [headingId]="'hub-goal-' + card.id">
-                        <p class="plain">{{ card.description }}</p>
-                        <p class="plain cp-muted">You’ll end up with: {{ card.outcome }}</p>
-                        @if (card.caveat; as caveat) {
-                          <p class="plain cp-muted">{{ caveat }}</p>
-                        }
-
-                        @if (card.roleNote) {
-                          <cp-notice role="note">{{ card.roleNote }}</cp-notice>
-                        }
-                        @for (need of card.needs; track need.message) {
-                          <cp-notice tone="warning" role="note">
-                            {{ need.message }}
-                            @if (need.link) {
-                              <a [routerLink]="need.link">{{ need.linkText }}</a>
-                            }
-                          </cp-notice>
-                        }
-                        @if (startProblems()[card.id]; as problem) {
-                          <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
-                        }
-
-                        @if (card.canStart) {
-                          <div cpTopicCardActions class="cp-actions">
-                            @if (card.start.kind === 'run') {
-                              <button
-                                cpButton
-                                [busy]="starting() === card.id"
-                                type="button"
-                                variant="primary"
-                                [attr.aria-disabled]="starting() !== null || null"
-                                [attr.aria-label]="'Start: ' + card.goal"
-                                (click)="start(card)"
-                              >
-                                {{ starting() === card.id ? 'Starting…' : 'Start' }}
-                              </button>
-                            } @else {
-                              @for (link of card.start.links; track link.label) {
-                                <a
-                                  cpButton
-                                  [variant]="link.primary ? 'primary' : 'secondary'"
-                                  [routerLink]="link.link"
-                                  [queryParams]="link.queryParams"
-                                  [attr.aria-label]="link.ariaLabel"
-                                  >{{ link.label }}</a
-                                >
-                              }
-                            }
-                          </div>
-                        }
-                      </cp-topic-card>
-                    </li>
+                </div>
+              }
+              <!-- The workspace's own workflows, still on their way, after the journeys that need no reading. -->
+              @if (definitions().state === 'loading') {
+                <ul cpCardGrid minColumn="18rem" aria-hidden="true">
+                  @for (place of goalPlaces; track place) {
+                    <li class="goal-loading"
+                      ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
+                    ></li>
                   }
                 </ul>
-              </div>
-            }
-            <!-- The workspace's own workflows, still on their way, after the journeys that need no reading. -->
-            @if (definitions().state === 'loading') {
-              <ul cpCardGrid flow="masonry" minColumn="18rem" aria-hidden="true">
-                @for (place of goalPlaces; track place) {
-                  <li class="goal-loading"
-                    ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
-                  ></li>
-                }
-              </ul>
-            }
-          </div>
-        }
-      </section>
+              }
+            </div>
+          }
+        </section>
+
+        <div class="rail">
+          <!-- Where the work in progress will be, while it is still being read. Below the goals, which are what the page
+           is for: a creator who has work under way sees the last few runs here, and asks for the rest. -->
+          @if (checking() && !workInProgressShown()) {
+            <ul cpCardGrid minColumn="100%" class="topics" aria-busy="true" aria-hidden="true">
+              <li
+                ><cp-card><cp-skeleton shape="line" [count]="3" /></cp-card
+              ></li>
+            </ul>
+          }
+
+          @if (workInProgressShown()) {
+            <ul cpCardGrid minColumn="100%" aria-label="Your work in progress" class="topics">
+              @if (continueRows().length > 0 || continueDegraded()) {
+                <li>
+                  <cp-topic-card
+                    #continueCard
+                    heading="Pick up where you left off"
+                    headingId="hub-continue-heading"
+                    wide
+                  >
+                    @if (continueDegraded()) {
+                      <cp-notice tone="warning" role="status">
+                        Some of your work in progress couldn’t be loaded right now.
+                        <button
+                          cpButton
+                          [busy]="retrying().has('continue')"
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          [attr.aria-disabled]="retrying().has('continue') || null"
+                          (click)="retrySection('continue')"
+                        >
+                          {{ retrying().has('continue') ? 'Trying again…' : 'Try again' }}
+                        </button>
+                      </cp-notice>
+                    }
+                    @if (continueExpanded()) {
+                      <!-- Asked for: all of it, with the filter, the list in a region that scrolls, and the footer that
+                       pages it ten at a time. -->
+                      <cp-list-filter
+                        label="Search your work in progress"
+                        name="continue-search"
+                        placeholder="Search, such as “recipe” or “bread”"
+                        noun="recipes in progress"
+                        [(query)]="continueQuery"
+                        [(shown)]="continueShown"
+                        [total]="continueMatches().length"
+                        [status]="continueMatchText()"
+                        [noMatch]="continueMatches().length === 0 && continueFiltering()"
+                        [hasMore]="continueHasMore()"
+                        [loadingMore]="loadingMore() === 'mine'"
+                        loadMoreLabel="Load more"
+                        (loadMore)="loadMoreContinue()"
+                        noMatchTitle="Nothing in progress matches that"
+                        noMatchDescription="Try another word, or clear the search to see everything you have under way."
+                      >
+                        <ul class="rows" aria-labelledby="hub-continue-heading">
+                          @for (row of continueVisible(); track row.id) {
+                            <li>
+                              <ng-container
+                                [ngTemplateOutlet]="runRow"
+                                [ngTemplateOutletContext]="{ $implicit: row }"
+                              />
+                            </li>
+                          }
+                        </ul>
+                      </cp-list-filter>
+                    } @else if (continueRows().length > 0) {
+                      <!-- The last few, newest first: no search and no scrolling, since there is nothing to hunt through. -->
+                      <ul class="rows" aria-labelledby="hub-continue-heading">
+                        @for (row of continueStrip(); track row.id) {
+                          <li>
+                            <ng-container [ngTemplateOutlet]="runRow" [ngTemplateOutletContext]="{ $implicit: row }" />
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (stopProblem(); as problem) {
+                      <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
+                    }
+                    @if (moreProblem() === 'mine') {
+                      <cp-notice tone="warning" role="status">
+                        More couldn’t be loaded right now.
+                        <button
+                          cpButton
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          [attr.aria-disabled]="loadingMore() !== null || null"
+                          (click)="retryMore('mine')"
+                          >Try again</button
+                        >
+                      </cp-notice>
+                    }
+                    @if (continueMore()) {
+                      <div cpTopicCardActions class="cp-actions">
+                        <button
+                          cpButton
+                          type="button"
+                          variant="ghost"
+                          [attr.aria-expanded]="continueExpanded()"
+                          (click)="continueAllOpen.set(!continueExpanded())"
+                        >
+                          {{ continueExpanded() ? 'Show fewer' : continueAllLabel() }}
+                        </button>
+                      </div>
+                    }
+                  </cp-topic-card>
+                </li>
+              }
+
+              @if (attentionRows().length > 0 || attentionDegraded()) {
+                <li>
+                  @if (attentionOpen() || attentionDegraded()) {
+                    <cp-topic-card #attentionCard heading="Needs attention" headingId="hub-attention-heading" wide>
+                      @if (attentionDegraded()) {
+                        <cp-notice tone="warning" role="status">
+                          What needs a look couldn’t all be loaded right now.
+                          <button
+                            cpButton
+                            [busy]="retrying().has('attention')"
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            [attr.aria-disabled]="retrying().has('attention') || null"
+                            (click)="retrySection('attention')"
+                          >
+                            {{ retrying().has('attention') ? 'Trying again…' : 'Try again' }}
+                          </button>
+                        </cp-notice>
+                      }
+                      @if (attentionVisible().length > 0) {
+                        <!-- Focusable so a keyboard user can scroll it; the list is named by the card's own heading. -->
+                        <ul class="rows scrolling" tabindex="0" aria-labelledby="hub-attention-heading">
+                          @for (row of attentionVisible(); track row.id) {
+                            <li>
+                              <span class="row-text">
+                                <span class="reason">
+                                  <strong>{{ row.goal }}</strong>
+                                  <cp-status-pill tone="warning">Needs a look</cp-status-pill>
+                                </span>
+                                @if (row.title) {
+                                  <span>{{ row.title }}</span>
+                                }
+                                @for (line of row.lines; track line) {
+                                  <span>{{ line }}</span>
+                                }
+                                @if (row.detail) {
+                                  <span class="cp-muted">{{ row.detail }}</span>
+                                }
+                                <!-- Three runs of one workflow with one reason read alike; when each was last saved does not. -->
+                                @if (row.when) {
+                                  <span class="cp-muted">Last saved {{ row.when }}</span>
+                                }
+                              </span>
+                              <a
+                                cpButton
+                                variant="secondary"
+                                size="sm"
+                                [routerLink]="row.link"
+                                [state]="row.state"
+                                [attr.aria-label]="row.actionLabel"
+                                >{{ row.action }}</a
+                              >
+                            </li>
+                          }
+                        </ul>
+                      }
+                      @if (moreProblem() === 'attention') {
+                        <cp-notice tone="warning" role="status">
+                          More couldn’t be loaded right now.
+                          <button
+                            cpButton
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            [attr.aria-disabled]="loadingMore() !== null || null"
+                            (click)="retryMore('attention')"
+                            >Try again</button
+                          >
+                        </cp-notice>
+                      }
+                      <div cpTopicCardActions class="cp-actions">
+                        @if (attentionHasMore()) {
+                          <button
+                            cpButton
+                            [busy]="loadingMore() === 'attention'"
+                            type="button"
+                            variant="ghost"
+                            [attr.aria-disabled]="loadingMore() !== null || null"
+                            (click)="showMore('attention')"
+                          >
+                            {{ loadingMore() === 'attention' ? 'Loading more…' : 'Show more' }}
+                          </button>
+                        }
+                        @if (attentionOpen()) {
+                          <button cpButton type="button" variant="ghost" (click)="attentionOpen.set(false)"
+                            >Hide</button
+                          >
+                        }
+                      </div>
+                    </cp-topic-card>
+                  } @else {
+                    <!-- One line, not a card of its own: what needs a look is a state of the same runs, so it says how many
+                     and offers the way in, and the card opens only when asked for. -->
+                    <cp-notice tone="warning" role="status">
+                      {{ attentionSentence() }}
+                      <button
+                        cpButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-expanded="false"
+                        (click)="attentionOpen.set(true)"
+                        >Review</button
+                      >
+                    </cp-notice>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          <!-- One run of the work in progress: what it is, where it is up to, and the way back in. -->
+          <ng-template #runRow let-row>
+            <span class="row-text">
+              <strong>{{ row.goal }}</strong>
+              @if (row.title) {
+                <span>{{ row.title }}</span>
+              }
+              <span class="cp-muted">{{ row.detail }}</span>
+              @if (row.when) {
+                <span class="cp-muted">Last saved {{ row.when }}</span>
+              }
+            </span>
+            <span class="cp-actions">
+              <a
+                cpButton
+                variant="secondary"
+                size="sm"
+                [routerLink]="row.link"
+                [state]="row.state"
+                [attr.aria-label]="row.actionLabel"
+                >{{ row.action }}</a
+              >
+              <!-- A run left behind can be stopped here, without opening it. Quiet, after Continue. -->
+              @if (row.runId && !viewOnly()) {
+                <button
+                  cpButton
+                  [busy]="stoppingRun() === row.runId"
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [attr.aria-label]="row.stopLabel"
+                  [attr.aria-disabled]="stoppingRun() !== null || null"
+                  (click)="stopRun(row)"
+                >
+                  {{ stoppingRun() === row.runId ? 'Stopping…' : 'Stop' }}
+                </button>
+              }
+            </span>
+          </ng-template>
+        </div>
+      </div>
 
       @if (outcomeRows().length > 0 || finished().state === 'unavailable') {
         <cp-topic-card #outcomesCard heading="Recent outcomes" headingId="hub-outcomes-heading">

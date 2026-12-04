@@ -38,7 +38,9 @@ The Angular 22 workspace lives at `src/web/`. Its reusable package is `@creator-
 - A form is a card, a legend, and named sections a `--cp-space-8` apart, built from `CpFormSectionComponent`.
   A feature stylesheet that redraws a form heading, a section intro, a section-level server error or a field
   row is a defect. Optionality is stated once in the legend, never field by field.
-- Fields stack one per line at `--cp-measure-field`, and the space left beside them is the layout working.
+- Fields stack one per line at `--cp-measure-field`, and the space left beside them is the layout working. A flow is
+  the exception: its host sets `--cp-measure-field: 100%` and `--cp-field-row-measure: 60ch`, so its fields fill the
+  step's card.
   `CpFieldRowComponent` is the exception, for values that are short *and* read as one set — three durations, a
   quantity and its unit. Prose, lists and anything with a `textarea` stay stacked however many there are.
   `RecipeEditorComponent` is the reference; `src/web/DESIGN-SYSTEM.md` has the rules.

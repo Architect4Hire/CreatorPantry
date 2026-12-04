@@ -334,7 +334,8 @@ const images = {
 
     return subject.asObservable();
   },
-  preview: () => of({ status: 'unavailable' as const }),
+  // The bytes arrive, so a picture is on screen and its glass is drawn.
+  preview: () => of({ status: 'found' as const, bytes: new Blob(['picture'], { type: 'image/png' }) }),
   reject: () => Promise.resolve({ status: 'declined' as const }),
   downloadUrl: (_slug: string, id: string) => `https://gateway.example/generated-images/${id}/content`,
 };
@@ -2455,7 +2456,7 @@ describe('ImageStudioComponent', () => {
         await generate();
 
         Array.from(dialog()!.querySelectorAll('button'))
-          .find((each) => each.textContent?.trim() === 'View larger')!
+          .find((each) => (each.getAttribute('aria-label') ?? '').startsWith('View larger'))!
           .click();
         await settle();
 

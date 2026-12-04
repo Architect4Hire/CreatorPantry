@@ -335,7 +335,9 @@ describe('BrandSetupGuideStepComponent', () => {
       expect(all.slice(1).every((each) => !each.open)).toBeTrue();
       expect(all[0].querySelector('summary')!.textContent).toContain('How you come across');
       expect(all[0].querySelector('summary')!.textContent).toContain('From your answers');
-      expect(all[all.length - 1].querySelector('summary')!.textContent).toContain('Empty');
+      // A part with nothing in it says so in words, with no pill.
+      expect(all[all.length - 1].querySelector('summary')!.textContent).toContain('Nothing written yet');
+      expect(all[all.length - 1].querySelector('summary cp-status-pill')).toBeNull();
       expect(el.querySelector('nav')).toBeNull();
       expect(button('Save draft')).toBeNull();
     });

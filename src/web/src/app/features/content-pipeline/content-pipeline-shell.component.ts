@@ -24,6 +24,8 @@ import {
   CpButtonComponent,
   CpCardComponent,
   CpNoticeComponent,
+  CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpPageHeadComponent,
   CpProgressComponent,
   CpSkeletonComponent,
@@ -33,6 +35,7 @@ import {
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { FlowMovesComponent } from '../../shared/flow-moves/flow-moves.component';
 import { injectRouteTitle } from '../../core/route-title';
 import {
   CONTENT_PIPELINE_STEPS,
@@ -167,9 +170,11 @@ const HEADING_ID = 'cp-pipeline-step-heading';
     ContentPipelinePostsStepComponent,
     ContentPipelineStepPlaceholderComponent,
     CpBackLinkComponent,
+    CpOverflowMenuComponent,
     CpPageHeadComponent,
     CpStepperComponent,
     CpTopicCardComponent,
+    FlowMovesComponent,
   ],
   templateUrl: './content-pipeline-shell.component.html',
   styleUrl: './content-pipeline-shell.component.scss',
@@ -930,6 +935,17 @@ export class ContentPipelineShellComponent {
     // Sent now rather than after the wait: the next step may be a new screen that reads the context.
     void this.session.flush();
     void this.router.navigate(this.routeFor(next));
+  }
+
+  /** Everything on a step that is not Back or Continue, behind one menu at the card's corner. */
+  protected readonly moreItems: readonly CpOverflowMenuItem[] = [
+    { id: 'save-and-exit', label: 'Save and exit' },
+    { id: 'start-over', label: 'Start over' },
+  ];
+
+  protected onMore(id: string): void {
+    if (id === 'save-and-exit') void this.saveAndExit();
+    else if (id === 'start-over') void this.startOver();
   }
 
   /** Leave. An answer still waiting to be sent goes now; everything else was kept as it was made. */

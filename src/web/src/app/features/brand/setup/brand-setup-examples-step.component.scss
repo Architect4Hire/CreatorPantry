@@ -8,14 +8,8 @@
   gap: var(--cp-space-8);
 }
 
-/* The paste box and the picker: a quieter surface than an example card, because they are a step in an action
-   rather than a thing the creator owns. */
-.panel {
+/* What the creator does here: the answers first, then one way of giving the example. */
+.add {
   display: grid;
   gap: var(--cp-space-4);
-  max-inline-size: var(--cp-measure-field);
-  padding: var(--cp-space-4);
-  border: 1px solid var(--cp-border);
-  border-radius: var(--cp-radius-lg);
-  background: var(--cp-surface-subtle);
 }
