@@ -10,7 +10,7 @@
 
 /* `minmax(0, 1fr)`: an auto track's floor is its content's max-content width, so one long line would hold
    the whole panel wider than the card and push the page sideways. */
-cp-card {
+.panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cp-space-5);
@@ -29,13 +29,6 @@ cp-card {
   display: grid;
   gap: var(--cp-space-2);
   min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-family: var(--cp-font-display);
-  font-size: var(--cp-font-size-xl);
-  line-height: var(--cp-leading-tight);
 }
 
 .intro,

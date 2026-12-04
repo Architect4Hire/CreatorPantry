@@ -21,6 +21,12 @@ export const RECIPES_ROUTES: Routes = [
     loadComponent: () => import('./recipe-kitchen-view.component').then((m) => m.RecipeKitchenViewComponent),
     data: { title: 'Kitchen view', pageWidth: 'wide' },
   },
+  // Likewise: "Ready to share" is a page under the recipe, not a segment of it.
+  {
+    path: ':recipeId/share',
+    loadComponent: () => import('./recipe-share.component').then((m) => m.RecipeShareComponent),
+    data: { title: 'Ready to share' },
+  },
   {
     path: ':recipeId',
     loadComponent: () => import('./recipe-editor.component').then((m) => m.RecipeEditorComponent),

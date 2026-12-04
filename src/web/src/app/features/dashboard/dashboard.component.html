@@ -423,8 +423,7 @@
             @for (recipe of readiness.blocked; track recipe.recipeId) {
               <li>
                 <a
-                  [routerLink]="link('recipes', recipe.recipeId)"
-                  [queryParams]="{ area: 'readiness' }"
+                  [routerLink]="link('recipes', recipe.recipeId, 'share')"
                   [attr.aria-label]="'Readiness of ' + recipe.title"
                   >{{ recipe.title }}</a
                 >

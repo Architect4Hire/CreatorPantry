@@ -65,6 +65,13 @@
       <cp-page-head [heading]="isCreateMode ? 'New recipe' : form.title() || 'Edit recipe'">
         <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes']">Recipes</a>
         <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+        <!-- Where the recipe stands, as the server last said. It was only ever said inside the readiness tab, so
+           a creator could not tell from the page. Nothing to say before the first save. -->
+        @if (!isCreateMode) {
+          <cp-status-pill cpPageHeadBadges [tone]="recipeStatus() === 'Approved' ? 'success' : 'neutral'">{{
+            statusLabels[recipeStatus()]
+          }}</cp-status-pill>
+        }
         <!-- The recipe's lead picture (APP-005), or nothing: one that cannot be shown leaves the slot empty, and
            the Media tab is where its pictures are looked after. -->
         @let picture = hero.state();
@@ -105,6 +112,11 @@
             </a>
             <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'recipes', recipeIdOrEmpty, 'kitchen']">
               Kitchen view
+            </a>
+            <!-- The checks that approve the recipe and the files it goes out as: a page of its own, under this one.
+               A link, so leaving with unsaved changes is the route guard's to confirm — both read the saved recipe. -->
+            <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'recipes', recipeIdOrEmpty, 'share']">
+              Ready to share
             </a>
           }
 
@@ -364,39 +376,6 @@
                 [versionNumber]="currentVersionNumber()"
                 [editorIsDirty]="isDirty()"
                 (versionActivated)="onTestVersionActivated()"
-              />
-            </cp-tab-panel>
-
-            <cp-tab-panel id="readiness">
-              <!-- Mounted lazily by the tab. It checks the *saved* recipe and moves it through the states to
-             Approved, so it is not offered while the form has edits that are not saved: the check would
-             describe words the creator is no longer looking at, and applying a confirmed move would
-             overwrite them. The server decides every verdict and every move; nothing here does. -->
-              @if (isDirty()) {
-                <cp-notice role="status">
-                  You have changes that are not saved yet. Save them first, then come back here: readiness checks the
-                  saved recipe.
-                </cp-notice>
-              } @else {
-                <cp-recipe-readiness
-                  [workspaceSlug]="workspaceSlug"
-                  [recipeId]="recipeIdOrEmpty"
-                  [status]="recipeStatus()"
-                  [concurrencyToken]="concurrencyToken() ?? ''"
-                  (transitioned)="onRecipeTransitioned($event)"
-                  (evidenceActivated)="onReadinessEvidenceActivated()"
-                />
-              }
-            </cp-tab-panel>
-
-            <cp-tab-panel id="publish">
-              <!-- Mounted lazily by the tab. It reads a summary of the saved version and builds download links; the
-             files are made by the server, so nothing here produces or judges an export. The version number
-             is passed only so a save or a restore makes it read again. -->
-              <cp-recipe-publish-panel
-                [workspaceSlug]="workspaceSlug"
-                [recipeId]="recipeIdOrEmpty"
-                [versionHint]="currentVersionNumber()"
               />
             </cp-tab-panel>
           }

@@ -35,6 +35,7 @@ import {
   CpValidationSummaryComponent,
 } from '@creator-pantry/ui';
 import { injectRouteTitle } from '../../core/route-title';
+import { RECIPE_STATUS_LABELS } from '../../models/recipe-readiness.models';
 
 import { ConfirmRequest, ConfirmService } from '../../core/confirm.service';
 import { CreateRecipeOutcome, RecipeService, UpdateRecipeOutcome } from '../../services/recipe.service';
@@ -57,8 +58,6 @@ import {
 import { RecipeDuplicated } from './recipe-duplicate.component';
 import { RecipeHistoryComponent } from './recipe-history.component';
 import { RecipeMediaChanged, RecipeMediaComponent } from './recipe-media.component';
-import { RecipeReadinessComponent } from './recipe-readiness.component';
-import { RecipePublishPanelComponent } from './recipe-publish-panel.component';
 import { RecipeTestKitchenComponent } from './recipe-test-kitchen.component';
 import { RecipeIngredientEditorComponent, composeDisplayText } from './recipe-ingredient-editor.component';
 import { errorListKey } from './recipe-field-errors';
@@ -307,8 +306,6 @@ type RecipeEditorSaveState =
     CpValidationSummaryComponent,
     RecipeHistoryComponent,
     RecipeMediaComponent,
-    RecipePublishPanelComponent,
-    RecipeReadinessComponent,
     RecipeTestKitchenComponent,
     RecipeDetailsSectionComponent,
     RecipeIngredientEditorComponent,
@@ -331,6 +328,9 @@ type RecipeEditorSaveState =
 export class RecipeEditorComponent {
   /** The page's name, from its own route: the `h1` for a state that has no title of its own. */
   protected readonly pageTitle = injectRouteTitle();
+
+  /** The recipe's status in words, for the page head: where it stands is said beside its name. */
+  protected readonly statusLabels = RECIPE_STATUS_LABELS;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recipeService = inject(RecipeService);
@@ -385,15 +385,9 @@ export class RecipeEditorComponent {
     { id: 'ingredients', label: 'Ingredients' },
     { id: 'instructions', label: 'Instructions' },
     { id: 'media', label: 'Media', disabled: this.isCreateMode },
-    // What happened when the recipe was cooked. Before Readiness because that is the order the work happens
-    // in: testing is what produces the evidence a readiness check then reads. A test is filed against an
-    // exact saved version, which a recipe being created does not have yet.
+    // What happened when the recipe was cooked. A test is filed against an exact saved version, which a recipe
+    // being created does not have yet.
     { id: 'tests', label: 'Test kitchen', disabled: this.isCreateMode },
-    // Checks the saved recipe and moves it through Draft to Approved, neither of which a recipe being created
-    // has yet.
-    { id: 'readiness', label: 'Readiness', disabled: this.isCreateMode },
-    // Reads the saved version's export summary, which a recipe being created does not have yet.
-    { id: 'publish', label: 'Publish', disabled: this.isCreateMode },
   ];
 
   /**
@@ -431,6 +425,9 @@ export class RecipeEditorComponent {
     ...this.allTabs.flatMap((tab) =>
       tab.id === 'tests' ? [{ id: 'history', label: 'History', disabled: this.isCreateMode }, tab] : [tab],
     ),
+    // And Ready to share, which is a page of its own: the checks that approve a recipe and the files it goes out
+    // as, both reading the saved recipe, so both wait for the first save.
+    { id: 'share', label: 'Ready to share', disabled: this.isCreateMode },
   ]);
 
   /** Whether the history drawer is open. It is a drawer, not a tab: the recipe stays where it is behind it. */
@@ -782,6 +779,7 @@ export class RecipeEditorComponent {
       this.form.markClean();
     } else {
       void this.loadDetail();
+      this.followLegacyArea();
 
       // Decides whether the archive action is offered at all. Shared with the workspace switcher and usually
       // already loaded; a failure leaves it hidden rather than offering a control of unknown permission.
@@ -798,6 +796,27 @@ export class RecipeEditorComponent {
       window.removeEventListener('beforeunload', beforeUnloadHandler);
       this.releaseGeneralJump(null);
     });
+  }
+
+  /**
+   * Where links written before the tabs were flattened still land. History is a drawer now, and the readiness
+   * checks and the downloads are the "Ready to share" page — both were areas of this page, and the server's
+   * workflow suggestions and a creator's bookmarks still name them.
+   */
+  private followLegacyArea(): void {
+    if (this.host) return;
+
+    switch (this.route.snapshot.queryParamMap.get('area')) {
+      case 'history':
+        this.openHistory();
+        break;
+      case 'readiness':
+      case 'publish':
+        void this.router.navigate(['/', this.workspaceSlug, 'recipes', this.recipeIdOrEmpty, 'share'], {
+          replaceUrl: true,
+        });
+        break;
+    }
   }
 
   /**
@@ -1111,24 +1130,6 @@ export class RecipeEditorComponent {
       isProblem: true,
       recipeLink: null,
     });
-  }
-
-  /**
-   * A move the server confirmed on the Readiness tab: the recipe as it now stands.
-   *
-   * Applied through {@link applyDetail} like a restore, which is safe here only because the Readiness tab is
-   * not offered while the form has unsaved edits — otherwise taking the new token would overwrite them.
-   */
-  onRecipeTransitioned(detail: RecipeDetail): void {
-    this.applyDetail(detail);
-    this.saveStateSignal.set({ status: 'idle' });
-    this.form.fieldErrors.set({});
-    this.clearPendingIdempotencyKey();
-  }
-
-  /** Evidence names a record of the recipe; the only surface for any of them today is the form. */
-  onReadinessEvidenceActivated(): void {
-    this.selectedTabId.set('general');
   }
 
   /**

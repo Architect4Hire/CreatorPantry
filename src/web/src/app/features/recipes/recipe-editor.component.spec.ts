@@ -213,6 +213,7 @@ async function createHarness(
               path: 'recipes',
               children: [
                 { path: 'new', component: RecipeEditorComponent, canDeactivate: [recipeEditorCanDeactivateGuard] },
+                { path: ':recipeId/share', component: ElsewhereStubComponent },
                 {
                   path: ':recipeId',
                   component: RecipeEditorComponent,
@@ -285,7 +286,7 @@ function openTool(harness: RouterTestingHarness, label: string): HTMLElement {
 }
 
 /** Every tab of a saved recipe, in tablist order. */
-const ALL_TAB_LABELS = ['General', 'Ingredients', 'Instructions', 'Media', 'Test kitchen', 'Readiness', 'Publish'];
+const ALL_TAB_LABELS = ['General', 'Ingredients', 'Instructions', 'Media', 'Test kitchen'];
 
 function tabButton(root: HTMLElement, label: string): HTMLButtonElement | undefined {
   return Array.from(root.querySelectorAll<HTMLButtonElement>('button[role="tab"]')).find(
@@ -436,15 +437,13 @@ describe('RecipeEditorComponent', () => {
       expect(root.querySelectorAll('[role="tablist"]').length).toBe(1);
 
       const tabs = Array.from(formTablist(root).querySelectorAll('button[role="tab"]'));
-      // Tools and History are not tabs: they are controls in the page head that open beside the recipe.
+      // Tools and History open beside the recipe, and Ready to share is a page: controls in the page head, not tabs.
       expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
         'General',
         'Ingredients',
         'Instructions',
         'Media',
         'Test kitchen',
-        'Readiness',
-        'Publish',
       ]);
       expect(tabs.some((tab) => (tab as HTMLButtonElement).disabled)).toBeFalse();
     });
@@ -477,7 +476,7 @@ describe('RecipeEditorComponent', () => {
       expect(tools.disabled).toBeFalse();
       const reason = root.querySelector(`#${tools.getAttribute('aria-describedby')}`);
       expect(reason?.textContent).toContain(
-        'Tools, Media, History, Test kitchen, Readiness and Publish open once you save this recipe.',
+        'Tools, Media, History, Test kitchen and Ready to share open once you save this recipe.',
       );
 
       tools.click();
@@ -485,11 +484,15 @@ describe('RecipeEditorComponent', () => {
       expect(toolsDrawer(harness)).toBeNull();
 
       // The areas are not drawn at all, rather than drawn disabled.
-      for (const label of ['Media', 'Test kitchen', 'Readiness', 'Publish']) {
+      for (const label of ['Media', 'Test kitchen']) {
         expect(tabButton(root, label)).withContext(label).toBeUndefined();
       }
       // History is a drawer, so it has no tab to be missing: its control is simply not offered yet.
       expect(root.querySelector('#recipe-history-control')).toBeNull();
+      expect(
+        Array.from(root.querySelectorAll('a')).some((link) => link.textContent?.includes('Ready to share')),
+      ).toBeFalse();
+      expect(root.querySelector('cp-page-head cp-status-pill')).toBeNull();
     });
 
     it('creates the recipe with the workspace slug from the route and navigates into edit mode on success', async () => {
@@ -590,7 +593,7 @@ describe('RecipeEditorComponent', () => {
       expect(harness.routeNativeElement?.querySelector('#recipe-title')).toBeTruthy();
     });
 
-    it('unlocks Tools and History and enables the Media, Test kitchen, Readiness and Publish tabs once the recipe exists', async () => {
+    it('unlocks Tools, History and Ready to share and enables the Media and Test kitchen tabs once the recipe exists', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness } = await createHarness('/cozy-fall/recipes/r1', recipeService);
@@ -600,19 +603,59 @@ describe('RecipeEditorComponent', () => {
       expect(tabButton(harness.routeNativeElement!, 'Media')?.disabled).toBeFalse();
       expect(harness.routeNativeElement!.querySelector('#recipe-history-control')).toBeTruthy();
       expect(tabButton(harness.routeNativeElement!, 'Test kitchen')?.disabled).toBeFalse();
-      expect(tabButton(harness.routeNativeElement!, 'Readiness')?.disabled).toBeFalse();
-      expect(tabButton(harness.routeNativeElement!, 'Publish')?.disabled).toBeFalse();
+      const share = Array.from(harness.routeNativeElement!.querySelectorAll('cp-page-head a')).find((link) =>
+        link.textContent?.includes('Ready to share'),
+      );
+      expect(share?.getAttribute('href')).toBe('/cozy-fall/recipes/r1/share');
     });
 
-    it('opens on the area the address names, so a link can land where the fix is', async () => {
+    it('says where the recipe stands in the page head, as the server last said', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({
+        status: 'found',
+        recipe: { ...RECIPE_DETAIL, status: 'ReadyForReview' },
+      });
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
+
+      expect(component.recipeStatus()).toBe('ReadyForReview');
+      expect(harness.routeNativeElement!.querySelector('cp-page-head cp-status-pill')?.textContent).toContain(
+        'Ready for review',
+      );
+    });
+
+    it('opens on the tab the address names, so a link can land where the fix is', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
 
-      const readiness = await createHarness('/cozy-fall/recipes/r1?area=readiness', recipeService);
-      expect(readiness.component.selectedTabId()).toBe('readiness');
-
       const tests = await createHarness('/cozy-fall/recipes/r1?area=tests', recipeService);
       expect(tests.component.selectedTabId()).toBe('tests');
+
+      const media = await createHarness('/cozy-fall/recipes/r1?area=media', recipeService);
+      expect(media.component.selectedTabId()).toBe('media');
+    });
+
+    // The server's workflow suggestions and a creator's bookmarks still say these.
+    it('sends a link to the readiness checks or the downloads on to Ready to share', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+
+      for (const area of ['readiness', 'publish']) {
+        // The harness expects the editor to be what it lands on, and the editor is what leaves — which is the point.
+        await createHarness(`/cozy-fall/recipes/r1?area=${area}`, recipeService).catch(() => undefined);
+
+        expect(TestBed.inject(Router).url).withContext(area).toBe('/cozy-fall/recipes/r1/share');
+      }
+    });
+
+    it('opens the history drawer for a link that names the history', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1?area=history', recipeService);
+      harness.detectChanges();
+
+      expect(component.historyOpen()).toBeTrue();
+      expect(toolsDrawer(harness)?.querySelector('cp-recipe-history')).not.toBeNull();
     });
 
     it('opens on General when the address names no area, an unknown one, or one this recipe cannot show yet', async () => {
@@ -628,39 +671,10 @@ describe('RecipeEditorComponent', () => {
         'general',
       );
 
-      // A recipe being created has no readiness to show: the tab is disabled, so it is not opened on.
-      expect(
-        (await createHarness('/cozy-fall/recipes/new?area=readiness', recipeService)).component.selectedTabId(),
-      ).toBe('general');
-    });
-
-    it('shows the readiness check on the Readiness tab, with the status the server reported', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({
-        status: 'found',
-        recipe: { ...RECIPE_DETAIL, status: 'ReadyForReview' },
-      });
-      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
-
-      component.selectedTabId.set('readiness');
-      harness.detectChanges();
-
-      expect(component.recipeStatus()).toBe('ReadyForReview');
-      expect(harness.routeNativeElement!.querySelector('cp-recipe-readiness')).not.toBeNull();
-    });
-
-    it('asks for a save first instead of mounting the readiness check while the form has unsaved edits', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
-      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
-
-      component.form.title.set('Edited but not saved');
-      component.selectedTabId.set('readiness');
-      harness.detectChanges();
-
-      const root = harness.routeNativeElement!;
-      expect(root.querySelector('cp-recipe-readiness')).toBeNull();
-      expect(root.textContent).toContain('You have changes that are not saved yet');
+      // A recipe being created has nothing saved to be ready, so a link that names it goes nowhere.
+      const created = await createHarness('/cozy-fall/recipes/new?area=readiness', recipeService);
+      expect(created.component.selectedTabId()).toBe('general');
+      expect(TestBed.inject(Router).url).toBe('/cozy-fall/recipes/new?area=readiness');
     });
 
     it('shows the test kitchen on its own tab, on the saved version', async () => {
@@ -706,27 +720,6 @@ describe('RecipeEditorComponent', () => {
       const root = harness.routeNativeElement!;
       expect(root.querySelector('cp-recipe-test-kitchen')).not.toBeNull();
       expect(root.textContent).toContain('a test is recorded against the saved version');
-    });
-
-    it('takes the recipe as the server returns it after a confirmed move, and only then shows the new status', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({
-        status: 'found',
-        recipe: { ...RECIPE_DETAIL, status: 'ReadyForReview' },
-      });
-      const { component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
-
-      expect(component.recipeStatus()).toBe('ReadyForReview');
-
-      component.onRecipeTransitioned({
-        ...RECIPE_DETAIL,
-        status: 'Approved',
-        concurrencyToken: 'token-after-approval',
-      });
-
-      expect(component.recipeStatus()).toBe('Approved');
-      expect(component.concurrencyToken()).toBe('token-after-approval');
-      expect(component.isDirty()).toBeFalse();
     });
 
     it('still hides an unselected area entirely, not merely marks its tab unselected', async () => {
@@ -1519,7 +1512,7 @@ describe('RecipeEditorComponent', () => {
 
       // The tabs wrapped rather than scrolled, and each still meets the 40px target at that width.
       const tabs = Array.from(formTablist(root).querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
-      expect(tabs.length).toBe(7);
+      expect(tabs.length).toBe(5);
       for (const tab of tabs) {
         expect(tab.getBoundingClientRect().height).withContext(tab.textContent?.trim()).toBeGreaterThanOrEqual(40);
       }
