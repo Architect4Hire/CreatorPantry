@@ -345,6 +345,30 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+/** What the card's ellipsis menu holds, opened and closed again. */
+async function menuLabels(): Promise<string[]> {
+  const trigger = root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger');
+  if (trigger === null) return [];
+  trigger.click();
+  await settle();
+  const labels = Array.from(root().querySelectorAll('cp-overflow-menu [role="menuitem"]')).map((each) => text(each));
+  trigger.click();
+  await settle();
+  return labels;
+}
+
+/** Leaving and starting another piece are in the card's ellipsis menu: open it, then choose. */
+async function choose(label: string): Promise<void> {
+  root().querySelector<HTMLButtonElement>('cp-topic-card cp-overflow-menu button.trigger')!.click();
+  await settle();
+  const item = Array.from(root().querySelectorAll<HTMLButtonElement>('cp-overflow-menu [role="menuitem"]')).find(
+    (each) => text(each) === label,
+  );
+  if (item === undefined) throw new Error(`No "${label}" in the menu`);
+  item.click();
+  await settle();
+}
+
 async function type(id: string, value: string): Promise<void> {
   const field = root().querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
   field.value = value;
@@ -451,22 +475,15 @@ describe('LongFormPipelineShellComponent', () => {
     expect(root().querySelector('cp-progress')?.getAttribute('data-tone')).toBe('tool');
   });
 
-  it("lays out the step's moves as a workflow run does: the way on, then Save and exit, then More options", async () => {
+  it("lays out the step's moves as a workflow run does: Back and the way on in the footer, the rest in the card's menu", async () => {
     await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
 
     const footer = root().querySelector('cp-topic-card .footer') as HTMLElement;
-    const rowOf = (label: string): string | undefined =>
-      Array.from(footer.querySelectorAll('button'))
-        .find((each) => text(each) === label)
-        ?.closest('.cp-actions')?.className;
-
-    expect(rowOf('Back')).toContain('primary-row');
-    expect(rowOf('Continue')).toContain('primary-row');
-    expect(rowOf('Save and exit')).toContain('secondary-row');
-    const more = footer.querySelector('details.more') as HTMLDetailsElement;
-    expect(text(more.querySelector('summary')!)).toBe('More options');
-    expect(more.open).toBeFalse();
-    expect(text(more)).toContain('Start a new piece');
+    const moves = Array.from(footer.querySelectorAll('cp-flow-moves button')).map((each) => text(each));
+    expect(moves).toEqual(['Back', 'Continue']);
+    expect(footer.querySelectorAll('button').length).toBe(2);
+    expect(footer.querySelector('details.more')).toBeNull();
+    expect(await menuLabels()).toEqual(['Save and exit', 'Start a new piece']);
     // What stands in the way sits above the buttons it is about.
     const needed = footer.querySelector('[data-testid="needed"]') as HTMLElement;
     expect(needed.compareDocumentPosition(button('Continue')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -932,7 +949,7 @@ describe('LongFormPipelineShellComponent', () => {
     expect(router.url).toBe(`${PIECE}/write`);
 
     leaveAnswer = true;
-    await click('Save and exit');
+    await choose('Save and exit');
     expect(leaveAsked).toBe(3);
     expect(router.url).toBe(`/${SLUG}/workflows`);
   });
@@ -1073,7 +1090,7 @@ describe('LongFormPipelineShellComponent', () => {
     await settle();
     expect(drafts.starts.length).toBe(1);
 
-    await click('Start a new piece');
+    await choose('Start a new piece');
     expect(router.url).toBe(BASE);
 
     answer({ status: 'accepted', draft: draftOf('d-late', 'ctx-1', 'Draft'), operation: operation(), replayed: false });
@@ -1095,7 +1112,7 @@ describe('LongFormPipelineShellComponent', () => {
     await session().flush();
     await settle();
 
-    await click('Start a new piece');
+    await choose('Start a new piece');
     await type('cp-long-form-about-title', 'An article');
     await session().flush();
     await settle();

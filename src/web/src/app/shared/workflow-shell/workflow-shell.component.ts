@@ -28,6 +28,7 @@ import {
   CpIllustrationName,
   CpNoticeComponent,
   CpOverflowMenuComponent,
+  CpOverflowMenuItem,
   CpProgressComponent,
   CpSkeletonComponent,
   CpStep,
@@ -50,6 +51,7 @@ import {
   WorkflowRunService,
 } from '../../services/workflow-run.service';
 import { WorkspaceMembershipService } from '../../services/workspace-membership.service';
+import { FlowMovesComponent } from '../flow-moves/flow-moves.component';
 import { CONTINUE_RUN_STATE } from './workflow-continue';
 import { LONG_FORM_DEFINITION_KEY, longFormLink, longFormQuery } from './workflow-journeys';
 import { WorkflowStepFallbackComponent } from './workflow-step-fallback.component';
@@ -84,6 +86,11 @@ export const WORKFLOW_AUTOSAVE_EVERY_MS = 5_000;
 
 /** How many refusals in a row before the timer gives up until the next edit. An invalid form is not news. */
 export const WORKFLOW_AUTOSAVE_GIVE_UP_AFTER = 2;
+
+/** The run's own items in the card's menu, prefixed so a step's ids can never collide with them. */
+const RUN_MENU_SKIP = 'run:skip';
+const RUN_MENU_START_OVER = 'run:start-over';
+const RUN_MENU_STOP = 'run:stop';
 
 const STEP_HEADING_ID = 'cp-workflow-step-heading';
 const SUMMARY_HEADING_ID = 'cp-workflow-summary-heading';
@@ -163,6 +170,7 @@ const RETRY_WHEN_ONLINE: ReadonlySet<Command> = new Set<Command>(['continue', 'b
     CpSkeletonComponent,
     CpStepperComponent,
     CpTopicCardComponent,
+    FlowMovesComponent,
     WorkflowStepFallbackComponent,
   ],
   providers: [WorkflowStepPort],
@@ -361,6 +369,41 @@ export class WorkflowShellComponent {
   readonly stepMenu = computed(() =>
     this.step() && !this.readOnly() ? (this.port.registration()?.menu?.() ?? null) : null,
   );
+
+  /**
+   * Everything the footer does not: the step's own extras first, then what moves or ends the run — Skip for now on a
+   * step that can be passed over, Start over once there is something to start over from, and Stop this run. One
+   * menu in the card's corner, so the footer holds Back and Continue and nothing else. A run's items are told
+   * from a step's by their `run:` prefix; a step's ids are its own. Nothing for someone who can only read the run.
+   */
+  readonly cardMenu = computed<{ readonly label: string; readonly items: readonly CpOverflowMenuItem[] } | null>(() => {
+    const run = this.run();
+    if (!this.step() || !run || this.readOnly()) return null;
+
+    const extras = this.stepMenu();
+    const items: CpOverflowMenuItem[] = [...(extras?.items ?? [])];
+    if (this.step()?.requirement === 'Optional') items.push({ id: RUN_MENU_SKIP, label: 'Skip for now' });
+    if (this.hasProgress()) items.push({ id: RUN_MENU_START_OVER, label: 'Start over' });
+    if (run.status === 'InProgress') items.push({ id: RUN_MENU_STOP, label: 'Stop this run' });
+
+    return items.length > 0 ? { label: extras?.label ?? 'More for this step', items } : null;
+  });
+
+  protected onCardMenu(id: string): void {
+    switch (id) {
+      case RUN_MENU_SKIP:
+        void this.skip();
+        break;
+      case RUN_MENU_START_OVER:
+        void this.startOver();
+        break;
+      case RUN_MENU_STOP:
+        this.askToStop();
+        break;
+      default:
+        this.stepMenu()?.chosen(id);
+    }
+  }
 
   /** The journey's screen for the current step, or null for the shell's own fallback. */
   readonly stepTemplate = computed(() => {

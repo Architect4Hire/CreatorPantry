@@ -297,18 +297,16 @@
                   </cp-notice>
                 }
 
-                <div class="cp-actions primary-row">
-                  <button
-                    cpButton
-                    type="button"
-                    variant="secondary"
-                    [disabled]="isFirst() || busy() !== ''"
-                    (click)="back()"
-                    >Back</button
-                  >
-                  @if (skippable() && !isLast()) {
-                    <button cpButton type="button" variant="text" [disabled]="busy() !== ''" (click)="skip()"
-                      >Skip for now</button
+                <cp-flow-moves>
+                  @if (!isFirst()) {
+                    <button
+                      cpFlowBack
+                      cpButton
+                      type="button"
+                      variant="secondary"
+                      [disabled]="busy() !== ''"
+                      (click)="back()"
+                      >Back</button
                     >
                   }
                   @if (isLast()) {
@@ -336,7 +334,7 @@
                       {{ busy() === 'continue' ? 'Saving…' : 'Continue' }}
                     </button>
                   }
-                </div>
+                </cp-flow-moves>
               </div>
             </cp-topic-card>
           }

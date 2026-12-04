@@ -16,8 +16,9 @@ export interface WorkflowStepLead {
 
 /**
  * The extras a step offers beside its main work — a brief to attach, settings to adjust — as the menu in the corner
- * of its card. The shell draws the menu and the screen owns what each item opens, so a step that has none offers
- * none and the card has no button.
+ * of its card. The shell draws the menu and the screen owns what each item opens. The shell adds the run's own items
+ * after the screen's (Skip for now, Start over, Stop this run), so the one menu holds everything that is not Back or
+ * Continue; a step with no extras offers only those.
  */
 export interface WorkflowStepMenu {
   /** Names the menu's button ("More for this step"); never shown. */

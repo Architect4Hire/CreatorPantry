@@ -264,34 +264,19 @@
             <cp-stepper label="Steps" [steps]="navigableSteps()" (stepSelected)="goToStep($event)" />
           </nav>
         }
-
-        <!-- Ending the run is about the run, not the step on screen, so it sits with the run's steps — one quiet
-             control, asked about in its dialog, where starting over is offered too. -->
-        @if (!readOnly() && run()?.status === 'InProgress') {
-          <button
-            cpButton
-            class="stop-run"
-            type="button"
-            variant="ghost"
-            size="sm"
-            [attr.aria-disabled]="busy() !== null || null"
-            (click)="askToStop()"
-          >
-            Stop this run
-          </button>
-        }
       </div>
 
       <!-- One card for the step, headed by its name. Wide: a step's screen keeps its own measure. Its heading
            takes focus when the step changes. With every step done, the same card finishes the run. -->
       <cp-topic-card #stepCard [heading]="cardHeading()" headingId="cp-workflow-step-heading" wide>
-        <!-- The step's optional extras, out of the way of what it asks of everyone. -->
-        @if (stepMenu(); as extras) {
+        <!-- Everything that is not Back or Continue, out of the way of what the step asks of everyone: the step's own
+             extras, then Skip for now, Start over and Stop this run. -->
+        @if (cardMenu(); as menu) {
           <cp-overflow-menu
             cpTopicCardMenu
-            [label]="extras.label"
-            [items]="extras.items"
-            (itemChosen)="extras.chosen($event)"
+            [label]="menu.label"
+            [items]="menu.items"
+            (itemChosen)="onCardMenu($event)"
           />
         }
         @if (step(); as here) {
@@ -390,60 +375,47 @@
               <p class="save-status">{{ saveStatus() }} You can leave and pick up here later.</p>
             }
 
-            <!-- The moves through the steps, and nothing else: Back quiet at the start, the way on at the end. What
-                 ends or restarts the run is the run's, beside its steps. -->
-            <div class="cp-actions primary-row">
+            <!-- The moves through the steps, and nothing else: Back at the start, the way on at the end. Skip, Start
+                 over and Stop are in the card's menu. -->
+            <cp-flow-moves>
               @if (!isFirst()) {
                 <button
+                  cpFlowBack
                   cpButton
                   class="back"
                   [busy]="busy() === 'back'"
                   type="button"
-                  variant="text"
+                  variant="secondary"
                   [attr.aria-disabled]="busy() !== null || null"
                   (click)="back()"
                 >
                   {{ busy() === 'back' ? 'Going back…' : 'Back' }}
                 </button>
               }
-              <span class="step-onward">
-                @if (step()?.requirement === 'Optional') {
-                  <button
-                    cpButton
-                    [busy]="busy() === 'skip'"
-                    type="button"
-                    variant="text"
-                    [attr.aria-disabled]="busy() !== null || null"
-                    (click)="skip()"
-                  >
-                    {{ busy() === 'skip' ? 'Skipping…' : 'Skip for now' }}
-                  </button>
-                }
-                @if (step()) {
-                  <button
-                    cpButton
-                    [busy]="busy() === 'continue'"
-                    type="button"
-                    [variant]="stepReady() ? 'primary' : 'secondary'"
-                    [attr.aria-disabled]="busy() !== null || null"
-                    (click)="continue()"
-                  >
-                    {{ busy() === 'continue' ? 'Checking…' : 'Continue' }}
-                  </button>
-                } @else {
-                  <button
-                    cpButton
-                    [busy]="busy() === 'finish'"
-                    type="button"
-                    variant="primary"
-                    [attr.aria-disabled]="busy() !== null || null"
-                    (click)="finish()"
-                  >
-                    {{ busy() === 'finish' ? 'Finishing…' : 'Finish' }}
-                  </button>
-                }
-              </span>
-            </div>
+              @if (step()) {
+                <button
+                  cpButton
+                  [busy]="busy() === 'continue' || busy() === 'skip'"
+                  type="button"
+                  [variant]="stepReady() ? 'primary' : 'secondary'"
+                  [attr.aria-disabled]="busy() !== null || null"
+                  (click)="continue()"
+                >
+                  {{ busy() === 'continue' ? 'Checking…' : busy() === 'skip' ? 'Skipping…' : 'Continue' }}
+                </button>
+              } @else {
+                <button
+                  cpButton
+                  [busy]="busy() === 'finish'"
+                  type="button"
+                  variant="primary"
+                  [attr.aria-disabled]="busy() !== null || null"
+                  (click)="finish()"
+                >
+                  {{ busy() === 'finish' ? 'Finishing…' : 'Finish' }}
+                </button>
+              }
+            </cp-flow-moves>
           }
         </div>
       </cp-topic-card>

@@ -107,6 +107,13 @@
           <!-- One card for the step, headed by its name. Wide: a step is a form, and its sections keep their
                own measure. The heading takes focus when the step changes. -->
           <cp-topic-card [heading]="shown.label" [headingId]="headingId" wide>
+            <!-- Leaving and starting another piece are not what the step asks, so they sit out of the way. -->
+            <cp-overflow-menu
+              cpTopicCardMenu
+              label="More for this piece"
+              [items]="moreItems"
+              (itemChosen)="onMore($event)"
+            />
             <details class="help cp-disclosure">
               <summary>Need help with this step?</summary>
               <p class="cp-muted">{{ shown.help }}</p>
@@ -176,17 +183,24 @@
               <cp-notice tone="error" role="alert" data-testid="step-problem">{{ wrong }}</cp-notice>
             }
 
-            <!-- The workflow run's footer (WorkflowShellComponent): what stands in the way, then the moves — Back
-                 and the step's way on, Save and exit under them, and starting a new piece folded away. -->
+            <!-- The run's footer (WorkflowShellComponent): what stands in the way, then the moves — Back and the
+                 step's way on, and nothing else. Save and exit and Start a new piece are in the card's menu. -->
             <div class="footer">
               <!-- What the step still needs, said above the buttons it is about. -->
               @if (needed(); as missing) {
                 <p class="needed cp-muted" data-testid="needed">{{ missing }}</p>
               }
 
-              <div class="cp-actions primary-row">
+              @if (isFirst() && draftId() === null) {
+                <!-- What the button below costs, said above the moves rather than in the row beside them. -->
+                <p class="cp-muted" id="cp-long-form-plan-cost">
+                  This uses some of your AI allowance. Nothing is written yet.
+                </p>
+              }
+
+              <cp-flow-moves>
                 @if (!isFirst()) {
-                  <button cpButton type="button" variant="secondary" (click)="back()">Back</button>
+                  <button cpFlowBack cpButton type="button" variant="secondary" (click)="back()">Back</button>
                 }
 
                 @if (isFirst() && draftId() === null) {
@@ -202,9 +216,6 @@
                   >
                     {{ planning() ? 'Asking for an outline…' : 'Plan the outline' }}
                   </button>
-                  <span class="cp-muted" id="cp-long-form-plan-cost"
-                    >This uses some of your AI allowance. Nothing is written yet.</span
-                  >
                 } @else if (!isLast()) {
                   <!-- Never disabled, as a workflow run's is not: pressed early it stays put and says what is needed. -->
                   <button
@@ -217,19 +228,7 @@
                     Continue
                   </button>
                 }
-              </div>
-
-              <div class="cp-actions secondary-row">
-                <button cpButton type="button" variant="ghost" (click)="saveAndExit()">Save and exit</button>
-              </div>
-
-              <!-- Collapsed until asked for: starting another piece is not part of doing this step. -->
-              <details class="more cp-disclosure">
-                <summary>More options</summary>
-                <div class="cp-actions more-actions">
-                  <button cpButton type="button" variant="text" (click)="startNew()">Start a new piece</button>
-                </div>
-              </details>
+              </cp-flow-moves>
             </div>
           </cp-topic-card>
         }
