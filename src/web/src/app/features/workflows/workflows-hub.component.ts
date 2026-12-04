@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   CpButtonComponent,
@@ -65,6 +66,9 @@ import { continueRunState } from '../../shared/workflow-shell/workflow-continue'
  * server for at a time. "Continue where you left off" grows by `LIST_BATCH_SIZE` instead, with "Load more" in its filter.
  */
 export const WORKFLOWS_HUB_ROWS = 5;
+
+/** How many runs "Pick up where you left off" shows before "See all": the last few, not a list to work through. */
+export const WORKFLOWS_HUB_STRIP_ROWS = 3;
 
 /** How far back the long-form read looks: the workspace's most recently changed pieces. */
 const LONG_FORM_LOOKBACK = 20;
@@ -284,6 +288,7 @@ function newKey(): string {
   selector: 'cp-workflows-hub',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     CpButtonComponent,
     CpCardComponent,
@@ -341,6 +346,10 @@ export class WorkflowsHubComponent {
     attention: signal(WORKFLOWS_HUB_ROWS),
     completed: signal(WORKFLOWS_HUB_ROWS),
   };
+  /** "See all" is open: the whole of the work in progress, searchable and paged, in place of the last few. */
+  protected readonly continueAllOpen = signal(false);
+  /** "Review" is open: the runs that need a look, listed in their own card. */
+  protected readonly attentionOpen = signal(false);
   protected readonly loadingMore = signal<HubRunView | null>(null);
   /** The list whose next page could not be read, said beside its Show more. */
   protected readonly moreProblem = signal<HubRunView | null>(null);
@@ -445,6 +454,23 @@ export class WorkflowsHubComponent {
     return rows.sort((a, b) => b.at - a.at);
   });
 
+  /** The newest few runs, which is all the strip shows until the creator asks for the rest. */
+  readonly continueStrip = computed(() => this.continueRows().slice(0, WORKFLOWS_HUB_STRIP_ROWS));
+
+  /** There is more in progress than the strip shows, here or on the server, so "See all" has something to open. */
+  readonly continueMore = computed(
+    () => this.continueRows().length > WORKFLOWS_HUB_STRIP_ROWS || this.continueHasMore(),
+  );
+
+  /** The whole list is on show: asked for, and still more than the strip would hold. */
+  readonly continueExpanded = computed(() => this.continueAllOpen() && this.continueMore());
+
+  /** What "See all" says: how many there are, or that there are more than are read yet. */
+  readonly continueAllLabel = computed(() => {
+    const count = this.continueRows().length;
+    return this.continueHasMore() ? 'See all in progress' : `See all ${count} in progress`;
+  });
+
   private readonly continueWords = computed(() => searchWords(this.continueQuery()));
 
   /** A search is on, so what is paged is what matches rather than everything in hand. */
@@ -540,6 +566,15 @@ export class WorkflowsHubComponent {
     }
 
     return rows;
+  });
+
+  /** What the notice says in place of the card: how many runs need a look, and that there may be more unread. */
+  readonly attentionSentence = computed(() => {
+    const count = this.attentionRows().length;
+    const page = this.attention();
+    const unread = page.state === 'read' && page.value.nextCursor !== null;
+    if (unread) return `More than ${count} ${count === 1 ? 'run needs' : 'runs need'} a look.`;
+    return count === 1 ? '1 run needs a look.' : `${count} runs need a look.`;
   });
 
   readonly attentionVisible = computed(() => this.attentionRows().slice(0, this.shown.attention()));
@@ -688,7 +723,7 @@ export class WorkflowsHubComponent {
   });
 
   /**
-   * The goals on show, filed under their headings and ranked within each. Each group is its own masonry list, so a
+   * The goals on show, filed under their headings and ranked within each. Each group is its own list, so a
    * group is never split across the foot of one column and the head of the next. A group with nothing in it — none
    * of its workflows offered, or none matching the search — is not shown.
    */
@@ -1035,6 +1070,8 @@ export class WorkflowsHubComponent {
     this.query.set('');
     this.continueQuery.set('');
     this.continueShown.set(LIST_BATCH_SIZE);
+    this.continueAllOpen.set(false);
+    this.attentionOpen.set(false);
     for (const view of ['attention', 'completed'] as const) this.shown[view].set(WORKFLOWS_HUB_ROWS);
     this.loadingMore.set(null);
     this.moreProblem.set(null);

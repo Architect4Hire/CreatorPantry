@@ -2,9 +2,31 @@
   display: block;
 }
 
+/* The page measures itself, not the window: the shell's sidebar takes a share of a wide screen, so the room the page has
+   is what decides whether the rail fits beside the goals. */
+.hub {
+  container-type: inline-size;
+}
+
+/* Stacked: the goals, then the work in progress. Where there is room, the work in progress moves to a rail on the
+   right — but only when it has something to hold, so a creator new to this keeps the goals the whole width. */
+.layout {
+  display: grid;
+  gap: var(--cp-space-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 64rem) {
+  .layout:has(> .rail:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    align-items: start;
+  }
+}
+
 .hub,
 .goals,
-.loading {
+.loading,
+.rail {
   display: grid;
   gap: var(--cp-space-6);
 }
@@ -27,6 +49,12 @@
 .goal-group {
   display: grid;
   gap: var(--cp-space-3);
+}
+
+/* Cards start at the top of their row and keep their own height, so a card with a note under it does not stretch the
+   plain ones beside it. */
+.goal-cards {
+  align-items: start;
 }
 
 .goal-group > h3 {
