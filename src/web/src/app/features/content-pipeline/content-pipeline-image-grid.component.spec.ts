@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { EMPTY } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 
 import { GeneratedImageStatus, StagedImage } from '../../models/generated-image.models';
 import { GeneratedImageService } from '../../services/generated-image.service';
@@ -94,8 +94,9 @@ describe('ContentPipelineImageGridComponent', () => {
         {
           provide: GeneratedImageService,
           useValue: {
-            // Nothing is fetched in these tests: the tile's picture owns its own bytes and has its own spec.
-            preview: () => EMPTY,
+            // The tile's picture owns its own bytes and has its own spec; here they simply arrive, so each picture is
+            // on screen and carries its glass.
+            preview: () => of({ status: 'found' as const, bytes: new Blob(['picture'], { type: 'image/png' }) }),
             downloadUrl: (_slug: string, id: string) => `${GATEWAY}/${id}/content`,
           },
         },
