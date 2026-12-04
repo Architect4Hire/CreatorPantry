@@ -26,7 +26,6 @@ import {
   BrandSourceDocumentSummary,
   BRAND_SOURCE_ACCEPT,
   BRAND_SOURCE_TEXT_MAX_BYTES,
-  BRAND_SOURCE_TITLE_MAX,
 } from '../../../models/brand-source-document.models';
 import { BrandSetupStepDefinition, BrandSetupStepReport } from '../../../models/brand-setup.models';
 import {
@@ -75,7 +74,8 @@ type Library = 'loading' | 'ready' | 'degraded';
 
 /**
  * Step 3 of "Create my voice": the creator adds examples of their writing (and looks) — by uploading a file,
- * pasting text, or picking something already in their library — and says what each one shows. Everything is
+ * pasting text, or picking something already in their library, one way showing at a time — and says whether each
+ * sounds like them and what kind of writing it is. Everything is
  * optional. This step adds documents and nothing else: it reads no text out of them and generates nothing.
  * The shell owns Continue, Skip and the autosave; this step reports only the ids and labels to remember.
  */
@@ -104,25 +104,34 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   private readonly documents = inject(BrandSourceDocumentService);
 
-  protected readonly kindChoices: readonly CpChoiceOption[] = EXAMPLE_KINDS.map((option) => ({
-    value: option.key,
-    label: option.label,
-  }));
+  /** Whether it sounds like the creator: the first of two questions about an example. */
+  protected readonly voiceChoices: readonly CpChoiceOption[] = EXAMPLE_KINDS.filter(
+    (option) => option.key === 'sounds-like-me' || option.key === 'not-like-me',
+  ).map((option) => ({ value: option.key, label: option.label }));
+  /** What kind of writing it is, for an example in the creator's voice. "Not sure" files it as plain voice. */
+  protected readonly writingChoices: readonly { readonly key: ExampleKind; readonly label: string }[] =
+    EXAMPLE_KINDS.filter((option) => option.key !== 'not-like-me').map((option) => ({
+      key: option.key,
+      label: option.key === 'sounds-like-me' ? 'Not sure' : option.label,
+    }));
   protected readonly accept = BRAND_SOURCE_ACCEPT;
-  protected readonly titleMax = BRAND_SOURCE_TITLE_MAX;
 
-  protected readonly kind = signal<ExampleKind | null>(null);
+  /** "This doesn't sound like me" — filed on its own, whatever kind of writing it is. */
+  protected readonly notMine = signal(false);
+  protected readonly writing = signal<ExampleKind>('sounds-like-me');
+  /** How the example is filed. Sounds like the creator, with no kind of writing chosen, unless they say otherwise. */
+  protected readonly kind = computed<ExampleKind>(() => (this.notMine() ? 'not-like-me' : this.writing()));
+  protected readonly voice = computed(() => (this.notMine() ? 'not-like-me' : 'sounds-like-me'));
   protected readonly entries = signal<readonly Entry[]>([]);
   protected readonly library = signal<Library>('loading');
   protected readonly libraryDocs = signal<readonly BrandSourceDocumentSummary[]>([]);
   protected readonly note = signal('');
   protected readonly announcement = signal('');
 
-  protected readonly pasteOpen = signal(false);
+  /** The one way of giving an example that is showing: a file, pasted text, or one already in the library. */
+  protected readonly mode = signal<'file' | 'paste' | 'pick'>('file');
   protected readonly pasteText = signal('');
-  protected readonly pasteTitle = signal('');
   protected readonly pasteProblem = signal('');
-  protected readonly pickerOpen = signal(false);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
 
   private readonly jobs = new Map<string, Job>();
@@ -139,7 +148,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     const used = new Set(this.entries().map((e) => e.documentId));
     return this.libraryDocs().filter((d) => !used.has(d.id));
   });
-  protected readonly canAdd = computed(() => this.kind() !== null);
   /** The list of what is added is drawn once there is something to say about it, so an empty step is only the form. */
   protected readonly showList = computed(
     () =>
@@ -169,7 +177,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     const saved = decodeExamples(this.draft());
     this.hadSavedDraft = this.draft() !== null && Object.keys(this.draft()!).length > 0;
     this.baseline = JSON.stringify(saved);
-    this.pasteTitle.set(pastedTitle(new Date()));
     this.ready = true;
     // Until the library answers, remembered examples show by id so nothing the creator added is lost.
     this.entries.set(saved.map((s) => this.entryForSaved(s)));
@@ -205,8 +212,19 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   // ---- Choosing what an example shows ----
 
-  protected chooseKind(picked: readonly string[]): void {
-    if (picked.length > 0) this.kind.set(picked[0] as ExampleKind);
+  protected chooseVoice(picked: readonly string[]): void {
+    if (picked.length > 0) this.notMine.set(picked[0] === 'not-like-me');
+  }
+
+  protected chooseWriting(event: Event): void {
+    this.writing.set((event.target as HTMLSelectElement).value as ExampleKind);
+  }
+
+  /** Swaps the way of giving an example, and leaves nothing half-entered behind in the one that goes. */
+  protected setMode(mode: 'file' | 'paste' | 'pick'): void {
+    this.mode.set(mode);
+    this.pasteProblem.set('');
+    this.picked.set(new Set());
   }
 
   /** The library's documents as choices, labelled the way the creator filed them. */
@@ -224,7 +242,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   protected onFiles(files: FileList): void {
     const kind = this.kind();
-    if (kind === null) return;
     for (const file of Array.from(files)) this.startFile(file, kind);
   }
 
@@ -257,24 +274,14 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   // ---- Pasted text ----
 
-  protected togglePaste(): void {
-    this.pasteOpen.update((open) => !open);
-    this.pasteProblem.set('');
-  }
-
   protected setPasteText(event: Event): void {
     this.pasteText.set((event.target as HTMLTextAreaElement).value);
     this.pasteProblem.set('');
   }
 
-  protected setPasteTitle(event: Event): void {
-    this.pasteTitle.set((event.target as HTMLInputElement).value);
-  }
-
   protected addPasted(): void {
     const kind = this.kind();
     const text = this.pasteText();
-    if (kind === null) return;
     if (text.trim() === '') {
       this.pasteProblem.set('Paste some text to add.');
       return;
@@ -283,7 +290,8 @@ export class BrandSetupExamplesStepComponent implements OnInit {
       this.pasteProblem.set('That is more than 5 MB of text. Try pasting a shorter piece.');
       return;
     }
-    const title = this.pasteTitle().trim() || pastedTitle(new Date());
+    // Named for when it was pasted: a creator renames it later, if they care to, rather than being asked up front.
+    const title = pastedTitle(new Date());
     const id = this.nextId();
     this.entries.update((all) => [
       ...all,
@@ -297,8 +305,7 @@ export class BrandSetupExamplesStepComponent implements OnInit {
       abort: new AbortController(),
     });
     this.pasteText.set('');
-    this.pasteTitle.set(pastedTitle(new Date()));
-    this.pasteOpen.set(false);
+    this.mode.set('file');
     void this.run(id);
   }
 
@@ -362,11 +369,6 @@ export class BrandSetupExamplesStepComponent implements OnInit {
 
   // ---- Picking from the library ----
 
-  protected togglePicker(): void {
-    this.pickerOpen.update((open) => !open);
-    this.picked.set(new Set());
-  }
-
   protected setPicked(ids: readonly string[]): void {
     this.picked.set(new Set(ids));
   }
@@ -377,7 +379,7 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     this.entries.update((all) => [...all, ...chosen.map((d) => this.entryForDocument(d, kindOfDocument(d)))]);
     this.announce(chosen.length === 1 ? `${chosen[0].title} added.` : `${chosen.length} examples added.`);
     this.picked.set(new Set());
-    this.pickerOpen.set(false);
+    this.mode.set('file');
   }
 
   // ---- Presentation helpers ----
