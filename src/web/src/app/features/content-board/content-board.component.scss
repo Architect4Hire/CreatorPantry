@@ -26,6 +26,13 @@ cp-list-shell {
   max-width: 12rem;
 }
 
+/* And to their height. A form field's control is 44px; the toolbar's selects are 40px, so beside them the date stood
+   taller. It is the toolbar's size here, with its label above it and its bottom on the same line as theirs. */
+.date-filter input {
+  min-height: 2.5rem;
+  padding-block: 0;
+}
+
 .result-summary {
   margin: 0;
   color: var(--cp-text-muted);
