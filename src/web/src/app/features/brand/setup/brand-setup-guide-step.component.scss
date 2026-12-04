@@ -30,10 +30,39 @@
   border-top: 1px solid var(--cp-border);
 }
 
+/* The arrow is drawn here, in the row, beside the name and the line under it. The browser's own marker sits outside the
+   summary's box, above and to the left of a row whose parts are blocks, so it is hidden and replaced. It points right
+   when closed and down when open, in the muted ink, and turns with no animation under reduced motion. */
 .part > summary {
   display: grid;
-  gap: var(--cp-space-1);
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--cp-space-1) var(--cp-space-2);
   padding-block: var(--cp-space-3);
+  list-style: none;
+}
+
+.part > summary::-webkit-details-marker {
+  display: none;
+}
+
+.part > summary::before {
+  content: '';
+  grid-row: 1 / span 2;
+  margin-block-start: 0.45rem;
+  inline-size: 0;
+  block-size: 0;
+  border-inline-start: 0.5rem solid var(--cp-text-muted);
+  border-block: 0.3rem solid transparent;
+  transition: rotate var(--cp-duration-fast) var(--cp-ease);
+}
+
+.part[open] > summary::before {
+  rotate: 90deg;
+}
+
+.part > summary > * {
+  grid-column: 2;
 }
 
 /* The name and whether it is written, side by side and wrapping when there is no room. */
