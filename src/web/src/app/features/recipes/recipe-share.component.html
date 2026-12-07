@@ -1,0 +1,87 @@
+<!-- Always in the page, so the words are announced when they change: a live region created already holding
+     its text may never be read. -->
+<p class="cp-sr-only" role="status">{{ loadState().status === 'loading' ? 'Loading recipe…' : '' }}</p>
+
+@switch (loadState().status) {
+  @case ('loading') {
+    <!-- No title of its own in this state, so the page's one h1 is the route's name. -->
+    <cp-page-head [heading]="pageTitle">
+      <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes', recipeId]">Edit recipe</a>
+      <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+    </cp-page-head>
+    <!-- The shape of the page that is coming: the two topics, each a few lines. The silhouettes are aria-hidden,
+         so the one thing said is the status line above, outside the busy region. -->
+    <div class="topics" aria-busy="true">
+      <cp-skeleton shape="block" />
+      <cp-skeleton shape="block" />
+    </div>
+  }
+  @case ('not_found') {
+    <!-- The page this one sits under is the recipe, and there is no recipe: the link goes one further up, to
+         the nearest page that exists. -->
+    <cp-page-head [heading]="pageTitle">
+      <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes']">Recipes</a>
+      <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+    </cp-page-head>
+    <cp-empty-state title="Recipe not found" description="It may have been removed, or the link is incorrect." icon="⚠">
+      <div cpEmptyStateActions>
+        <a cpButton [routerLink]="['/', workspaceSlug, 'recipes']">Back to recipes</a>
+      </div>
+    </cp-empty-state>
+  }
+  @case ('unavailable') {
+    <cp-page-head [heading]="pageTitle">
+      <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes', recipeId]">Edit recipe</a>
+      <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+    </cp-page-head>
+    <cp-empty-state title="Couldn't load this recipe" description="Check your connection and try again." icon="⚠">
+      <div cpEmptyStateActions>
+        <button cpButton type="button" (click)="load()">Try again</button>
+      </div>
+    </cp-empty-state>
+  }
+  @case ('ready') {
+    @if (loadState(); as state) {
+      @if (state.status === 'ready') {
+        <!-- The head is the recipe's name, with where it stands beside it: the status was only ever said inside
+             the readiness tab, so a creator could not tell from the page where the recipe was. -->
+        <cp-page-head
+          [heading]="state.recipe.title"
+          lede="Check what is left, approve it, then download it for the places it goes."
+        >
+          <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes', recipeId]">Edit recipe</a>
+          <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+          <cp-status-pill cpPageHeadBadges [tone]="statusTone(state.recipe)">{{
+            statusLabels[state.recipe.status]
+          }}</cp-status-pill>
+        </cp-page-head>
+
+        <div class="topics">
+          <!-- The readiness panel in its card-less form: this card is its surface and the heading above is its
+               name, so it draws neither. The moves come first, under the counts. -->
+          <cp-topic-card wide heading="Is it ready?" headingId="share-ready-heading">
+            <cp-recipe-readiness
+              [inStep]="true"
+              [workspaceSlug]="workspaceSlug"
+              [recipeId]="recipeId"
+              [status]="state.recipe.status"
+              [concurrencyToken]="state.recipe.concurrencyToken"
+              heading="What’s holding it back"
+              [headingLevel]="3"
+              (transitioned)="onTransitioned($event)"
+              (evidenceActivated)="onEvidenceActivated()"
+            />
+          </cp-topic-card>
+
+          <cp-topic-card wide heading="Download" headingId="share-download-heading">
+            <cp-recipe-publish-panel
+              [workspaceSlug]="workspaceSlug"
+              [recipeId]="recipeId"
+              [versionHint]="versionNumber()"
+            />
+          </cp-topic-card>
+        </div>
+      }
+    }
+  }
+}

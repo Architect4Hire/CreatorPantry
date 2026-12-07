@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import {
   CpButtonComponent,
-  CpCardComponent,
   CpEmptyStateComponent,
   CpFieldComponent,
   CpFormSectionComponent,
@@ -94,7 +93,6 @@ const DOWNLOADS: readonly Omit<DownloadRow, 'href'>[] = [
   imports: [
     FormsModule,
     CpButtonComponent,
-    CpCardComponent,
     CpEmptyStateComponent,
     CpFieldComponent,
     CpFormSectionComponent,
@@ -182,7 +180,7 @@ export class RecipePublishPanelComponent {
     if (!summary || summary.exportable) return '';
 
     return summary.notExportableReason === NOT_EXPORTABLE_REASON_NOT_APPROVED
-      ? `Version ${summary.versionNumber} is not approved or marked ready, so it cannot be exported yet. Approve it from the Readiness tab.`
+      ? `Version ${summary.versionNumber} is not approved or marked ready, so it cannot be exported yet. Approve it in the checks above.`
       : `Version ${summary.versionNumber} cannot be exported right now.`;
   });
 

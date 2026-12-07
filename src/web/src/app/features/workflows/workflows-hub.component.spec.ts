@@ -297,9 +297,28 @@ function control(scope: Element | null, label: string): HTMLElement | null {
   );
 }
 
-/** Types into the goals' search, or into the one in "Continue where you left off" when that card is named. */
+/** "See all" in the strip of work in progress: the whole list, searchable and paged. Does nothing when it is open or absent. */
+async function seeAll(): Promise<void> {
+  const button = Array.from(card('Pick up where you left off')?.querySelectorAll<HTMLElement>('button') ?? []).find(
+    (el) => /^See all/.test(el.textContent?.trim() ?? ''),
+  );
+  if (!button) return;
+  button.click();
+  await settle();
+}
+
+/** "Review" on the line that says how many runs need a look: opens their card. Does nothing when it is open. */
+async function review(): Promise<void> {
+  const button = control(root(), 'Review');
+  if (!button) return;
+  button.click();
+  await settle();
+}
+
+/** Types into the goals' search, or into the one in "Pick up where you left off" when that card is named. */
 async function search(value: string, within: 'goals' | 'continue' = 'goals'): Promise<void> {
-  const scope = within === 'goals' ? root().querySelector('section.goals') : card('Continue where you left off');
+  if (within === 'continue') await seeAll();
+  const scope = within === 'goals' ? root().querySelector('section.goals') : card('Pick up where you left off');
   const input = scope!.querySelector<HTMLInputElement>('input[type="search"]')!;
   input.value = value;
   input.dispatchEvent(new Event('input'));
@@ -316,7 +335,7 @@ describe('WorkflowsHubComponent', () => {
       const empty = root().querySelector('section.goals cp-empty-state')!;
       expect(empty.querySelector('cp-illustration')!.getAttribute('data-name')).toBe('board');
       expect(empty.getAttribute('data-variant')).toBe('no-results');
-      expect(card('Continue where you left off')).toBeNull();
+      expect(card('Pick up where you left off')).toBeNull();
       expect(card('Needs attention')).toBeNull();
       expect(card('Recent outcomes')).toBeNull();
       // Filed by what they make, not in the catalogue's order with the page's own journeys last.
@@ -378,7 +397,7 @@ describe('WorkflowsHubComponent', () => {
       expect(goalsIn('More you can do')).toEqual(['A newer journey', 'Another newer journey']);
     });
 
-    it('packs each group in columns of its own, so a group is never split across one', async () => {
+    it('lays each group out as a grid of its own, in even rows, so a group is never split across one', async () => {
       await create();
 
       const groups = Array.from(root().querySelectorAll('section.goals .goal-group'));
@@ -386,7 +405,8 @@ describe('WorkflowsHubComponent', () => {
       for (const group of groups) {
         const heading = group.querySelector(':scope > h3')!;
         const list = group.querySelector(':scope > ul[cpCardGrid]')!;
-        expect(list.getAttribute('data-flow')).withContext(heading.textContent!).toBe('masonry');
+        // Rows, not packed columns: beside the rail the goals are narrow, and packed columns stagger into holes there.
+        expect(list.getAttribute('data-flow')).withContext(heading.textContent!).toBeNull();
         expect(list.getAttribute('aria-labelledby')).toBe(heading.id);
       }
     });
@@ -431,7 +451,7 @@ describe('WorkflowsHubComponent', () => {
         draft: inProgress('2026-10-12T09:00:00Z'),
       });
 
-      const shown = rows('Continue where you left off');
+      const shown = rows('Pick up where you left off');
       expect(shown.length).toBe(3);
       expect(shown[0]).toContain('Write a blog post or newsletter');
       expect(shown[1]).toContain('Create a recipe');
@@ -439,7 +459,7 @@ describe('WorkflowsHubComponent', () => {
       expect(shown[1]).toContain('Next: Ingredients · 1 of 5 steps done');
       expect(shown[2]).toContain('Make a picture and posts from one idea');
 
-      const links = Array.from(card('Continue where you left off')!.querySelectorAll('a')).map((a) =>
+      const links = Array.from(card('Pick up where you left off')!.querySelectorAll('a')).map((a) =>
         a.getAttribute('href'),
       );
       expect(links).toEqual([
@@ -465,7 +485,7 @@ describe('WorkflowsHubComponent', () => {
         },
       });
 
-      const continuing = card('Continue where you left off')!;
+      const continuing = card('Pick up where you left off')!;
       const names = Array.from(continuing.querySelectorAll('a')).map((a) => a.getAttribute('aria-label')!);
       expect(new Set(names).size).toBe(3);
       expect(names[0]).toMatch(/^Continue Create a recipe — Check your ingredients, last saved /);
@@ -475,7 +495,7 @@ describe('WorkflowsHubComponent', () => {
       for (const link of Array.from(continuing.querySelectorAll('a'))) {
         expect(link.getAttribute('aria-label')!.startsWith(link.textContent!.trim())).toBeTrue();
       }
-      expect(new Set(rows('Continue where you left off')).size).toBe(3);
+      expect(new Set(rows('Pick up where you left off')).size).toBe(3);
     });
 
     it('names a run the creator did name by that name, and the day it was finished', async () => {
@@ -516,6 +536,7 @@ describe('WorkflowsHubComponent', () => {
         },
       });
 
+      await review();
       const shown = rows('Needs attention');
       expect(shown.every((row) => row.includes('Last saved'))).toBeTrue();
       expect(new Set(shown).size).toBe(2);
@@ -528,10 +549,11 @@ describe('WorkflowsHubComponent', () => {
         summary(`run-${i}`, { title: `Run ${i}`, updatedAt: `2026-10-${10 + i}T10:00:00Z` }),
       );
       await create({ runs: { mine: { items, nextCursor: 'next-page' } } });
-      const continuing = () => card('Continue where you left off')!;
+      await seeAll();
+      const continuing = () => card('Pick up where you left off')!;
       const footer = () => continuing().querySelector('.summary')!.textContent!.replace(/\s+/g, ' ');
 
-      expect(rows('Continue where you left off').length).toBe(10);
+      expect(rows('Pick up where you left off').length).toBe(10);
       expect(footer()).toContain('Showing 10 of the 12 recipes in progress loaded so far');
       expect(runReads.some((read) => read.cursor === 'next-page')).toBeFalse();
 
@@ -540,7 +562,7 @@ describe('WorkflowsHubComponent', () => {
       await settle();
 
       expect(runReads.some((read) => read.view === 'mine' && read.cursor === 'next-page')).toBeTrue();
-      expect(rows('Continue where you left off').length).toBe(13);
+      expect(rows('Pick up where you left off').length).toBe(13);
       expect(footer()).toContain('Showing 13 of 13 recipes in progress');
       expect(control(continuing(), 'Load more')).toBeNull();
     });
@@ -553,11 +575,12 @@ describe('WorkflowsHubComponent', () => {
         }),
       );
       await create({ runs: { mine: { items, nextCursor: 'next-page' } } });
+      await seeAll();
 
-      control(card('Continue where you left off'), 'Load more')!.click();
+      control(card('Pick up where you left off'), 'Load more')!.click();
       await settle();
 
-      expect(rows('Continue where you left off').length).toBe(20);
+      expect(rows('Pick up where you left off').length).toBe(20);
       expect(runReads.some((read) => read.cursor === 'next-page')).toBeFalse();
     });
 
@@ -566,19 +589,59 @@ describe('WorkflowsHubComponent', () => {
         summary(`run-${i}`, { title: `Run ${i}`, updatedAt: `2026-10-${10 + i}T10:00:00Z` }),
       );
       await create({ runs: { mine: { items, nextCursor: null } } });
+      await seeAll();
 
-      const scroller = card('Continue where you left off')!.querySelector<HTMLElement>('.scroller')!;
+      const scroller = card('Pick up where you left off')!.querySelector<HTMLElement>('.scroller')!;
       expect(scroller.querySelectorAll('.rows > li').length).toBe(10);
       expect(getComputedStyle(scroller).overflowY).toBe('auto');
     });
 
-    it('says how many there are, and offers no Load more, when they all fit in the first ten', async () => {
+    it('shows all of it as it is, with no search and no See all, when there are only three', async () => {
       const items = Array.from({ length: 3 }, (_, i) => summary(`run-${i}`, { updatedAt: `2026-10-1${i}T10:00:00Z` }));
       await create({ runs: { mine: { items, nextCursor: null } } });
 
-      const continuing = card('Continue where you left off')!;
-      expect(continuing.querySelector('.summary')!.textContent).toContain('Showing 3 of 3 recipes in progress');
-      expect(control(continuing, 'Load more')).toBeNull();
+      const continuing = card('Pick up where you left off')!;
+      expect(rows('Pick up where you left off').length).toBe(3);
+      expect(continuing.querySelector('input[type="search"]')).toBeNull();
+      expect(continuing.querySelector('.summary')).toBeNull();
+      expect(
+        Array.from(continuing.querySelectorAll('button')).some((el) => /See all/.test(el.textContent ?? '')),
+      ).toBeFalse();
+    });
+
+    it('shows the three newest, with no search or scrolling, and opens the rest on See all', async () => {
+      const items = Array.from({ length: 7 }, (_, i) =>
+        summary(`run-${i}`, { title: `Run ${i}`, updatedAt: `2026-10-${10 + i}T10:00:00Z` }),
+      );
+      await create({ runs: { mine: { items, nextCursor: null } } });
+      const continuing = () => card('Pick up where you left off')!;
+
+      // Newest first, three of them, and nothing to hunt through.
+      const strip = rows('Pick up where you left off');
+      expect(strip.length).toBe(3);
+      expect(strip[0]).toContain('Run 6');
+      expect(strip[2]).toContain('Run 4');
+      expect(continuing().querySelector('input[type="search"]')).toBeNull();
+      expect(continuing().querySelector('.scroller')).toBeNull();
+      expect(control(continuing(), 'See all 7 in progress')).not.toBeNull();
+
+      control(continuing(), 'See all 7 in progress')!.click();
+      await settle();
+      expect(rows('Pick up where you left off').length).toBe(7);
+      expect(continuing().querySelector('input[type="search"]')).not.toBeNull();
+      expect(control(continuing(), 'Show fewer')!.getAttribute('aria-expanded')).toBe('true');
+
+      control(continuing(), 'Show fewer')!.click();
+      await settle();
+      expect(rows('Pick up where you left off').length).toBe(3);
+      expect(continuing().querySelector('input[type="search"]')).toBeNull();
+    });
+
+    it('does not claim a count when the server has more runs than have been read', async () => {
+      const items = Array.from({ length: 3 }, (_, i) => summary(`run-${i}`, { updatedAt: `2026-10-1${i}T10:00:00Z` }));
+      await create({ runs: { mine: { items, nextCursor: 'next-page' } } });
+
+      expect(control(card('Pick up where you left off'), 'See all in progress')).not.toBeNull();
     });
 
     describe('searching what is in progress', () => {
@@ -596,52 +659,60 @@ describe('WorkflowsHubComponent', () => {
         },
       });
 
-      it('offers a search whenever there is work in progress, whether one row, a page, or more', async () => {
-        for (const [count, cursor] of [
-          [1, null],
-          [10, null],
-          [11, null],
-          [3, 'next-page'],
+      it('offers a search once See all is open, and none while the few rows are all there is', async () => {
+        for (const [count, cursor, expected] of [
+          [1, null, false],
+          [3, null, false],
+          [4, null, true],
+          [11, null, true],
+          [3, 'next-page', true],
         ] as const) {
           await create({ runs: work(count, cursor) });
-          expect(card('Continue where you left off')!.querySelector('input[type="search"]')).not.toBeNull();
+          expect(card('Pick up where you left off')!.querySelector('input[type="search"]')).toBeNull();
+          await seeAll();
+          expect(!!card('Pick up where you left off')!.querySelector('input[type="search"]'))
+            .withContext(`${count} rows, cursor ${cursor}`)
+            .toBe(expected);
         }
       });
 
-      it('takes the whole width of the page, as "Needs attention" does, with its rows across all of it', async () => {
+      it('takes the whole width of the page where it is too narrow for a rail, with its rows across all of it', async () => {
         // The specs load no design tokens, so the measures a real page has are given here, and given back after.
         const page = document.documentElement.style;
         page.setProperty('--cp-measure-field', '60ch');
         page.setProperty('--cp-measure-prose', '65ch');
-        // Attached, and wider than either measure, so a card held to one would show it.
+        // Attached, and wider than either measure, so a card held to one would show it — yet under 64rem, where the
+        // work in progress is stacked under the goals rather than in a rail beside them.
         const frame = document.createElement('div');
-        frame.style.width = '1400px';
+        frame.style.width = '900px';
         document.body.appendChild(frame);
         try {
           await create({
             runs: {
-              ...work(1),
+              ...work(5),
               attention: { items: [summary('needs-1', { attentionReasons: ['StaleSource'] })], nextCursor: null },
             },
           });
           frame.appendChild(harness.fixture.nativeElement);
           harness.detectChanges();
+          await seeAll();
+          await review();
 
           const hub = root().querySelector<HTMLElement>('.hub')!.getBoundingClientRect().width;
-          expect(hub).toBeGreaterThan(1000);
-          for (const heading of ['Continue where you left off', 'Needs attention']) {
+          expect(hub).toBeGreaterThan(800);
+          for (const heading of ['Pick up where you left off', 'Needs attention']) {
             const topic = card(heading)!;
             expect(topic.getBoundingClientRect().width).withContext(heading).toBeCloseTo(hub, 0);
             // `wide`, so the rows — and the Continue or Open at the end of each — reach the card's far edge.
             expect(topic.querySelector<HTMLElement>('section')!.getBoundingClientRect().width)
               .withContext(heading)
-              .toBeGreaterThan(1000);
+              .toBeGreaterThan(800);
           }
           // Its search too: as wide as the rows it narrows, not held to the field measure.
-          const continuing = card('Continue where you left off')!;
+          const continuing = card('Pick up where you left off')!;
           const filter = continuing.querySelector<HTMLElement>('cp-list-filter')!.getBoundingClientRect().width;
           const input = continuing.querySelector<HTMLElement>('input[type="search"]')!.getBoundingClientRect().width;
-          expect(filter).toBeGreaterThan(1000);
+          expect(filter).toBeGreaterThan(800);
           expect(input).toBeCloseTo(filter, 0);
         } finally {
           frame.remove();
@@ -650,10 +721,50 @@ describe('WorkflowsHubComponent', () => {
         }
       });
 
+      describe('on a wide page', () => {
+        async function inFrame(
+          width: number,
+          runs: Partial<Record<WorkflowRunListView, WorkflowRunSummaryPage | 'unavailable'>>,
+        ): Promise<HTMLElement> {
+          const frame = document.createElement('div');
+          frame.style.width = `${width}px`;
+          document.body.appendChild(frame);
+          await create({ runs });
+          frame.appendChild(harness.fixture.nativeElement);
+          harness.detectChanges();
+          return frame;
+        }
+
+        it('puts the work in progress in a rail to the right of the goals, level with them', async () => {
+          const frame = await inFrame(1400, work(5));
+          try {
+            const goals = root().querySelector<HTMLElement>('.goals')!.getBoundingClientRect();
+            const rail = root().querySelector<HTMLElement>('.rail')!.getBoundingClientRect();
+            expect(rail.left).toBeGreaterThanOrEqual(goals.right);
+            expect(rail.top).toBeCloseTo(goals.top, 0);
+            expect(rail.width).toBeLessThanOrEqual(26 * 16 + 1);
+          } finally {
+            frame.remove();
+          }
+        });
+
+        it('keeps the goals the whole width when there is no work in progress to hold', async () => {
+          const frame = await inFrame(1400, {});
+          try {
+            const hub = root().querySelector<HTMLElement>('.hub')!.getBoundingClientRect();
+            const goals = root().querySelector<HTMLElement>('.goals')!.getBoundingClientRect();
+            expect(goals.width).toBeCloseTo(hub.width, 0);
+          } finally {
+            frame.remove();
+          }
+        });
+      });
+
       it('shows ten until the search is used', async () => {
         await create({ runs: work(25) });
+        await seeAll();
 
-        expect(rows('Continue where you left off').length).toBe(10);
+        expect(rows('Pick up where you left off').length).toBe(10);
       });
 
       it('filters a short list too', async () => {
@@ -661,13 +772,13 @@ describe('WorkflowsHubComponent', () => {
 
         await search('approve', 'continue');
 
-        expect(rows('Continue where you left off').length).toBe(1);
+        expect(rows('Pick up where you left off').length).toBe(1);
       });
 
       it('offers no search when nothing is in progress', async () => {
         await create({ runs: work(0) });
 
-        expect(card('Continue where you left off')).toBeNull();
+        expect(card('Pick up where you left off')).toBeNull();
       });
 
       it('grows what matches the same way — ten, then ten more — and says how many matched', async () => {
@@ -676,45 +787,46 @@ describe('WorkflowsHubComponent', () => {
         await search('soda', 'continue');
 
         // The twelve odd-numbered runs are the ones named "Soda bread n": ten, then the two that are left.
-        const continuing = () => card('Continue where you left off')!;
-        expect(rows('Continue where you left off').length).toBe(10);
-        expect(rows('Continue where you left off').every((row) => row.includes('Soda bread'))).toBeTrue();
+        const continuing = () => card('Pick up where you left off')!;
+        expect(rows('Pick up where you left off').length).toBe(10);
+        expect(rows('Pick up where you left off').every((row) => row.includes('Soda bread'))).toBeTrue();
         expect(continuing().querySelector('[role="status"]')!.textContent).toContain('12 of 25 match.');
         expect(continuing().querySelector('.summary')!.textContent).toContain('Showing 10 of 12 recipes in progress');
 
         control(continuing(), 'Load more')!.click();
         await settle();
-        expect(rows('Continue where you left off').length).toBe(12);
+        expect(rows('Pick up where you left off').length).toBe(12);
         expect(control(continuing(), 'Load more')).toBeNull();
       });
 
       it('starts again at the first ten when a search is typed', async () => {
         await create({ runs: work(35) });
-        control(card('Continue where you left off'), 'Load more')!.click();
+        await seeAll();
+        control(card('Pick up where you left off'), 'Load more')!.click();
         await settle();
-        expect(rows('Continue where you left off').length).toBe(20);
+        expect(rows('Pick up where you left off').length).toBe(20);
 
         await search('recipe', 'continue');
 
         // Eighteen of the thirty-five are "Create a recipe": ten of them, not the twenty that were showing.
-        expect(rows('Continue where you left off').length).toBe(10);
+        expect(rows('Pick up where you left off').length).toBe(10);
       });
 
       it('matches on the step a row is at, and needs every word', async () => {
         await create({ runs: work(8) });
 
         await search('approve', 'continue');
-        expect(rows('Continue where you left off').length).toBe(1);
+        expect(rows('Pick up where you left off').length).toBe(1);
 
         await search('approve soda', 'continue');
-        expect(rows('Continue where you left off').length).toBe(0);
+        expect(rows('Pick up where you left off').length).toBe(0);
       });
 
       it('says when nothing matches, with no Load more, and goes back to the list on clearing', async () => {
         await create({ runs: work(25) });
 
         await search('spaceship', 'continue');
-        const continuing = card('Continue where you left off')!;
+        const continuing = card('Pick up where you left off')!;
         expect(continuing.querySelector('cp-empty-state')).not.toBeNull();
         expect(continuing.querySelector('.summary')).toBeNull();
         expect(control(continuing, 'Load more')).toBeNull();
@@ -723,9 +835,9 @@ describe('WorkflowsHubComponent', () => {
         control(continuing, 'Clear search')!.click();
         await settle();
 
-        expect(rows('Continue where you left off').length).toBe(10);
-        expect(card('Continue where you left off')!.querySelector('cp-empty-state')).toBeNull();
-        expect(card('Continue where you left off')!.querySelector('.summary')!.textContent).toContain(
+        expect(rows('Pick up where you left off').length).toBe(10);
+        expect(card('Pick up where you left off')!.querySelector('cp-empty-state')).toBeNull();
+        expect(card('Pick up where you left off')!.querySelector('.summary')!.textContent).toContain(
           'Showing 10 of 25 recipes in progress',
         );
       });
@@ -735,7 +847,7 @@ describe('WorkflowsHubComponent', () => {
 
         await search('soda', 'continue');
 
-        expect(card('Continue where you left off')!.textContent).toContain('Only the work loaded so far is searched.');
+        expect(card('Pick up where you left off')!.textContent).toContain('Only the work loaded so far is searched.');
       });
 
       it('does not touch the goals search, or the other way round', async () => {
@@ -745,7 +857,7 @@ describe('WorkflowsHubComponent', () => {
         expect(goals().length).toBeGreaterThan(1);
 
         await search('recipe');
-        expect(rows('Continue where you left off').length).toBe(4);
+        expect(rows('Pick up where you left off').length).toBe(4);
       });
 
       it('keeps the stop and continue controls of a row that is shown', async () => {
@@ -753,7 +865,7 @@ describe('WorkflowsHubComponent', () => {
 
         await search('approve', 'continue');
 
-        const row = card('Continue where you left off')!;
+        const row = card('Pick up where you left off')!;
         expect(control(row, 'Continue')).not.toBeNull();
         expect(control(row, 'Stop')).not.toBeNull();
       });
@@ -781,6 +893,7 @@ describe('WorkflowsHubComponent', () => {
         longForm: [piece('lf-9', 'NeedsReview', '2026-10-15T08:00:00Z')],
       });
 
+      await review();
       const shown = rows('Needs attention');
       expect(shown[0]).toContain('No one has touched this in a week.');
       expect(shown[0]).toContain('A newer version of this journey is available.');
@@ -795,17 +908,18 @@ describe('WorkflowsHubComponent', () => {
     it('says when the next page could not be read, and reads it again on asking', async () => {
       const items = Array.from({ length: 5 }, (_, i) => summary(`run-${i}`, { title: `Run ${i}` }));
       await create({ runs: { mine: { items, nextCursor: 'next-page' } } });
+      await seeAll();
       failNextPage = true;
 
-      control(card('Continue where you left off'), 'Load more')!.click();
+      control(card('Pick up where you left off'), 'Load more')!.click();
       await settle();
-      expect(card('Continue where you left off')!.textContent).toContain('More couldn’t be loaded right now.');
+      expect(card('Pick up where you left off')!.textContent).toContain('More couldn’t be loaded right now.');
 
       failNextPage = false;
-      control(card('Continue where you left off'), 'Try again')!.click();
+      control(card('Pick up where you left off'), 'Try again')!.click();
       await settle();
-      expect(rows('Continue where you left off').length).toBe(6);
-      expect(card('Continue where you left off')!.textContent).not.toContain('More couldn’t be loaded');
+      expect(rows('Pick up where you left off').length).toBe(6);
+      expect(card('Pick up where you left off')!.textContent).not.toContain('More couldn’t be loaded');
     });
 
     it('lets every list show more than five, so nothing that needs a look is out of reach', async () => {
@@ -824,6 +938,7 @@ describe('WorkflowsHubComponent', () => {
         },
       });
 
+      await review();
       expect(rows('Needs attention').length).toBe(5);
       control(card('Needs attention'), 'Show more')!.click();
       await settle();
@@ -957,7 +1072,7 @@ describe('WorkflowsHubComponent', () => {
           .length,
       ).toBe(0);
       expect(card('Draft a recipe from a dish name')!.textContent).toContain('You have view-only access here');
-      expect(card('Continue where you left off')).toBeNull();
+      expect(card('Pick up where you left off')).toBeNull();
     });
   });
 
@@ -1001,14 +1116,14 @@ describe('WorkflowsHubComponent', () => {
       },
     };
     const stopButtons = (): HTMLButtonElement[] =>
-      Array.from(card('Continue where you left off')?.querySelectorAll<HTMLButtonElement>('button') ?? []).filter(
+      Array.from(card('Pick up where you left off')?.querySelectorAll<HTMLButtonElement>('button') ?? []).filter(
         (each) => each.textContent?.trim() === 'Stop',
       );
 
     it('continues a run with the Continue already answered, so its page opens on the step', async () => {
       await create({ runs: TWO_RUNS });
 
-      control(card('Continue where you left off'), 'Continue')!.click();
+      control(card('Pick up where you left off'), 'Continue')!.click();
       await settle();
 
       expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.state).toEqual(continueRunState('run-a'));
@@ -1032,7 +1147,7 @@ describe('WorkflowsHubComponent', () => {
       expect(confirm).toHaveBeenCalledOnceWith(jasmine.objectContaining({ title: 'Stop this run?' }));
       expect(getRun).toHaveBeenCalledOnceWith(SLUG, 'run-a');
       expect(abandon).toHaveBeenCalledOnceWith(SLUG, jasmine.objectContaining({ id: 'run-a' }), null);
-      expect(rows('Continue where you left off').length).toBe(1);
+      expect(rows('Pick up where you left off').length).toBe(1);
       expect(root().querySelector('.stopped-status')!.textContent).toContain('Stopped “Create a recipe”.');
     });
 
@@ -1045,7 +1160,7 @@ describe('WorkflowsHubComponent', () => {
 
       expect(getRun).not.toHaveBeenCalled();
       expect(abandon).not.toHaveBeenCalled();
-      expect(rows('Continue where you left off').length).toBe(2);
+      expect(rows('Pick up where you left off').length).toBe(2);
     });
 
     it('keeps the row and says why when the stop is refused', async () => {
@@ -1055,8 +1170,8 @@ describe('WorkflowsHubComponent', () => {
       stopButtons()[0].click();
       await settle();
 
-      expect(rows('Continue where you left off').length).toBe(2);
-      expect(card('Continue where you left off')!.querySelector('cp-notice[role="alert"]')?.textContent).toContain(
+      expect(rows('Pick up where you left off').length).toBe(2);
+      expect(card('Pick up where you left off')!.querySelector('cp-notice[role="alert"]')?.textContent).toContain(
         'or an Editor can stop this run',
       );
     });
@@ -1069,7 +1184,7 @@ describe('WorkflowsHubComponent', () => {
       expect(stopButtons().length).toBe(0);
 
       await create({ longForm: [piece('lf-1', 'Writing', '2026-10-15T08:00:00Z')] });
-      expect(rows('Continue where you left off').length).toBe(1);
+      expect(rows('Pick up where you left off').length).toBe(1);
       expect(stopButtons().length).toBe(0);
     });
   });
@@ -1079,15 +1194,15 @@ describe('WorkflowsHubComponent', () => {
   describe('while it loads', () => {
     const status = () => root().querySelector('.hub > p.cp-sr-only[role="status"]')!;
 
-    it('draws a card of work in progress and three goal cards while the workspaces are read', async () => {
+    it('draws the three goal cards and a card of work in progress while the workspaces are read', async () => {
       await create({ state: { status: 'loading' } });
 
       expect(status().textContent).toBe('Loading your workflows…');
       const busy = root().querySelector('.loading[aria-busy="true"]')!;
       expect(busy.querySelectorAll('cp-card cp-skeleton').length).toBe(4);
       expect(busy.textContent!.trim()).toBe('');
-      // Laid out as the goals will arrive, so nothing jumps when they land; work in progress stays a grid.
-      const [workPlace, goalPlace] = Array.from(busy.querySelectorAll('ul[cpCardGrid]'));
+      // The goals first, laid out as they will arrive, so nothing jumps when they land; work in progress stays a grid.
+      const [goalPlace, workPlace] = Array.from(busy.querySelectorAll('ul[cpCardGrid]'));
       expect(workPlace.getAttribute('data-flow')).toBeNull();
       expect(goalPlace.getAttribute('data-flow')).toBe('masonry');
       expect(root().querySelector('section.goals')).toBeNull();
@@ -1185,14 +1300,14 @@ describe('WorkflowsHubComponent', () => {
     it('keeps the work-in-progress card with a notice when runs cannot be read, and reads them again on asking', async () => {
       await create({ runs: { mine: 'unavailable' }, draft: inProgress() });
 
-      const continuing = card('Continue where you left off')!;
+      const continuing = card('Pick up where you left off')!;
       expect(continuing.textContent).toContain('Some of your work in progress couldn’t be loaded right now.');
-      expect(rows('Continue where you left off').length).toBe(1);
+      expect(rows('Pick up where you left off').length).toBe(1);
 
       runPages[SLUG]['mine'] = { items: [summary('run-1')], nextCursor: null };
       control(continuing, 'Try again')!.click();
       await settle();
-      expect(rows('Continue where you left off').length).toBe(2);
+      expect(rows('Pick up where you left off').length).toBe(2);
       expect(document.activeElement?.id).toBe('hub-continue-heading');
     });
 
@@ -1219,19 +1334,23 @@ describe('WorkflowsHubComponent', () => {
     });
 
     it('names the search, and every link and button by what it does', async () => {
-      await create({ runs: { mine: { items: [summary('run-1', { title: 'Soda bread' })], nextCursor: null } } });
+      const items = [1, 2, 3, 4, 5].map((n) => summary(`run-${n}`, { title: n === 1 ? 'Soda bread' : `Run ${n}` }));
+      await create({ runs: { mine: { items, nextCursor: null } } });
+      const labelsOfSearches = (): (string | undefined)[] =>
+        Array.from(root().querySelectorAll<HTMLInputElement>('input[type="search"]')).map((input) =>
+          input.labels?.[0]?.textContent?.trim(),
+        );
 
-      // Two searches now, each named for what it searches, so neither is "the search".
-      const labels = Array.from(root().querySelectorAll<HTMLInputElement>('input[type="search"]')).map((input) =>
-        input.labels?.[0]?.textContent?.trim(),
-      );
-      expect(labels).toEqual(['Search your work in progress', 'Search what you can do']);
+      // The strip has no search of its own; opening See all adds one below the goals, named for what it searches, so neither is "the search".
+      expect(labelsOfSearches()).toEqual(['Search what you can do']);
+      await seeAll();
+      expect(labelsOfSearches()).toEqual(['Search what you can do', 'Search your work in progress']);
       for (const el of Array.from(root().querySelectorAll<HTMLElement>('a, button'))) {
         const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
         expect(name.length).withContext(el.outerHTML).toBeGreaterThan(0);
       }
-      expect(control(card('Continue where you left off'), 'Continue')!.getAttribute('aria-label')).toMatch(
-        /^Continue “Soda bread”, last saved /,
+      expect(control(card('Pick up where you left off'), 'Continue')!.getAttribute('aria-label')).toMatch(
+        /^Continue “(Soda bread|Run d)”, last saved /,
       );
 
       // A name that says more still begins with what is shown (WCAG 2.5.3).

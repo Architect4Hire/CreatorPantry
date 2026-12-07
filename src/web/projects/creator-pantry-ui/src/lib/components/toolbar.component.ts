@@ -44,7 +44,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@
         display: flex;
         flex-wrap: wrap;
         gap: var(--cp-space-2);
-        align-items: center;
+        align-items: flex-end;
         min-width: 0;
         max-width: 100%;
       }

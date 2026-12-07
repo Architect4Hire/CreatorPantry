@@ -48,6 +48,7 @@ import {
   stepIndexOf,
   stepStatusOf,
 } from '../../../models/brand-setup.models';
+import { FlowMovesComponent } from '../../../shared/flow-moves/flow-moves.component';
 import {
   WORKFLOW_RUN_PARAM,
   workflowRunFrom,
@@ -172,6 +173,7 @@ const SAVE_FAILED_NOTE =
     CpPageHeadComponent,
     CpStepperComponent,
     CpTopicCardComponent,
+    FlowMovesComponent,
   ],
   templateUrl: './brand-setup-shell.component.html',
   styleUrl: './brand-setup-shell.component.scss',
@@ -287,14 +289,16 @@ export class BrandSetupShellComponent {
 
   readonly hasSession = computed(() => this.serverSession() !== null || this.phase() === 'active');
 
-  /** The two ways out of a step that are not Back or Continue, behind one menu at the card's corner. */
+  /** Everything on a step that is not Back or Continue, behind one menu at the card's corner. */
   protected readonly moreItems = computed<readonly CpOverflowMenuItem[]>(() => [
+    ...(this.skippable() && !this.isLast() ? [{ id: 'skip', label: 'Skip for now' }] : []),
     { id: 'save-and-exit', label: 'Save and exit' },
     ...(this.hasSession() ? [{ id: 'start-over', label: 'Start over' }] : []),
   ]);
 
   protected onMore(id: string): void {
-    if (id === 'save-and-exit') void this.saveAndExit();
+    if (id === 'skip') void this.skip();
+    else if (id === 'save-and-exit') void this.saveAndExit();
     else if (id === 'start-over') void this.startOver();
   }
 

@@ -28,12 +28,16 @@
               <span class="name">{{ view.definition.label }}</span>
               @if (view.generated) {
                 <cp-generated-label />
-              } @else {
+              } @else if (view.preview) {
                 <cp-status-pill [tone]="view.tone">{{ view.pill }}</cp-status-pill>
               }
             </span>
+            <!-- A part with nothing in it says so in words, once, rather than wearing a pill: eight of the same pill
+                 down a list is noise, and the count above already says how many are written. -->
             @if (view.preview) {
               <span class="preview cp-muted">{{ view.preview }}</span>
+            } @else {
+              <span class="preview cp-muted">Nothing written yet</span>
             }
           </summary>
 

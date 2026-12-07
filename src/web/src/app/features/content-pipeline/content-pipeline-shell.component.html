@@ -113,6 +113,13 @@
           <!-- One card for the step, headed by its name. Wide: a step is a form, and its sections keep their
                own measure. The heading takes focus when the step changes. -->
           <cp-topic-card [heading]="step.label" headingId="cp-pipeline-step-heading" wide>
+            <!-- Leaving and starting again are not what the step asks, so they sit out of the way. -->
+            <cp-overflow-menu
+              cpTopicCardMenu
+              label="More for this pipeline"
+              [items]="moreItems"
+              (itemChosen)="onMore($event)"
+            />
             <details class="help cp-disclosure">
               <summary>Need help with this step?</summary>
               <p class="cp-muted">{{ step.help }}</p>
@@ -217,8 +224,8 @@
               }
             }
 
-            <!-- The workflow run's footer (WorkflowShellComponent): what is kept, what stands in the way, then the
-                 moves — Back and Continue, Save and exit under them, and Start over folded away. -->
+            <!-- The run's footer (WorkflowShellComponent): what is kept and what stands in the way, then the moves —
+                 Back and Continue, and nothing else. Save and exit and Start over are in the card's menu. -->
             <div class="footer">
               <cp-creative-context-save-notice [session]="session" />
 
@@ -229,9 +236,9 @@
 
               <p class="save-status" role="status">{{ savedText() }}</p>
 
-              <div class="cp-actions primary-row">
+              <cp-flow-moves>
                 @if (!isFirst()) {
-                  <button cpButton type="button" variant="secondary" (click)="back()">Back</button>
+                  <button cpFlowBack cpButton type="button" variant="secondary" (click)="back()">Back</button>
                 }
                 <!-- Offered on a step that is not built too: it asks nothing, and the step after it may well
                      be finished (AF.4.3). The last step has nowhere to continue to. Never disabled, as a
@@ -247,19 +254,7 @@
                     Continue
                   </button>
                 }
-              </div>
-
-              <div class="cp-actions secondary-row">
-                <button cpButton type="button" variant="ghost" (click)="saveAndExit()">Save and exit</button>
-              </div>
-
-              <!-- Collapsed until asked for: starting over is not part of doing the step. -->
-              <details class="more cp-disclosure">
-                <summary>More options</summary>
-                <div class="cp-actions more-actions">
-                  <button cpButton type="button" variant="text" (click)="startOver()">Start over</button>
-                </div>
-              </details>
+              </cp-flow-moves>
             </div>
           </cp-topic-card>
         }

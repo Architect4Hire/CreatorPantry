@@ -194,12 +194,12 @@ describe('DashboardComponent', () => {
     expect(topic('Test kitchen follow-ups').textContent).toContain('Blocking');
   });
 
-  it('opens each blocked recipe on its Readiness tab and each test issue on its Test kitchen tab', async () => {
+  it('opens each blocked recipe on its Ready to share page and each test issue on its Test kitchen tab', async () => {
     await mount(found());
 
     const blocked = topic('What is holding recipes back').querySelector('a')!;
     expect(blocked.textContent).toBe('Soda bread');
-    expect(blocked.getAttribute('href')).toBe(`/${SLUG}/recipes/r1?area=readiness`);
+    expect(blocked.getAttribute('href')).toBe(`/${SLUG}/recipes/r1/share`);
     expect(topic('What is holding recipes back').textContent).toContain('4 blockers');
     expect(
       Array.from(topic('What is holding recipes back').querySelectorAll('.reasons li')).map(

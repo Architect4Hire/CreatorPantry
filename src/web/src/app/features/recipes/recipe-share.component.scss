@@ -1,0 +1,5 @@
+/* The topics of the page, one under the other. The frame owns the gutter and the width; this only spaces them. */
+.topics {
+  display: grid;
+  gap: var(--cp-space-6);
+}

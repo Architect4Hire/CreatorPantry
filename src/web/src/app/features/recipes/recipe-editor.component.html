@@ -65,6 +65,13 @@
       <cp-page-head [heading]="isCreateMode ? 'New recipe' : form.title() || 'Edit recipe'">
         <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes']">Recipes</a>
         <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
+        <!-- Where the recipe stands, as the server last said. It was only ever said inside the readiness tab, so
+           a creator could not tell from the page. Nothing to say before the first save. -->
+        @if (!isCreateMode) {
+          <cp-status-pill cpPageHeadBadges [tone]="recipeStatus() === 'Approved' ? 'success' : 'neutral'">{{
+            statusLabels[recipeStatus()]
+          }}</cp-status-pill>
+        }
         <!-- The recipe's lead picture (APP-005), or nothing: one that cannot be shown leaves the slot empty, and
            the Media tab is where its pictures are looked after. -->
         @let picture = hero.state();
@@ -106,6 +113,19 @@
             <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'recipes', recipeIdOrEmpty, 'kitchen']">
               Kitchen view
             </a>
+            <!-- The checks that approve the recipe and the files it goes out as: a page of its own, under this one.
+               A link, so leaving with unsaved changes is the route guard's to confirm — both read the saved recipe. -->
+            <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'recipes', recipeIdOrEmpty, 'share']">
+              Ready to share
+            </a>
+          }
+
+          <!-- What the recipe has been, read beside it rather than behind a tab: a restore writes a new version and
+             brings the creator back to the form. Offered only once there is a saved recipe to have a history. -->
+          @if (!isCreateMode) {
+            <button cpButton id="recipe-history-control" variant="secondary" type="button" (click)="openHistory()">
+              History
+            </button>
           }
 
           <!-- The seven tools that read the saved recipe, opened beside it in a drawer rather than behind a tab
@@ -249,130 +269,10 @@
       <ng-container *ngTemplateOutlet="saveNotices" />
 
       <cp-card class="editor-card">
-        <!-- A recipe being created has one area it can use, so it gets no row of areas: a tablist with one live
-         tab and five greyed-out ones is chrome, and what it carried is said once, in words, in the form. The
-         form is the same markup either way — editForm below. -->
-        @if (isCreateMode) {
-          <div class="edit-surface">
-            <ng-container [ngTemplateOutlet]="editForm" />
-          </div>
-        } @else {
-          <cp-tabs [tabs]="areas" ariaLabel="Recipe areas" [(selectedId)]="selectedAreaId">
-            <!-- Two levels, and they mean different things. Out here are areas: Edit is the form, and Tools, Media
-           and History are surfaces that read a saved recipe — the calculators refuse to run while the form is
-           dirty, so they must not sit inline beside edits they structurally cannot see. Inside Edit is the
-           form itself, split into three tabs that all save together under the one Save in the header. What
-           made an earlier five-tab form unusable was that a field error could land on a panel nobody was
-           looking at; revealFirstFieldError() now selects the tab holding the field, so the split costs
-           nothing there. -->
-            <cp-tab-panel id="edit">
-              <ng-container [ngTemplateOutlet]="editForm" />
-            </cp-tab-panel>
-
-            @if (!isCreateMode) {
-              <cp-tab-panel id="media">
-                <!-- Mounted lazily by the tab. recipeId is non-null here — the tab is disabled entirely in create
-               mode. The panel reads and changes links only; the recipe and its token belong to this component,
-               which applies whatever recipe a link or unlink returns. -->
-                <cp-recipe-media
-                  [workspaceSlug]="workspaceSlug"
-                  [recipeId]="recipeIdOrEmpty"
-                  [links]="savedAssetLinks()"
-                  [steps]="mediaSteps()"
-                  [concurrencyToken]="concurrencyToken()"
-                  [editorIsDirty]="isDirty()"
-                  [canChange]="canChangeMedia()"
-                  [isArchived]="isArchived()"
-                  (changed)="onMediaChanged($event)"
-                  (reloadRequested)="onMediaReloadRequested()"
-                />
-              </cp-tab-panel>
-
-              <cp-tab-panel id="history">
-                <!-- Mounted lazily by the tab: the history and any comparison are fetched when the tab is first
-               opened rather than on every recipe load. recipeId is non-null here — the tab is disabled
-               entirely in create mode. Reading is all the panel does on its own; restoring is a command it
-               raises and this component applies, because the recipe and its token belong here. -->
-                <cp-recipe-history
-                  [workspaceSlug]="workspaceSlug"
-                  [recipeId]="recipeIdOrEmpty"
-                  [concurrencyToken]="concurrencyToken()"
-                  [editorIsDirty]="isDirty()"
-                  [recipeTitle]="form.title()"
-                  (restored)="onVersionRestored($event)"
-                  (duplicated)="onRecipeDuplicated($event)"
-                  (reloadRequested)="onHistoryReloadRequested()"
-                />
-              </cp-tab-panel>
-
-              <cp-tab-panel id="tests">
-                <!-- Mounted lazily by the tab. Unlike Readiness it is offered while the form is dirty, because
-               reading what earlier cooks found does not depend on what is unsaved; the panel itself refuses
-               to *record* a test until the edits are saved, since a test is filed against the saved version.
-               Nothing here changes the recipe, so there is no token to quote and nothing to apply back. -->
-                <cp-recipe-test-kitchen
-                  [workspaceSlug]="workspaceSlug"
-                  [recipeId]="recipeIdOrEmpty"
-                  [versionNumber]="currentVersionNumber()"
-                  [editorIsDirty]="isDirty()"
-                  (versionActivated)="onTestVersionActivated()"
-                />
-              </cp-tab-panel>
-
-              <cp-tab-panel id="readiness">
-                <!-- Mounted lazily by the tab. It checks the *saved* recipe and moves it through the states to
-               Approved, so it is not offered while the form has edits that are not saved: the check would
-               describe words the creator is no longer looking at, and applying a confirmed move would
-               overwrite them. The server decides every verdict and every move; nothing here does. -->
-                @if (isDirty()) {
-                  <cp-notice role="status">
-                    You have changes that are not saved yet. Save them first, then come back here: readiness checks the
-                    saved recipe.
-                  </cp-notice>
-                } @else {
-                  <cp-recipe-readiness
-                    [workspaceSlug]="workspaceSlug"
-                    [recipeId]="recipeIdOrEmpty"
-                    [status]="recipeStatus()"
-                    [concurrencyToken]="concurrencyToken() ?? ''"
-                    (transitioned)="onRecipeTransitioned($event)"
-                    (evidenceActivated)="onReadinessEvidenceActivated()"
-                  />
-                }
-              </cp-tab-panel>
-
-              <cp-tab-panel id="publish">
-                <!-- Mounted lazily by the tab. It reads a summary of the saved version and builds download links; the
-               files are made by the server, so nothing here produces or judges an export. The version number
-               is passed only so a save or a restore makes it read again. -->
-                <cp-recipe-publish-panel
-                  [workspaceSlug]="workspaceSlug"
-                  [recipeId]="recipeIdOrEmpty"
-                  [versionHint]="currentVersionNumber()"
-                />
-              </cp-tab-panel>
-            }
-          </cp-tabs>
-        }
-      </cp-card>
-
-      <ng-template #editForm>
-        <!-- One Save, three surfaces. The section rail this replaced marked a single scroll surface five
-             sections long, which read as one very long form; these split it where the work splits, and the
-             panels keep their content mounted once opened so an edit in one is never lost by looking at
-             another. Everything here still saves together: isDirty() and the snapshot are per-form, not
-             per-tab, and revealFirstFieldError() selects whichever tab holds the field at fault. -->
-        <!-- Said once, here, rather than on each field: three fields across these three tabs are required and
-             the other sixteen are not, so marking the optional ones would be marking almost everything — and
-             marking one of them makes the rest read as required by contrast. -->
-        <p class="required-legend">
-          Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are required.
-        </p>
-
-        <!-- Said in the form, under the sentence that says what the asterisk means, because in create mode the
-             areas it names are not on screen at all: there is no tablist to put it under. Plain text rather
-             than a tooltip, and not a live region — see lockedAreaNotice. The Tools control in the page head
-             is described by it too. Create mode only; the sentence is empty once the recipe exists. -->
+        <!-- Said in words, above the tabs, because in create mode the tabs it names are not on screen at all:
+             there is no tablist to put it under. Plain text rather than a tooltip, and not a live region — see
+             lockedAreaNotice. The Tools control in the page head is described by it too. Create mode only; the
+             sentence is empty once the recipe exists. -->
         @if (isCreateMode && lockedAreaNotice) {
           <p class="area-lock-note" id="recipe-area-lock-note">
             <span class="area-lock-icon" aria-hidden="true">⚑</span>
@@ -380,9 +280,17 @@
           </p>
         }
 
-        <cp-tabs [tabs]="editTabs" ariaLabel="Recipe form" [(selectedId)]="selectedEditTabId">
+        <!-- One row of tabs, all at the same level. General, Ingredients and Instructions are the form one Save
+             writes; Media, History, Test kitchen, Readiness and Publish read a saved recipe — the calculators
+             refuse to run while the form is dirty, so they must not sit inline beside edits they structurally
+             cannot see. A field error can land on a tab nobody is looking at; revealFirstFieldError() selects the
+             tab holding the field, and the panels keep their content mounted once opened, so an edit in one is
+             never lost by looking at another. -->
+        <cp-tabs [tabs]="tabs" ariaLabel="Recipe sections" [(selectedId)]="selectedTabId">
           <cp-tab-panel id="general">
-            <!-- Three sections rather than three more tabs: each is short, and they are read together when
+            <ng-container *ngTemplateOutlet="requiredLegend" />
+
+            <!-- Four sections rather than four more tabs: each is short, and they are read together when
                  a creator is setting a recipe up. -->
             <!-- The same nav the Ingredients and Instructions tabs use, over this tab's four sections. A gutter
                  beside them when the editor is wide, a wrapping row above them when it is not: see
@@ -423,6 +331,8 @@
           </cp-tab-panel>
 
           <cp-tab-panel id="ingredients">
+            <ng-container *ngTemplateOutlet="requiredLegend" />
+
             <!-- The problem goes to the section rather than being drawn here: cp-form-section announces it and
            describes the section by it, so the section revealFirstFieldError focuses reads its heading and then
            the reason on arrival. The same pairing CpFieldComponent uses for an ordinary field. -->
@@ -430,11 +340,85 @@
           </cp-tab-panel>
 
           <cp-tab-panel id="instructions">
+            <ng-container *ngTemplateOutlet="requiredLegend" />
+
             <!-- The same pairing as the Ingredients section above, for the method's own one sentence. -->
             <cp-recipe-instructions-section />
           </cp-tab-panel>
+
+          @if (!isCreateMode) {
+            <cp-tab-panel id="media">
+              <!-- Mounted lazily by the tab. recipeId is non-null here — the tab is disabled entirely in create
+             mode. The panel reads and changes links only; the recipe and its token belong to this component,
+             which applies whatever recipe a link or unlink returns. -->
+              <cp-recipe-media
+                [workspaceSlug]="workspaceSlug"
+                [recipeId]="recipeIdOrEmpty"
+                [links]="savedAssetLinks()"
+                [steps]="mediaSteps()"
+                [concurrencyToken]="concurrencyToken()"
+                [editorIsDirty]="isDirty()"
+                [canChange]="canChangeMedia()"
+                [isArchived]="isArchived()"
+                (changed)="onMediaChanged($event)"
+                (reloadRequested)="onMediaReloadRequested()"
+              />
+            </cp-tab-panel>
+
+            <cp-tab-panel id="tests">
+              <!-- Mounted lazily by the tab. Unlike Readiness it is offered while the form is dirty, because
+             reading what earlier cooks found does not depend on what is unsaved; the panel itself refuses
+             to *record* a test until the edits are saved, since a test is filed against the saved version.
+             Nothing here changes the recipe, so there is no token to quote and nothing to apply back. -->
+              <cp-recipe-test-kitchen
+                [workspaceSlug]="workspaceSlug"
+                [recipeId]="recipeIdOrEmpty"
+                [versionNumber]="currentVersionNumber()"
+                [editorIsDirty]="isDirty()"
+                (versionActivated)="onTestVersionActivated()"
+              />
+            </cp-tab-panel>
+          }
         </cp-tabs>
+      </cp-card>
+
+      <!-- Said once per form tab rather than on each field: three fields across the three form tabs are required
+           and the other sixteen are not, so marking the optional ones would be marking almost everything — and
+           marking one of them makes the rest read as required by contrast. -->
+      <ng-template #requiredLegend>
+        <p class="required-legend">
+          Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are required.
+        </p>
       </ng-template>
+
+      <!-- The version history, opened from the History control in the page head. Mounted the first time it is opened
+         and kept, so the history and any comparison are fetched once rather than on every recipe load. Reading is
+         all the panel does on its own; restoring is a command it raises and this component applies, because the
+         recipe and its token belong here. A restore shuts the drawer, so the creator lands on the form it
+         changed. Nothing in it is an edit, so closing has nothing to confirm. -->
+      @if (!isCreateMode) {
+        <cp-drawer
+          [open]="historyOpen()"
+          heading="History"
+          description="Every saved version of this recipe. Restoring one writes a new version; the others stay."
+          size="wide"
+          closeLabel="Close history"
+          (closeRequested)="closeHistory()"
+        >
+          @if (historyMounted()) {
+            <cp-recipe-history
+              [workspaceSlug]="workspaceSlug"
+              [recipeId]="recipeIdOrEmpty"
+              [concurrencyToken]="concurrencyToken()"
+              [editorIsDirty]="isDirty()"
+              [recipeTitle]="form.title()"
+              (restored)="onVersionRestored($event)"
+              (duplicated)="onRecipeDuplicated($event)"
+              (reloadRequested)="onHistoryReloadRequested()"
+            />
+          }
+        </cp-drawer>
+      }
 
       <!-- The tools that read the saved recipe, opened from the Tools control in the page head. The drawer owns what
          is open and what has been mounted; the apply of a calculation is the editor's, because the recipe and

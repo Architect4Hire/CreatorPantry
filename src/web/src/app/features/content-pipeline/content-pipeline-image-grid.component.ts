@@ -52,9 +52,9 @@ interface Tile {
  * **Tiles appear as pictures land.** The detail route returns a row only once there are bytes to describe, so
  * a half-finished run shows what it has rather than waiting for all of it.
  *
- * **The picture is not a button.** Opening it larger is its own control, because a tile whose frame was a
+ * **The picture is not a button.** Opening it larger is its own control — the glass in its corner — because a tile whose frame was a
  * button could not also hold the "Try again" a failed load has to offer — nested interactive content is
- * invalid and unusable with a keyboard. "View larger" names the picture it opens, so the lightbox is reachable
+ * invalid and unusable with a keyboard. The glass's "View larger" label names the picture it opens, so the lightbox is reachable
  * and announced either way.
  *
  * **One control for the decision, whichever surface it is.** It is a checkbox, "Keep this one". Where a run only

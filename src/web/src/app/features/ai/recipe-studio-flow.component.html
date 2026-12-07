@@ -34,15 +34,15 @@
       <cp-recipe-concept-studio />
     }
 
-    <div cpTopicCardActions class="cp-actions">
+    <cp-flow-moves cpTopicCardActions>
       @if (!isFirst()) {
-        <button cpButton type="button" variant="secondary" (click)="back()">Back</button>
+        <button cpFlowBack cpButton type="button" variant="secondary" (click)="back()">Back</button>
       }
       <!-- Moving on is each screen's own action — asking, then drafting. Continue returns to what was already
            asked for. -->
       @if (canContinue()) {
         <button cpButton type="button" variant="primary" (click)="continue()">Continue</button>
       }
-    </div>
+    </cp-flow-moves>
   </cp-topic-card>
 </div>

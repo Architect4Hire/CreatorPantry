@@ -213,6 +213,7 @@ async function createHarness(
               path: 'recipes',
               children: [
                 { path: 'new', component: RecipeEditorComponent, canDeactivate: [recipeEditorCanDeactivateGuard] },
+                { path: ':recipeId/share', component: ElsewhereStubComponent },
                 {
                   path: ':recipeId',
                   component: RecipeEditorComponent,
@@ -284,6 +285,9 @@ function openTool(harness: RouterTestingHarness, label: string): HTMLElement {
   return drawer;
 }
 
+/** Every tab of a saved recipe, in tablist order. */
+const ALL_TAB_LABELS = ['General', 'Ingredients', 'Instructions', 'Media', 'Test kitchen'];
+
 function tabButton(root: HTMLElement, label: string): HTMLButtonElement | undefined {
   return Array.from(root.querySelectorAll<HTMLButtonElement>('button[role="tab"]')).find(
     (btn) => btn.textContent?.trim() === label,
@@ -291,7 +295,7 @@ function tabButton(root: HTMLElement, label: string): HTMLButtonElement | undefi
 }
 
 /**
- * Selects one of the Edit area's three form tabs.
+ * Selects one of the three form tabs.
  *
  * Needed by every case that reaches for a control inside Ingredients or Instructions: `CpTabPanelComponent`
  * renders its content only once its tab has been selected, so those controls are absent from the DOM until
@@ -332,13 +336,10 @@ function openIngredientLines(harness: RouterTestingHarness): void {
   harness.detectChanges();
 }
 
-/**
- * The tablist of the Edit area's form tabs, found by its own name: whether an areas tablist sits above it
- * depends on the mode, because a recipe being created has none.
- */
+/** The recipe's one tablist, found by its own name. */
 function formTablist(root: HTMLElement): HTMLElement {
-  const tablist = root.querySelector<HTMLElement>('cp-tabs[arialabel="Recipe form"] [role="tablist"]');
-  expect(tablist).withContext('the form tablist').toBeTruthy();
+  const tablist = root.querySelector<HTMLElement>('cp-tabs[arialabel="Recipe sections"] [role="tablist"]');
+  expect(tablist).withContext('the recipe tablist').toBeTruthy();
   return tablist!;
 }
 
@@ -426,28 +427,25 @@ describe('RecipeEditorComponent', () => {
       expect(component.canSave()).toBeTrue();
     });
 
-    it('offers six areas at the top level of a saved recipe, with the form itself split inside Edit', async () => {
+    it('offers one flat row of tabs for a saved recipe, the form first and the saved-recipe tabs after it', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness } = await createHarness('/cozy-fall/recipes/r1', recipeService);
       const root = harness.routeNativeElement!;
 
-      // Scoped to the outer tablist: the Edit area contains a tablist of its own, and an unscoped query
-      // would conflate the two levels.
-      const areas = Array.from(root.querySelector('[role="tablist"]')!.querySelectorAll('button[role="tab"]'));
-      // Tools is not an area: it is a control in the page head that opens beside the recipe.
-      expect(areas.map((tab) => tab.textContent?.trim())).toEqual([
-        'Edit',
-        'Media',
-        'History',
-        'Test kitchen',
-        'Readiness',
-        'Publish',
-      ]);
+      // One tablist, not a row of areas with a second row of form tabs inside the first.
+      expect(root.querySelectorAll('[role="tablist"]').length).toBe(1);
 
-      const form = Array.from(formTablist(root).querySelectorAll('button[role="tab"]'));
-      expect(form.map((tab) => tab.textContent?.trim())).toEqual(['General', 'Ingredients', 'Instructions']);
-      expect(form.some((tab) => (tab as HTMLButtonElement).disabled)).toBeFalse();
+      const tabs = Array.from(formTablist(root).querySelectorAll('button[role="tab"]'));
+      // Tools and History open beside the recipe, and Ready to share is a page: controls in the page head, not tabs.
+      expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+        'General',
+        'Ingredients',
+        'Instructions',
+        'Media',
+        'Test kitchen',
+      ]);
+      expect(tabs.some((tab) => (tab as HTMLButtonElement).disabled)).toBeFalse();
     });
 
     it('offers only the form tabs while a recipe is being created, because it has no other area to open', async () => {
@@ -455,9 +453,8 @@ describe('RecipeEditorComponent', () => {
       const { harness } = await createHarness('/cozy-fall/recipes/new', recipeService);
       const root = harness.routeNativeElement!;
 
-      // One tablist, and it is the form's: a row of areas with one live tab and five greyed-out ones is chrome.
+      // One tablist with the three form tabs: five greyed-out ones beside them would be chrome.
       expect(root.querySelectorAll('[role="tablist"]').length).toBe(1);
-      expect(root.querySelector('cp-tabs[arialabel="Recipe areas"]')).toBeNull();
 
       const form = Array.from(formTablist(root).querySelectorAll('button[role="tab"]'));
       expect(form.map((tab) => tab.textContent?.trim())).toEqual(['General', 'Ingredients', 'Instructions']);
@@ -479,7 +476,7 @@ describe('RecipeEditorComponent', () => {
       expect(tools.disabled).toBeFalse();
       const reason = root.querySelector(`#${tools.getAttribute('aria-describedby')}`);
       expect(reason?.textContent).toContain(
-        'Tools, Media, History, Test kitchen, Readiness and Publish open once you save this recipe.',
+        'Tools, Media, History, Test kitchen and Ready to share open once you save this recipe.',
       );
 
       tools.click();
@@ -487,9 +484,15 @@ describe('RecipeEditorComponent', () => {
       expect(toolsDrawer(harness)).toBeNull();
 
       // The areas are not drawn at all, rather than drawn disabled.
-      for (const label of ['Edit', 'Media', 'History', 'Test kitchen', 'Readiness', 'Publish']) {
+      for (const label of ['Media', 'Test kitchen']) {
         expect(tabButton(root, label)).withContext(label).toBeUndefined();
       }
+      // History is a drawer, so it has no tab to be missing: its control is simply not offered yet.
+      expect(root.querySelector('#recipe-history-control')).toBeNull();
+      expect(
+        Array.from(root.querySelectorAll('a')).some((link) => link.textContent?.includes('Ready to share')),
+      ).toBeFalse();
+      expect(root.querySelector('cp-page-head cp-status-pill')).toBeNull();
     });
 
     it('creates the recipe with the workspace slug from the route and navigates into edit mode on success', async () => {
@@ -590,7 +593,7 @@ describe('RecipeEditorComponent', () => {
       expect(harness.routeNativeElement?.querySelector('#recipe-title')).toBeTruthy();
     });
 
-    it('unlocks Tools and enables the Media, History, Test kitchen, Readiness and Publish areas once the recipe exists', async () => {
+    it('unlocks Tools, History and Ready to share and enables the Media and Test kitchen tabs once the recipe exists', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness } = await createHarness('/cozy-fall/recipes/r1', recipeService);
@@ -598,39 +601,15 @@ describe('RecipeEditorComponent', () => {
       expect(toolsControl(harness.routeNativeElement!).getAttribute('aria-disabled')).toBeNull();
       expect(toolsControl(harness.routeNativeElement!).getAttribute('aria-describedby')).toBeNull();
       expect(tabButton(harness.routeNativeElement!, 'Media')?.disabled).toBeFalse();
-      expect(tabButton(harness.routeNativeElement!, 'History')?.disabled).toBeFalse();
+      expect(harness.routeNativeElement!.querySelector('#recipe-history-control')).toBeTruthy();
       expect(tabButton(harness.routeNativeElement!, 'Test kitchen')?.disabled).toBeFalse();
-      expect(tabButton(harness.routeNativeElement!, 'Readiness')?.disabled).toBeFalse();
-      expect(tabButton(harness.routeNativeElement!, 'Publish')?.disabled).toBeFalse();
+      const share = Array.from(harness.routeNativeElement!.querySelectorAll('cp-page-head a')).find((link) =>
+        link.textContent?.includes('Ready to share'),
+      );
+      expect(share?.getAttribute('href')).toBe('/cozy-fall/recipes/r1/share');
     });
 
-    it('opens on the area the address names, so a link can land where the fix is', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
-
-      const readiness = await createHarness('/cozy-fall/recipes/r1?area=readiness', recipeService);
-      expect(readiness.component.selectedAreaId()).toBe('readiness');
-
-      const tests = await createHarness('/cozy-fall/recipes/r1?area=tests', recipeService);
-      expect(tests.component.selectedAreaId()).toBe('tests');
-    });
-
-    it('opens on Edit when the address names no area, an unknown one, or one this recipe cannot show yet', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
-
-      expect((await createHarness('/cozy-fall/recipes/r1', recipeService)).component.selectedAreaId()).toBe('edit');
-      expect(
-        (await createHarness('/cozy-fall/recipes/r1?area=nowhere', recipeService)).component.selectedAreaId(),
-      ).toBe('edit');
-
-      // A recipe being created has no readiness to show: the tab is disabled, so it is not opened on.
-      expect(
-        (await createHarness('/cozy-fall/recipes/new?area=readiness', recipeService)).component.selectedAreaId(),
-      ).toBe('edit');
-    });
-
-    it('shows the readiness check on the Readiness tab, with the status the server reported', async () => {
+    it('says where the recipe stands in the page head, as the server last said', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({
         status: 'found',
@@ -638,25 +617,64 @@ describe('RecipeEditorComponent', () => {
       });
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
 
-      component.selectedAreaId.set('readiness');
-      harness.detectChanges();
-
       expect(component.recipeStatus()).toBe('ReadyForReview');
-      expect(harness.routeNativeElement!.querySelector('cp-recipe-readiness')).not.toBeNull();
+      expect(harness.routeNativeElement!.querySelector('cp-page-head cp-status-pill')?.textContent).toContain(
+        'Ready for review',
+      );
     });
 
-    it('asks for a save first instead of mounting the readiness check while the form has unsaved edits', async () => {
+    it('opens on the tab the address names, so a link can land where the fix is', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
-      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
 
-      component.form.title.set('Edited but not saved');
-      component.selectedAreaId.set('readiness');
+      const tests = await createHarness('/cozy-fall/recipes/r1?area=tests', recipeService);
+      expect(tests.component.selectedTabId()).toBe('tests');
+
+      const media = await createHarness('/cozy-fall/recipes/r1?area=media', recipeService);
+      expect(media.component.selectedTabId()).toBe('media');
+    });
+
+    // The server's workflow suggestions and a creator's bookmarks still say these.
+    it('sends a link to the readiness checks or the downloads on to Ready to share', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+
+      for (const area of ['readiness', 'publish']) {
+        // The harness expects the editor to be what it lands on, and the editor is what leaves — which is the point.
+        await createHarness(`/cozy-fall/recipes/r1?area=${area}`, recipeService).catch(() => undefined);
+
+        expect(TestBed.inject(Router).url).withContext(area).toBe('/cozy-fall/recipes/r1/share');
+      }
+    });
+
+    it('opens the history drawer for a link that names the history', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1?area=history', recipeService);
       harness.detectChanges();
 
-      const root = harness.routeNativeElement!;
-      expect(root.querySelector('cp-recipe-readiness')).toBeNull();
-      expect(root.textContent).toContain('You have changes that are not saved yet');
+      expect(component.historyOpen()).toBeTrue();
+      expect(toolsDrawer(harness)?.querySelector('cp-recipe-history')).not.toBeNull();
+    });
+
+    it('opens on General when the address names no area, an unknown one, or one this recipe cannot show yet', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+
+      expect((await createHarness('/cozy-fall/recipes/r1', recipeService)).component.selectedTabId()).toBe('general');
+      expect((await createHarness('/cozy-fall/recipes/r1?area=nowhere', recipeService)).component.selectedTabId()).toBe(
+        'general',
+      );
+      // What links said for the form before its tabs were flattened.
+      expect((await createHarness('/cozy-fall/recipes/r1?area=edit', recipeService)).component.selectedTabId()).toBe(
+        'general',
+      );
+
+      // A recipe being created has nothing saved to be ready, so a link that names it goes nowhere.
+      const created = await createHarness('/cozy-fall/recipes/new?area=readiness', recipeService);
+      expect(created.component.selectedTabId()).toBe('general');
+      expect(TestBed.inject(Router).url).toBe('/cozy-fall/recipes/new?area=readiness');
     });
 
     it('shows the test kitchen on its own tab, on the saved version', async () => {
@@ -664,7 +682,7 @@ describe('RecipeEditorComponent', () => {
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
 
-      component.selectedAreaId.set('tests');
+      component.selectedTabId.set('tests');
       harness.detectChanges();
 
       expect(harness.routeNativeElement!.querySelector('cp-recipe-test-kitchen')).not.toBeNull();
@@ -696,7 +714,7 @@ describe('RecipeEditorComponent', () => {
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
 
       component.form.title.set('Edited but not saved');
-      component.selectedAreaId.set('tests');
+      component.selectedTabId.set('tests');
       harness.detectChanges();
 
       const root = harness.routeNativeElement!;
@@ -704,39 +722,18 @@ describe('RecipeEditorComponent', () => {
       expect(root.textContent).toContain('a test is recorded against the saved version');
     });
 
-    it('takes the recipe as the server returns it after a confirmed move, and only then shows the new status', async () => {
-      const recipeService = recipeServiceSpy();
-      recipeService.getRecipeDetail.and.resolveTo({
-        status: 'found',
-        recipe: { ...RECIPE_DETAIL, status: 'ReadyForReview' },
-      });
-      const { component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
-
-      expect(component.recipeStatus()).toBe('ReadyForReview');
-
-      component.onRecipeTransitioned({
-        ...RECIPE_DETAIL,
-        status: 'Approved',
-        concurrencyToken: 'token-after-approval',
-      });
-
-      expect(component.recipeStatus()).toBe('Approved');
-      expect(component.concurrencyToken()).toBe('token-after-approval');
-      expect(component.isDirty()).toBeFalse();
-    });
-
     it('still hides an unselected area entirely, not merely marks its tab unselected', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness } = await createHarness('/cozy-fall/recipes/r1', recipeService);
 
-      // #panel-edit by id, not the nearest panel to the title: the title now sits inside the General form
+      // #panel-general by id, not the nearest panel to the title: the title now sits inside the General form
       // panel, which is nested in the area panel this case is about.
-      const editPanel = harness.routeNativeElement!.querySelector('#panel-edit') as HTMLElement;
+      const editPanel = harness.routeNativeElement!.querySelector('#panel-general') as HTMLElement;
       expect(editPanel.hasAttribute('hidden')).toBeFalse();
       expect(getComputedStyle(editPanel).display).not.toBe('none');
 
-      tabButton(harness.routeNativeElement!, 'History')!.click();
+      tabButton(harness.routeNativeElement!, 'Ingredients')!.click();
       harness.detectChanges();
 
       // A CSS rule that gives cp-tab-panel an unconditional `display` would defeat the component's
@@ -847,28 +844,26 @@ describe('RecipeEditorComponent', () => {
 
       // Derived from the tab definitions, not written out: an area disabled before the first save is named
       // here whether or not anyone remembered to update a sentence.
-      const disabled = component.areas.filter((area) => area.disabled).map((area) => area.label);
+      const disabled = component.allTabs.filter((area) => area.disabled).map((area) => area.label);
       expect(disabled.length).toBeGreaterThan(0);
       for (const label of disabled) {
         expect(note.textContent).withContext(label).toContain(label);
       }
 
-      for (const label of component.areas.filter((area) => !area.disabled).map((area) => area.label)) {
+      for (const label of component.allTabs.filter((area) => !area.disabled).map((area) => area.label)) {
         expect(note.textContent).withContext(label).not.toContain(label);
       }
     });
 
-    it('puts the reason in the form, straight after the sentence about required fields', async () => {
+    it('puts the reason above the tabs, where the saved-recipe tabs would have been', async () => {
       const recipeService = recipeServiceSpy();
       const { harness } = await createHarness('/cozy-fall/recipes/new', recipeService);
       const root = harness.routeNativeElement!;
 
-      // There is no areas tablist to put it under, so it sits with the other note about the form. The same
-      // container, and after the legend, so a screen reader reaches what the asterisk means and then the reason.
-      const legend = root.querySelector('.required-legend')!;
+      // Before the tablist, so a screen reader meets why the other tabs are missing before it meets the tabs.
       const note = root.querySelector('.area-lock-note')!;
-      expect(note.parentElement).toBe(legend.parentElement);
-      expect(legend.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const tablist = formTablist(root);
+      expect(note.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('exposes the reason to assistive technology, with only the glyph hidden', async () => {
@@ -900,7 +895,6 @@ describe('RecipeEditorComponent', () => {
 
       // The note is a label on the existing behaviour, not a way around it.
       expect(tabButton(harness.routeNativeElement!, 'Media')).toBeUndefined();
-      expect(tabButton(harness.routeNativeElement!, 'History')).toBeUndefined();
       expect(toolsControl(harness.routeNativeElement!).getAttribute('aria-disabled')).toBe('true');
     });
   });
@@ -1079,7 +1073,7 @@ describe('RecipeEditorComponent', () => {
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
       const root = harness.routeNativeElement!;
 
-      expect(component.selectedEditTabId()).toBe('general');
+      expect(component.selectedTabId()).toBe('general');
 
       // General holds what Details, Notes and Timing & yield held on the old single surface — including the
       // last of them, reachable with no tab click.
@@ -1468,7 +1462,7 @@ describe('RecipeEditorComponent', () => {
 
       const tablist = formTablist(root);
       const host = tablist.closest('cp-tabs') as HTMLElement;
-      const panel = root.querySelector('#panel-edit') as HTMLElement;
+      const panel = root.querySelector('#panel-general') as HTMLElement;
 
       // Full width of its own host, and the host full width of the area panel: nothing indents the tabs into
       // a column the way the rail's gutter once did.
@@ -1490,7 +1484,7 @@ describe('RecipeEditorComponent', () => {
 
       // A tablist of buttons, not the in-page anchors this replaced: nothing reaches the router, so the
       // unsaved-changes guard is never asked and the edit is still there.
-      expect(component.selectedEditTabId()).toBe('ingredients');
+      expect(component.selectedTabId()).toBe('ingredients');
       expect(confirmService.isOpen).toBeFalse();
       expect(TestBed.inject(Router).url).toBe('/cozy-fall/recipes/r1');
       expect(component.isDirty()).toBeTrue();
@@ -1518,7 +1512,7 @@ describe('RecipeEditorComponent', () => {
 
       // The tabs wrapped rather than scrolled, and each still meets the 40px target at that width.
       const tabs = Array.from(formTablist(root).querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
-      expect(tabs.length).toBe(3);
+      expect(tabs.length).toBe(5);
       for (const tab of tabs) {
         expect(tab.getBoundingClientRect().height).withContext(tab.textContent?.trim()).toBeGreaterThanOrEqual(40);
       }
@@ -1980,8 +1974,8 @@ describe('RecipeEditorComponent', () => {
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
       const scrollSpy = spyOn(Element.prototype, 'scrollIntoView');
 
-      // Save lives in the header, so it can be pressed from an area that is not the form at all.
-      component.selectedAreaId.set('history');
+      // Save lives in the header, so it can be pressed from a tab that is not the form at all.
+      component.selectedTabId.set('media');
       component.form.yieldQuantity.set(0);
       harness.detectChanges();
 
@@ -1993,8 +1987,7 @@ describe('RecipeEditorComponent', () => {
       // The area comes back to the form, the tab holding the field is selected, the control itself is
       // scrolled to and takes focus — which is what puts the existing visible focus ring on it. The generic
       // banner alone would have left the creator hunting.
-      expect(component.selectedAreaId()).toBe('edit');
-      expect(component.selectedEditTabId()).toBe('general');
+      expect(component.selectedTabId()).toBe('general');
       expect(scrollSpy.calls.all().some((call) => (call.object as Element).id === 'recipe-yield-quantity')).toBeTrue();
       expect(document.activeElement).toBe(harness.routeNativeElement!.querySelector('#recipe-yield-quantity'));
 
@@ -2027,7 +2020,7 @@ describe('RecipeEditorComponent', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
 
-      expect(component.selectedEditTabId()).toBe('general');
+      expect(component.selectedTabId()).toBe('general');
       expect(target.closest('cp-tab-panel')!.hasAttribute('hidden'))
         .withContext('still hidden after the save')
         .toBeFalse();
@@ -2105,13 +2098,13 @@ describe('RecipeEditorComponent', () => {
       ]);
       // The save banner is the live region; the summary does not announce the same refusal a second time.
       expect(summary.querySelector('[role="status"]')).toBeNull();
-      expect(component.selectedEditTabId()).toBe('general');
+      expect(component.selectedTabId()).toBe('general');
 
       summary.querySelectorAll('button')[1].click();
       harness.detectChanges();
       await harness.fixture.whenStable();
 
-      expect(component.selectedEditTabId()).toBe('instructions');
+      expect(component.selectedTabId()).toBe('instructions');
     });
 
     it('names a blank title once the creator leaves the field, and not before', async () => {
@@ -2146,7 +2139,7 @@ describe('RecipeEditorComponent', () => {
       const scrollSpy = spyOn(Element.prototype, 'scrollIntoView');
       const activeBefore = document.activeElement;
 
-      component.selectedAreaId.set('history');
+      component.selectedTabId.set('media');
       harness.detectChanges();
 
       await component.save();
@@ -2158,7 +2151,7 @@ describe('RecipeEditorComponent', () => {
       // still there saying so. Focusing some arbitrary other control would have been worse than silence.
       expect(scrollSpy).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(activeBefore);
-      expect(component.selectedAreaId()).toBe('history');
+      expect(component.selectedTabId()).toBe('media');
       expect(harness.routeNativeElement?.textContent).toContain('Some fields need attention.');
     });
 
@@ -2215,7 +2208,7 @@ describe('RecipeEditorComponent', () => {
       it('takes the creator to the Ingredients tab and says what the server said', async () => {
         const { harness, component } = await refusedWith({ ingredientGroups: [QUANTITY_PROBLEM] });
 
-        expect(component.selectedEditTabId()).toBe('ingredients');
+        expect(component.selectedTabId()).toBe('ingredients');
 
         const section = harness.routeNativeElement!.querySelector<HTMLElement>('#section-ingredients')!;
         expect(section.closest('cp-tab-panel')!.hasAttribute('hidden')).withContext('the panel is showing').toBeFalse();
@@ -2234,7 +2227,7 @@ describe('RecipeEditorComponent', () => {
       it('does the same for the method', async () => {
         const { harness, component } = await refusedWith({ instructions: [STEP_PROBLEM] });
 
-        expect(component.selectedEditTabId()).toBe('instructions');
+        expect(component.selectedTabId()).toBe('instructions');
 
         const section = harness.routeNativeElement!.querySelector<HTMLElement>('#section-instructions')!;
         expect(section.querySelector('.problem')?.textContent).toContain(STEP_PROBLEM);
@@ -2260,8 +2253,8 @@ describe('RecipeEditorComponent', () => {
 
         const banner = harness.routeNativeElement!.querySelector('cp-notice.cp-notice--error');
         expect(banner?.textContent).toContain('Check your recipe details and try again.');
-        expect(tabLabels(harness)).toEqual(['General', 'Ingredients', 'Instructions']);
-        expect(component.selectedEditTabId()).withContext('nowhere to reveal').toBe('general');
+        expect(tabLabels(harness)).toEqual(ALL_TAB_LABELS);
+        expect(component.selectedTabId()).withContext('nowhere to reveal').toBe('general');
         expect(harness.routeNativeElement!.querySelector('#section-ingredients .problem')).toBeNull();
       });
 
@@ -2287,7 +2280,7 @@ describe('RecipeEditorComponent', () => {
         harness.detectChanges();
 
         expect(harness.routeNativeElement!.querySelector('#section-ingredients .problem')).toBeNull();
-        expect(tabLabels(harness)).toEqual(['General', 'Ingredients', 'Instructions']);
+        expect(tabLabels(harness)).toEqual(ALL_TAB_LABELS);
       });
     });
 
@@ -2444,7 +2437,7 @@ describe('RecipeEditorComponent', () => {
           'ingredientGroups[0].ingredients[1].quantity': ['A quantity must be greater than zero.'],
         });
 
-        expect(component.selectedEditTabId()).toBe('ingredients');
+        expect(component.selectedTabId()).toBe('ingredients');
       });
 
       /**
@@ -2755,7 +2748,7 @@ describe('RecipeEditorComponent', () => {
 
   describe('instructions', () => {
     /**
-     * Instructions is one of the Edit area's three form tabs, and its panel mounts when that tab is first
+     * Instructions is one of the three form tabs, and its panel mounts when that tab is first
      * selected — so this is where the cases below get their DOM. The single place that changes again if the
      * section ever moves.
      */
@@ -5448,16 +5441,97 @@ describe('RecipeEditorComponent', () => {
     });
   });
 
+  describe('the history drawer', () => {
+    async function open() {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+      return createHarness('/cozy-fall/recipes/r1', recipeService);
+    }
+
+    function historyControl(root: HTMLElement): HTMLButtonElement {
+      return root.querySelector('cp-page-head #recipe-history-control') as HTMLButtonElement;
+    }
+
+    it('is a control in the page head, not a tab, and mounts nothing until it is opened', async () => {
+      const { harness } = await open();
+      const root = harness.routeNativeElement!;
+
+      expect(historyControl(root).textContent?.trim()).toBe('History');
+      expect(tabButton(root, 'History')).toBeUndefined();
+      expect(root.querySelector('cp-recipe-history')).toBeNull();
+    });
+
+    it('opens as a wide drawer over the recipe and shows the version history', async () => {
+      const { harness } = await open();
+      const root = harness.routeNativeElement!;
+
+      historyControl(root).click();
+      harness.detectChanges();
+
+      const drawer = toolsDrawer(harness)!;
+      expect(drawer.parentElement).toBe(document.body);
+      expect(drawer.classList).toContain('wide');
+      expect(drawer.querySelector('h2')?.textContent?.trim()).toBe('History');
+      expect(drawer.querySelector('cp-recipe-history')).not.toBeNull();
+      // The recipe stays in view behind it and cannot be acted on.
+      expect(root.closest('[inert]')).toBeTruthy();
+    });
+
+    it('closes without asking, and keeps the panel it mounted for the next time', async () => {
+      const { harness, component } = await open();
+      const root = harness.routeNativeElement!;
+      const panel = () => harness.fixture.debugElement.query(By.css('cp-recipe-history'))?.componentInstance;
+
+      historyControl(root).click();
+      harness.detectChanges();
+      const first = panel();
+      expect(first).toBeTruthy();
+      component.form.title.set('An unsaved edit');
+
+      component.closeHistory();
+      harness.detectChanges();
+
+      expect(toolsDrawer(harness)).toBeNull();
+      expect(confirmService.isOpen).toBeFalse();
+      expect(component.form.title()).toBe('An unsaved edit');
+
+      // The same panel, not a new one: the history and any comparison are what the creator left.
+      historyControl(root).click();
+      harness.detectChanges();
+      expect(panel()).toBe(first);
+    });
+
+    it('is where the test kitchen sends a creator who follows a version to be read', async () => {
+      const { harness, component } = await open();
+
+      component.onTestVersionActivated();
+      harness.detectChanges();
+
+      expect(component.historyOpen()).toBeTrue();
+      expect(toolsDrawer(harness)?.querySelector('cp-recipe-history')).not.toBeNull();
+    });
+
+    it('is not offered while a recipe is being created', async () => {
+      const { harness, component } = await createHarness('/cozy-fall/recipes/new', recipeServiceSpy());
+
+      expect(harness.routeNativeElement!.querySelector('#recipe-history-control')).toBeNull();
+      component.openHistory();
+      expect(component.historyOpen()).toBeFalse();
+    });
+  });
+
   describe('a version restored from the history panel', () => {
     const restoredRecipe: RecipeDetail = { ...RECIPE_DETAIL, title: 'Chilli', concurrencyToken: 'AAAAAAAAB9Z=' };
 
-    it('re-seeds the form from the response and lands the creator on the content, not on the history', async () => {
+    it('re-seeds the form from the response, shuts the history and lands the creator on the content', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
       const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
       await waitUntil(() => component.loadState().status === 'ready');
 
-      component.selectedAreaId.set('history');
+      component.selectedTabId.set('media');
+      component.openHistory();
+      expect(component.historyOpen()).toBeTrue();
       component.form.title.set('Half-written edit');
       expect(component.isDirty()).toBeTrue();
 
@@ -5465,7 +5539,8 @@ describe('RecipeEditorComponent', () => {
       harness.detectChanges();
 
       expect(component.form.title()).toBe('Chilli');
-      expect(component.selectedAreaId()).toBe('edit');
+      expect(component.selectedTabId()).toBe('general');
+      expect(component.historyOpen()).toBeFalse();
       // The restore replaced the form wholesale, so there is nothing unsaved left to warn about.
       expect(component.isDirty()).toBeFalse();
       expect(harness.routeNativeElement?.textContent).toContain('Version 3 restored as version 9.');
@@ -6889,7 +6964,7 @@ describe('RecipeEditorComponent', () => {
 
     it('takes the recipe a link returns: its links, its token and its version, staying on the tab', async () => {
       const { harness, component, recipeService } = await open();
-      component.selectedAreaId.set('media');
+      component.selectedTabId.set('media');
 
       component.onMediaChanged({ recipe: LINKED, message: 'Picture linked.' });
       harness.detectChanges();
@@ -6897,7 +6972,7 @@ describe('RecipeEditorComponent', () => {
       expect(component.savedAssetLinks()).toEqual(LINKED.assetLinks);
       expect(component.concurrencyToken()).toBe('AAAAAAAAB9I=');
       expect(component.isDirty()).toBeFalse();
-      expect(component.selectedAreaId()).toBe('media');
+      expect(component.selectedTabId()).toBe('media');
       expect(harness.routeNativeElement?.textContent).toContain('Picture linked. The recipe is now at version 4.');
 
       // No second read: the command answered with the whole recipe.

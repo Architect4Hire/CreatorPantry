@@ -53,7 +53,40 @@ class OverflowHostComponent {
   readonly showOverflow = signal(false);
 }
 
+@Component({
+  standalone: true,
+  imports: [CpToolbarComponent],
+  template: `
+    <cp-toolbar ariaLabel="Filters">
+      <select id="plain-select" cpToolbarFilters style="height: 40px"
+        ><option>Any</option></select
+      >
+      <div id="labelled" cpToolbarFilters style="display: grid">
+        <label for="dated">Planned on</label>
+        <input id="dated" type="date" style="height: 40px" />
+      </div>
+    </cp-toolbar>
+  `,
+})
+class LabelledFilterHostComponent {}
+
 describe('CpToolbarComponent', () => {
+  it('sits a labelled filter and a plain one on the same bottom edge', async () => {
+    await TestBed.configureTestingModule({ imports: [LabelledFilterHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LabelledFilterHostComponent);
+    // Attached, because a detached element has no layout to measure.
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const select = root.querySelector<HTMLElement>('#plain-select')!.getBoundingClientRect();
+    const input = root.querySelector<HTMLElement>('#dated')!.getBoundingClientRect();
+    // The label makes one filter taller than the other; their controls still share a line.
+    expect(select.bottom).toBeCloseTo(input.bottom, 0);
+
+    fixture.nativeElement.remove();
+  });
+
   async function createFixture() {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     const fixture = TestBed.createComponent(HostComponent);
