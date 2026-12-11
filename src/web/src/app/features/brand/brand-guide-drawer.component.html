@@ -1,0 +1,6 @@
+<cp-drawer [open]="open()" size="wide" [heading]="heading()" [description]="description()" (closeRequested)="close()">
+  <!-- Only while open, so the guide is read when the drawer is asked for and not before. -->
+  @if (open()) {
+    <cp-brand-guide-editor #editor />
+  }
+</cp-drawer>

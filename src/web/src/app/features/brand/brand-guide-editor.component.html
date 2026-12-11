@@ -2,36 +2,45 @@
      reliably announced, so a creator would hear nothing when an autosave landed. -->
 <p class="status" role="status">{{ statusMessage() }}</p>
 
-<!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. -->
-<cp-page-head [heading]="headTitle()">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
-  <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
-  <ng-container ngProjectAs="[cpPageHeadBadges]">
-    @if (guide(); as guide) {
-      <span class="version">Version {{ baseVersion() }}</span>
+<!-- What the guide is in a line: its version and where it stands. Written once, drawn in the page head on its own page
+     and as a plain row in a drawer. -->
+<ng-template #badges>
+  @if (guide(); as guide) {
+    <span class="version">Version {{ baseVersion() }}</span>
 
-      @if (isActiveVersion()) {
-        <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
-      }
-
-      @if (row(); as row) {
-        <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
-          {{ row.status }}
-        </cp-status-pill>
-      }
-
-      @if (staleSourceCount() > 0) {
-        <cp-status-pill tone="stale" icon="!">
-          {{
-            staleSourceCount() === 1
-              ? 'An example it used has been replaced'
-              : staleSourceCount() + ' examples it used have been replaced'
-          }}
-        </cp-status-pill>
-      }
+    @if (isActiveVersion()) {
+      <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
     }
-  </ng-container>
-</cp-page-head>
+
+    @if (row(); as row) {
+      <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
+        {{ row.status }}
+      </cp-status-pill>
+    }
+
+    @if (staleSourceCount() > 0) {
+      <cp-status-pill tone="stale" icon="!">
+        {{
+          staleSourceCount() === 1
+            ? 'An example it used has been replaced'
+            : staleSourceCount() + ' examples it used have been replaced'
+        }}
+      </cp-status-pill>
+    }
+  }
+</ng-template>
+
+@if (embedded) {
+  <!-- In a drawer the drawer's own heading names the guide, so there is no page head and no h1 here. -->
+  <div class="embedded-badges"><ng-container *ngTemplateOutlet="badges" /></div>
+} @else {
+  <!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. -->
+  <cp-page-head [heading]="headTitle()">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
+    <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
+    <ng-container ngProjectAs="[cpPageHeadBadges]"><ng-container *ngTemplateOutlet="badges" /></ng-container>
+  </cp-page-head>
+}
 
 @if (workflowRun; as run) {
   <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
@@ -65,11 +74,13 @@
   }
   @case ('ready') {
     @if (guide(); as guide) {
-      <p class="head-links">
-        <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
-          Version history and comparison
-        </a>
-      </p>
+      @if (!embedded) {
+        <p class="head-links">
+          <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
+            Version history and comparison
+          </a>
+        </p>
+      }
 
       @if (guide.workingVersion.isApproved) {
         <!-- Editing an approved version does not change it: the approval stays with the version it was given
@@ -296,66 +307,102 @@
                   <p class="empty">No rules yet.</p>
                 }
 
-                <ul class="rules" role="list">
+                <!-- Silent to sighted users; announces a move to screen-reader users, since a drag or a key moves in silence. -->
+                <div class="cp-sr-only" role="status" aria-live="polite">{{ moveAnnouncement() }}</div>
+                <p id="cp-guide-rule-move-help" class="cp-sr-only">
+                  Drag to move the rule, or use the Up and Down arrow keys. Home and End move it to the top or the
+                  bottom.
+                </p>
+
+                <!-- The recipe editor's own lines: a ruled list, each row moved by its handle — dragged by the pointer,
+                     or from the keyboard with the arrow keys (SC 2.5.7) — and removed by its icon. -->
+                <ul
+                  cpRuledList
+                  class="rules"
+                  cdkDropList
+                  cdkDropListLockAxis="y"
+                  (cdkDropListDropped)="onRuleDropped($event)"
+                >
                   @for (rule of state().rules; track $index) {
-                    <li class="rule">
-                      <cp-field [label]="'Rule ' + ($index + 1)" [forId]="'cp-guide-rule-' + $index">
-                        <input
-                          [id]="'cp-guide-rule-' + $index"
-                          type="text"
-                          [disabled]="isArchived()"
-                          [ngModel]="rule.text"
-                          (ngModelChange)="setRuleText($index, $event)"
-                          [name]="'ruleText' + $index"
-                        />
-                      </cp-field>
-
-                      <!-- Two short answers, so tiles laid out to fit: the shape DESIGN-SYSTEM.md asks for
-                           whenever a form asks the creator to choose rather than to type. -->
-                      <cp-choice-group
-                        [label]="'Is rule ' + ($index + 1) + ' an always or a never?'"
-                        [options]="ruleKindOptions"
-                        layout="fit"
-                        [idPrefix]="'cp-guide-rule-kind-' + $index + '-'"
-                        [value]="[rule.kind]"
-                        (valueChange)="setRuleKind($index, $event[0])"
-                      />
-
-                      <p class="rule-actions">
+                    @let open = isRuleOpen($index);
+                    <li class="rule" [class.rule--open]="open" cdkDrag [cdkDragData]="$index">
+                      <!-- The rule as the guide reads it, then its buttons: closed, this is all of it, so a list reads as
+                           its rules rather than as a wall of fields. Edit first, since opening a rule is what a creator
+                           comes here to do. -->
+                      <div class="row-head">
+                        <!-- The one way to move a rule: dragged by the pointer, or moved from the keyboard with the arrow
+                             keys while it has focus (SC 2.5.7). Picked up here only, so the fields still take a click. -->
                         <button
                           cpButton
                           variant="ghost"
-                          size="sm"
                           type="button"
-                          [disabled]="isArchived() || $index === 0"
-                          [attr.aria-label]="'Move rule ' + ($index + 1) + ' up'"
-                          (click)="moveRule($index, -1)"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          cpButton
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          [disabled]="isArchived() || $index === state().rules.length - 1"
-                          [attr.aria-label]="'Move rule ' + ($index + 1) + ' down'"
-                          (click)="moveRule($index, 1)"
-                        >
-                          ↓
-                        </button>
-                        <button
-                          cpButton
-                          variant="text"
-                          size="sm"
-                          type="button"
+                          class="move-handle"
+                          cdkDragHandle
+                          [id]="'cp-guide-rule-handle-' + $index"
+                          [attr.aria-label]="'Move rule ' + ($index + 1)"
+                          aria-describedby="cp-guide-rule-move-help"
                           [disabled]="isArchived()"
-                          [attr.aria-label]="'Remove rule ' + ($index + 1)"
-                          (click)="removeRule($index)"
+                          (keydown)="onRuleHandleKeydown($event, $index)"
                         >
-                          Remove
+                          <span aria-hidden="true">⠿</span>
                         </button>
-                      </p>
+                        <p class="line-text" [class.line-text--empty]="rule.text.trim().length === 0">
+                          <cp-badge class="rule-kind" [tone]="rule.kind === 'Do' ? 'success' : 'orange'">{{
+                            kindLabels[rule.kind]
+                          }}</cp-badge>
+                          {{ rule.text.trim() || 'New rule, not written yet' }}
+                        </p>
+                        <div class="row-actions">
+                          <button
+                            cpButton
+                            variant="ghost"
+                            type="button"
+                            [disabled]="isArchived()"
+                            [attr.aria-label]="'Edit rule ' + ($index + 1)"
+                            [attr.aria-expanded]="open"
+                            (click)="toggleRule($index)"
+                          >
+                            <!-- A pencil to open it, a tick to say it is done with; the name and aria-expanded say both. -->
+                            <span aria-hidden="true">{{ open ? '✓' : '✎' }}</span>
+                          </button>
+                          <button
+                            cpButton
+                            variant="ghost"
+                            type="button"
+                            [disabled]="isArchived()"
+                            [attr.aria-label]="'Remove rule ' + ($index + 1)"
+                            (click)="removeRule($index)"
+                          >
+                            <cp-icon name="trash" />
+                          </button>
+                        </div>
+                      </div>
+
+                      @if (open) {
+                        <div class="row-body">
+                          <cp-field [label]="'Rule ' + ($index + 1)" [forId]="'cp-guide-rule-' + $index">
+                            <input
+                              type="text"
+                              [id]="'cp-guide-rule-' + $index"
+                              placeholder="e.g. Open with the dish, never the weather"
+                              [disabled]="isArchived()"
+                              [ngModel]="rule.text"
+                              (ngModelChange)="setRuleText($index, $event)"
+                              [name]="'ruleText' + $index"
+                            />
+                          </cp-field>
+
+                          <!-- Two short answers joined in one bar: always, or never. -->
+                          <cp-choice-group
+                            [label]="'Is rule ' + ($index + 1) + ' an always or a never?'"
+                            [options]="ruleKindOptions"
+                            layout="segmented"
+                            [idPrefix]="'cp-guide-rule-kind-' + $index + '-'"
+                            [value]="[rule.kind]"
+                            (valueChange)="setRuleKind($index, $event[0])"
+                          />
+                        </div>
+                      }
                     </li>
                   }
                 </ul>

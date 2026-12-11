@@ -1,8 +1,10 @@
-<cp-page-head [heading]="pageTitle" [lede]="lede()">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
-    Guide history
-  </a>
-</cp-page-head>
+@if (!embedded) {
+  <cp-page-head [heading]="pageTitle" [lede]="lede()">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
+      Guide history
+    </a>
+  </cp-page-head>
+}
 
 @if (workflowRun; as run) {
   <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
@@ -160,9 +162,13 @@
             @for (citation of result.citations; track citation.passageId) {
               <li>
                 @if (citation.title) {
-                  <a [routerLink]="['/', workspaceSlug, 'brand', 'library', citation.documentId]">
-                    {{ citation.title }}
-                  </a>
+                  @if (embedded) {
+                    <span>{{ citation.title }}</span>
+                  } @else {
+                    <a [routerLink]="['/', workspaceSlug, 'brand', 'library', citation.documentId]">
+                      {{ citation.title }}
+                    </a>
+                  }
                 } @else {
                   <span>An example you have since removed</span>
                 }
@@ -193,7 +199,9 @@
              rather than making this screen a second, partial account of the same numbers. -->
         <p class="cp-muted">
           This used some of your AI allowance.
-          <a [routerLink]="['/app', 'ai-usage']">See what you have left</a>.
+          @if (!embedded) {
+            <a [routerLink]="['/app', 'ai-usage']">See what you have left</a>.
+          }
         </p>
       </cp-topic-card>
     }
