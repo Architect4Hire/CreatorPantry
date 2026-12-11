@@ -91,6 +91,10 @@ const RECENT = 3;
         </cp-notice>
       }
       @case ('ready') {
+        <p class="plain">
+          Your guide learns how you sound from your own writing. Add a few pieces you’re proud of, such as a post, a
+          caption or a newsletter, then choose which of them your guide should be based on.
+        </p>
         <p class="plain">{{ countText() }} {{ usedText() }}</p>
 
         <!-- The newest few, so the step says what is in the library and not only how much. -->

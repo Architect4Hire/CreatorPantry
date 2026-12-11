@@ -152,3 +152,10 @@ cp-notice {
   font-size: var(--cp-font-size-sm);
   overflow-wrap: anywhere;
 }
+
+/* The text being typed in: fields one to a line at the field measure, like any form, with its two buttons last. */
+.type {
+  display: grid;
+  gap: var(--cp-space-4);
+  max-width: var(--cp-measure-field);
+}

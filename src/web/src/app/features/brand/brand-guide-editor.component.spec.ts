@@ -724,8 +724,13 @@ describe('BrandGuideEditorComponent', () => {
     expect(text()).not.toContain('Channel: ');
   });
 
-  it("chooses a rule's kind from two tiles rather than a bare select", async () => {
+  it("chooses a rule's kind from two joined segments rather than a bare select", async () => {
     await create();
+
+    // Closed, a rule is its words; opening it shows its fields.
+    expect(root().querySelector('#cp-guide-rule-kind-0-Dont')).toBeNull();
+    named('Edit rule 1').click();
+    await settle();
 
     const tile = root().querySelector<HTMLInputElement>('#cp-guide-rule-kind-0-Dont');
 
@@ -743,20 +748,30 @@ describe('BrandGuideEditorComponent', () => {
     button('Add a rule').click();
     await settle();
 
+    // A new rule opens with its field ready, and the one already there stays a line of words.
+    expect(text()).toContain('Say it plainly.');
+    expect(root().querySelector('#cp-guide-rule-0')).toBeNull();
     const added = root().querySelector<HTMLInputElement>('#cp-guide-rule-1')!;
     added.value = 'Never pad the intro.';
     added.dispatchEvent(new Event('input'));
     await settle();
 
-    named('Move rule 2 up').click();
+    // Moved by its handle from the keyboard, as an ingredient line is: no Up or Down buttons on the row.
+    expect(root().querySelector('button[aria-label="Move rule 2 up"]')).toBeNull();
+    root()
+      .querySelector<HTMLElement>('#cp-guide-rule-handle-1')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
     await settle();
 
+    // The open rule went with its words, and is still the one open.
     expect(root().querySelector<HTMLInputElement>('#cp-guide-rule-0')!.value).toBe('Never pad the intro.');
 
     named('Remove rule 1').click();
     await settle();
 
-    expect(root().querySelector<HTMLInputElement>('#cp-guide-rule-0')!.value).toBe('Say it plainly.');
+    expect(root().querySelector('#cp-guide-rule-0')).toBeNull();
+    expect(text()).toContain('Say it plainly.');
+    expect(text()).not.toContain('Never pad the intro.');
   });
 
   it('stops citing an example, and says what the guide cites when it cites nothing', async () => {
