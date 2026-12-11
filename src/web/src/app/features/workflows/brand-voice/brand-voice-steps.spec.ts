@@ -15,6 +15,7 @@ import { BrandSetupSessionService } from '../../../services/brand-setup-session.
 import { BrandSourceDocumentService } from '../../../services/brand-source-document.service';
 import { BrandStyleGuideService } from '../../../services/brand-style-guide.service';
 import { WorkspaceMembershipService } from '../../../services/workspace-membership.service';
+import { BrandSourceExtractionService } from '../../../services/brand-source-extraction.service';
 import { AiUsageService } from '../../../services/ai-usage.service';
 import { BrandStyleTestDriveService } from '../../../services/brand-style-test-drive.service';
 import { workflowRunFrom, workflowRunLink, workflowRunQuery } from '../../../shared/workflow-shell/workflow-return';
@@ -114,6 +115,8 @@ let searchLibrary: jasmine.Spy;
 let saveVersion: jasmine.Spy;
 let getDocument: jasmine.Spy;
 let getUsage: jasmine.Spy;
+let getExtraction: jasmine.Spy;
+let correctExtraction: jasmine.Spy;
 let listDocumentVersions: jasmine.Spy;
 let getDetail: jasmine.Spy;
 let listVersions: jasmine.Spy;
@@ -137,6 +140,8 @@ function configure(): void {
   listDocumentVersions = jasmine
     .createSpy('listDocumentVersions')
     .and.resolveTo({ status: 'ok', page: { items: [], nextCursor: null } });
+  getExtraction = jasmine.createSpy('getExtraction').and.resolveTo({ status: 'unavailable' });
+  correctExtraction = jasmine.createSpy('correct').and.resolveTo({ status: 'failed', reason: 'unavailable' });
   getUsage = jasmine.createSpy('usage').and.resolveTo({
     status: 'ok',
     usage: { documentId: 'd1', versionCount: 1, storedBytes: 10, isHeld: false, holds: [] },
@@ -190,6 +195,7 @@ function configure(): void {
       { provide: ConfirmService, useValue: { confirm: jasmine.createSpy('confirm').and.resolveTo(true) } },
       // "Try it out" opens the test-drive page in a drawer; it asks nothing until the creator asks for samples.
       { provide: BrandStyleTestDriveService, useValue: {} },
+      { provide: BrandSourceExtractionService, useValue: { get: getExtraction, correct: correctExtraction } },
       { provide: AiUsageService, useValue: { allowance: signal({ kind: 'unknown' }) } },
       {
         provide: WorkspaceMembershipService,
@@ -599,11 +605,67 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
         fixture.destroy();
       });
 
+      it('lets the creator type the text in for a picture, which then becomes usable', async () => {
+        const extraction = (state: string, text: string | null) => ({
+          versionNumber: 1,
+          state,
+          id: 'x1',
+          ordinal: 1,
+          origin: null,
+          text,
+          reason: text ? null : 'This is a picture, so there is no text to read.',
+          isReading: false,
+        });
+        getExtraction.and.resolveTo({ status: 'ok', extraction: extraction('Unsupported', null) });
+        correctExtraction.and.resolveTo({
+          status: 'ok',
+          extraction: extraction('Succeeded', 'Spring pasta, the way I make it.'),
+        });
+        const fixture = await readExample('Unsupported');
+        expect(useButton()).toBeUndefined();
+
+        // The way forward is on the card, not a trip to another page.
+        const open = Array.from(
+          document.body.querySelectorAll<HTMLButtonElement>('cp-brand-example-preview button'),
+        ).find((button) => button.textContent?.includes('Type the text in yourself'))!;
+        open.click();
+        await settle(fixture);
+
+        const area = document.body.querySelector<HTMLTextAreaElement>('#example-typed-text')!;
+        area.value = 'Spring pasta, the way I make it.';
+        area.dispatchEvent(new Event('input'));
+        // Once the text is saved, the example is read again and is a text the guide can use.
+        getDocument.and.resolveTo({
+          status: 'ok',
+          document: {
+            ...row,
+            extraction: { state: 'Succeeded' },
+            concurrencyToken: 't',
+            contentChecksum: 'c',
+            archivedAt: null,
+          },
+        });
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>('cp-brand-example-preview button'))
+          .find((button) => button.textContent?.includes('Save the text'))!
+          .click();
+        await settle(fixture);
+
+        expect(correctExtraction).toHaveBeenCalledWith(
+          SLUG,
+          'd1',
+          1,
+          { expectedExtractionId: 'x1', text: 'Spring pasta, the way I make it.', reason: jasmine.any(String) },
+          jasmine.any(String),
+        );
+        expect(useButton()).toBeDefined();
+        fixture.destroy();
+      });
+
       it('offers no button for an example with no text to read yet', async () => {
         const fixture = await readExample('Unsupported');
 
         expect(useButton()).toBeUndefined();
-        expect(drawerText()).toContain('once there is text we can read');
+        expect(drawerText()).toContain('once it has text');
         fixture.destroy();
       });
     });

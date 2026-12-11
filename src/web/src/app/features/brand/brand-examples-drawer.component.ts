@@ -16,6 +16,7 @@ import {
 import { CpButtonComponent, CpDrawerComponent } from '@creator-pantry/ui';
 
 import { BrandStyleGuideCitation } from '../../models/brand-style-guide.models';
+import { ConfirmService } from '../../core/confirm.service';
 import { BRAND_EXAMPLES_PICKER, BrandExamplesPicker } from './brand-examples-picker';
 import { BrandExamplePreviewComponent } from './brand-example-preview.component';
 import { BrandLibraryComponent } from './brand-library.component';
@@ -60,6 +61,8 @@ export class BrandExamplesDrawerComponent implements BrandExamplesPicker {
   protected readonly selected = signal<string | null>(null);
 
   private readonly injector = inject(Injector);
+  private readonly confirmService = inject(ConfirmService);
+  private readonly preview = viewChild(BrandExamplePreviewComponent);
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly backButton = viewChild('backButton', { read: ElementRef<HTMLElement> });
   /** The card the creator opened, so coming back puts focus where they left. */
@@ -80,6 +83,16 @@ export class BrandExamplesDrawerComponent implements BrandExamplesPicker {
   }
 
   protected back(): void {
+    // Nothing waits when nothing is unsaved, so the view changes in the same turn as the press.
+    if (this.hasUnsavedText()) {
+      void this.confirmLeave().then((leave) => leave && this.goBack());
+      return;
+    }
+
+    this.goBack();
+  }
+
+  private goBack(): void {
     this.selected.set(null);
     const id = this.opened;
     afterNextRender(
@@ -94,9 +107,33 @@ export class BrandExamplesDrawerComponent implements BrandExamplesPicker {
   }
 
   protected close(): void {
+    if (this.hasUnsavedText()) {
+      void this.confirmLeave().then((leave) => leave && this.closeNow());
+      return;
+    }
+
+    this.closeNow();
+  }
+
+  private closeNow(): void {
     // A drawer that opens afresh does not remember which example was open.
     this.selected.set(null);
     this.opened = null;
     this.closeRequested.emit();
+  }
+
+  /** Text the creator typed in and has not saved is theirs: leaving the example, or the drawer, asks first. */
+  private hasUnsavedText(): boolean {
+    return this.preview()?.hasUnsavedText() === true;
+  }
+
+  private confirmLeave(): Promise<boolean> {
+    return this.confirmService.confirm({
+      title: 'Leave without saving the text?',
+      message: 'What you typed has not been saved, and leaving now will lose it.',
+      confirmLabel: 'Leave it',
+      cancelLabel: 'Keep typing',
+      tone: 'neutral',
+    });
   }
 }

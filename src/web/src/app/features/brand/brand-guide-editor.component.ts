@@ -10,6 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -18,6 +19,7 @@ import {
   CpAnchorNavComponent,
   CpAnchorNavItem,
   CpBackLinkComponent,
+  CpBadgeComponent,
   CpButtonComponent,
   CpCardComponent,
   CpChoiceGroupComponent,
@@ -26,9 +28,11 @@ import {
   CpComboboxOption,
   CpFieldComponent,
   CpFormSectionComponent,
+  CpIconComponent,
   CpNoticeComponent,
   CpNoticeTone,
   CpPageHeadComponent,
+  CpRuledListComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
@@ -36,6 +40,7 @@ import {
 import { injectRouteTitle } from '../../core/route-title';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { handleMoveFor } from '../recipes/recipe-editor.model';
 import { BRAND_GUIDE_EMBED } from './brand-guide-embed';
 import {
   BrandStyleGuideCitation,
@@ -156,10 +161,16 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
     CpAnchorNavComponent,
     CpButtonComponent,
     CpCardComponent,
+    CdkDrag,
+    CdkDragHandle,
+    CpBadgeComponent,
+    CdkDropList,
     CpChoiceGroupComponent,
     CpComboboxComponent,
     CpFieldComponent,
     CpFormSectionComponent,
+    CpIconComponent,
+    CpRuledListComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
     CpStatusPillComponent,
@@ -326,11 +337,32 @@ export class BrandGuideEditorComponent {
 
   readonly addingVariant = computed(() => this.partToAdd() === 'ChannelVariant');
 
-  /** Always or never, as the two tiles a rule's kind is chosen from. */
+  /** Always or never, as the two joined segments a rule's kind is chosen from: a word each, and no hint. */
   readonly ruleKindOptions: readonly CpChoiceOption[] = [
-    { value: 'Do', label: GUIDE_RULE_KIND_LABELS.Do, hint: 'Something the writing always does.' },
-    { value: 'Dont', label: GUIDE_RULE_KIND_LABELS.Dont, hint: 'Something it never does.' },
+    { value: 'Do', label: GUIDE_RULE_KIND_LABELS.Do },
+    { value: 'Dont', label: GUIDE_RULE_KIND_LABELS.Dont },
   ];
+
+  /** What the last move did, in words, for the rules' polite live region: a drag or a key moves in silence. */
+  protected readonly moveAnnouncement = signal('');
+
+  protected readonly kindLabels = GUIDE_RULE_KIND_LABELS;
+
+  /**
+   * The rule whose fields are showing. A list opens with every rule closed to its own words, so a guide reads as its
+   * rules rather than as a wall of fields; the creator opens the one to change. Which one is open is this screen's
+   * alone — nothing is saved or sent — and a closed rule keeps every word it holds.
+   */
+  private readonly openRule = signal<number | null>(null);
+
+  isRuleOpen(index: number): boolean {
+    return this.openRule() === index;
+  }
+
+  /** Opens a rule's fields, or closes them again. Focus stays on the button, which does not move. */
+  toggleRule(index: number): void {
+    this.openRule.update((open) => (open === index ? null : index));
+  }
 
   /** One line about where the whole screen stands, for the live region. */
   readonly statusMessage = computed(() => {
@@ -560,28 +592,83 @@ export class BrandGuideEditorComponent {
   }
 
   addRule(): void {
+    const index = this.state().rules.length;
     this.state.update((state) => ({ ...state, rules: [...state.rules, { kind: 'Do', text: '' }] }));
+
+    // A new rule opens, because writing it is what the creator pressed the button for, and takes focus.
+    this.openRule.set(index);
+    afterNextRender(
+      () => this.elementRef.nativeElement.querySelector<HTMLElement>(`[id="cp-guide-rule-${index}"]`)?.focus(),
+      { injector: this.injector },
+    );
     this.scheduleKeep();
   }
 
   removeRule(index: number): void {
     this.state.update((state) => ({ ...state, rules: state.rules.filter((_, at) => at !== index) }));
+
+    // The open rule stays the same rule: closed with it, or one place earlier when one above it went.
+    this.openRule.update((open) => (open === null || open === index ? null : open > index ? open - 1 : open));
     this.scheduleKeep();
   }
 
-  /** Moves a rule within the list. Order is the creator's, and the comparison reports it as a move. */
-  moveRule(index: number, by: -1 | 1): void {
-    const to = index + by;
+  /**
+   * A rule's move handle, from the keyboard: Up and Down move it one place, Home and End to the top or the bottom —
+   * the same keys a recipe's ingredient takes. Focus stays on the handle, which goes with the rule. Any other key is
+   * the browser's.
+   */
+  onRuleHandleKeydown(event: KeyboardEvent, index: number): void {
+    const move = handleMoveFor(event);
+    if (move === null) return;
+    event.preventDefault();
 
+    const last = this.state().rules.length - 1;
+    const to = move === 'up' ? index - 1 : move === 'down' ? index + 1 : move === 'first' ? 0 : last;
+
+    if (to < 0 || to > last || to === index) {
+      this.moveAnnouncement.set(move === 'up' || move === 'first' ? 'Already at the top.' : 'Already at the bottom.');
+      return;
+    }
+
+    this.moveRule(index, to);
+    afterNextRender(
+      () => this.elementRef.nativeElement.querySelector<HTMLElement>(`[id="cp-guide-rule-handle-${to}"]`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** A rule dropped where it was dragged to. */
+  onRuleDropped(event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) return;
+    this.moveRule(event.previousIndex, event.currentIndex);
+  }
+
+  /** Moves a rule to a place in the list and says where it went. Order is the creator's; a comparison reports a move. */
+  moveRule(from: number, to: number): void {
     this.state.update((state) => {
-      if (to < 0 || to >= state.rules.length) return state;
+      if (from < 0 || from >= state.rules.length || to < 0 || to >= state.rules.length) return state;
 
       const rules = [...state.rules];
-      [rules[index], rules[to]] = [rules[to], rules[index]];
+      const [moved] = rules.splice(from, 1);
+      rules.splice(to, 0, moved);
 
       return { ...state, rules };
     });
 
+    // The open rule goes with its rule, and the ones it passes make room.
+    this.openRule.update((open) =>
+      open === null
+        ? null
+        : open === from
+          ? to
+          : from < open && to >= open
+            ? open - 1
+            : from > open && to <= open
+              ? open + 1
+              : open,
+    );
+
+    this.moveAnnouncement.set(`Moved rule to position ${to + 1} of ${this.state().rules.length}.`);
     this.scheduleKeep();
   }
 

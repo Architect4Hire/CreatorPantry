@@ -66,7 +66,9 @@
               <p class="why">Bring it back before using it.</p>
             } @else if (doc.extraction.state !== 'Succeeded') {
               <cp-status-pill tone="warning">No text to use yet</cp-status-pill>
-              <p class="why">It can be used once there is text we can read from it.</p>
+              <p class="why"
+                >It can be used once it has text. Type the text in below, under “The words we read from it”.</p
+              >
             } @else {
               <cp-status-pill tone="neutral">Ready to use</cp-status-pill>
               <p class="why"
@@ -110,6 +112,71 @@
                     }}</div>
                   } @else if (!read.extraction.reason) {
                     <p class="state">There is no text on record for this example.</p>
+                  }
+
+                  @if (canType()) {
+                    <!-- A picture or a scan has no text to read. Typing it in is how it becomes something the guide can
+                         use, and the creator's own words are what is kept. -->
+                    @if (!typing()) {
+                      <p class="state">The guide learns from words, so to use this example, type out what it says.</p>
+                      <div class="cp-actions">
+                        <button cpButton type="button" variant="secondary" (click)="startTyping($event)">
+                          Type the text in yourself
+                        </button>
+                      </div>
+                    } @else {
+                      <form class="type" (submit)="$event.preventDefault()">
+                        <cp-field
+                          label="The text"
+                          forId="example-typed-text"
+                          [required]="true"
+                          [error]="draftError()"
+                          hint="What this file says, in its own words. Your words are kept exactly as typed."
+                        >
+                          <textarea
+                            id="example-typed-text"
+                            rows="10"
+                            [required]="true"
+                            [value]="draft()"
+                            [disabled]="saving()"
+                            (input)="onDraft($event)"
+                          ></textarea>
+                        </cp-field>
+                        <cp-field
+                          label="Where this text came from"
+                          forId="example-typed-note"
+                          [required]="true"
+                          [error]="noteError()"
+                        >
+                          <input
+                            id="example-typed-note"
+                            type="text"
+                            [required]="true"
+                            [attr.maxlength]="noteMax"
+                            autocomplete="off"
+                            [value]="note()"
+                            [disabled]="saving()"
+                            (input)="onNote($event)"
+                          />
+                        </cp-field>
+                        @if (typeFailure()) {
+                          <cp-notice tone="error" role="alert">{{ typeFailure() }}</cp-notice>
+                        }
+                        <div class="cp-actions">
+                          <button cpButton type="button" [busy]="saving()" [disabled]="saving()" (click)="saveText()">
+                            {{ saving() ? 'Saving…' : 'Save the text' }}
+                          </button>
+                          <button
+                            cpButton
+                            type="button"
+                            variant="secondary"
+                            [disabled]="saving()"
+                            (click)="stopTyping()"
+                            >Cancel</button
+                          >
+                        </div>
+                      </form>
+                    }
                   }
                 }
               }
