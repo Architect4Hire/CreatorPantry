@@ -1,0 +1,6 @@
+<cp-drawer [open]="open()" size="wide" [heading]="heading()" [description]="description()" (closeRequested)="close()">
+  <!-- Only while open, so nothing is asked of the server until the drawer is. -->
+  @if (open()) {
+    <cp-brand-style-test-drive #testDrive />
+  }
+</cp-drawer>

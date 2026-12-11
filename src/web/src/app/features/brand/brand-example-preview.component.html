@@ -1,0 +1,185 @@
+<!-- Always present, and outside the busy lines (APP-003): the one place this says it is still loading. -->
+<p class="cp-sr-only" role="status" aria-live="polite">{{
+  state().status === 'loading' ? 'Loading this example…' : text().status === 'loading' ? 'Reading its text…' : ''
+}}</p>
+
+@switch (state().status) {
+  @case ('loading') {
+    <!-- The example as it will arrive: its name and facts, then its words. -->
+    <div class="stack" aria-busy="true">
+      <cp-skeleton shape="line" [count]="4" />
+      <cp-skeleton shape="block" />
+    </div>
+  }
+  @case ('missing') {
+    <p class="state"> It may have been removed. Go back to your examples to see everything this workspace has. </p>
+  }
+  @case ('error') {
+    <p class="state" role="alert">This example couldn’t be loaded. Check your connection and try again.</p>
+    <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
+  }
+  @default {
+    @if (document(); as doc) {
+      <div class="stack">
+        <!-- What it is: its name, the file behind it, and how it is filed. -->
+        <header class="head">
+          <div class="title">
+            <h3 class="name">{{ doc.title }}</h3>
+            <p class="file">{{ doc.fileName }} · {{ fileSize(doc.sizeBytes) }}</p>
+          </div>
+          <div class="badges">
+            <!-- What state it is in, then what it is: the order a card in the library gives them. -->
+            <cp-status-pill [tone]="doc.status === 'Archived' ? 'stale' : 'neutral'">{{ doc.status }}</cp-status-pill>
+            <cp-status-pill [tone]="tone(doc.extraction.state)">{{
+              extractionLabels[doc.extraction.state]
+            }}</cp-status-pill>
+            <cp-badge tone="purple">{{ typeLabels[doc.documentType] }}</cp-badge>
+            <cp-badge tone="blue">{{ purposeLabels[doc.purpose] }}</cp-badge>
+            @for (tag of doc.tags; track tag) {
+              <cp-badge tone="neutral">{{ tag }}</cp-badge>
+            }
+          </div>
+          <div class="strip">
+            <dl cpFacts layout="across">
+              <div cpFact label="Version">{{ doc.versionNumber }}</div>
+              @if (doc.audience) {
+                <div cpFact label="For">{{ doc.audience }}</div>
+              }
+              <div cpFact label="Last changed">{{ doc.updatedAt | date: 'mediumDate' }}</div>
+            </dl>
+          </div>
+        </header>
+
+        <!-- What this example is for: the one thing the drawer lets the creator do with it. The server still decides
+             whether a file can be cited; what is said up front is only what the read of its text already shows. -->
+        <cp-topic-card heading="In your guide" headingId="example-use-heading" [headingLevel]="4" wide>
+          <!-- One line to say where it stands, then one to say why, both from the left edge like the header above. -->
+          <div class="use">
+            @if (cited().has(doc.id)) {
+              <cp-status-pill tone="success">Used in your guide</cp-status-pill>
+              <p class="why">Your guide cites this example as something it is based on.</p>
+            } @else if (!canUse()) {
+              <cp-status-pill tone="neutral">No guide yet</cp-status-pill>
+              <p class="why">Build your guide in the first step, then you can use your examples in it.</p>
+            } @else if (doc.status === 'Archived') {
+              <cp-status-pill tone="stale">On the shelf</cp-status-pill>
+              <p class="why">Bring it back before using it.</p>
+            } @else if (doc.extraction.state !== 'Succeeded') {
+              <cp-status-pill tone="warning">No text to use yet</cp-status-pill>
+              <p class="why">It can be used once there is text we can read from it.</p>
+            } @else {
+              <cp-status-pill tone="neutral">Ready to use</cp-status-pill>
+              <p class="why"
+                >Your guide will cite this example as something it is based on. Nothing else in it changes.</p
+              >
+            }
+          </div>
+          @if (problem()) {
+            <cp-notice tone="error" role="alert">{{ problem() }}</cp-notice>
+          }
+
+          @if (canUse() && !cited().has(doc.id) && doc.status !== 'Archived' && doc.extraction.state === 'Succeeded') {
+            <div cpTopicCardActions class="cp-actions">
+              <button cpButton type="button" variant="primary" [busy]="using()" [disabled]="using()" (click)="use(doc)">
+                {{ using() ? 'Adding…' : 'Use in my guide' }}
+              </button>
+            </div>
+          }
+        </cp-topic-card>
+
+        <cp-topic-card heading="The words we read from it" headingId="example-words-heading" [headingLevel]="4" wide>
+          @switch (text().status) {
+            @case ('loading') {
+              <div aria-busy="true"><cp-skeleton shape="line" [count]="4" /></div>
+            }
+            @case ('unavailable') {
+              <p class="state" role="alert">Its text couldn’t be read just now.</p>
+            }
+            @default {
+              @if (text(); as read) {
+                @if (read.status === 'ready') {
+                  @if (read.extraction.reason) {
+                    <!-- The server's own word on why there is no text, or that only the start was kept. -->
+                    <cp-notice tone="warning" role="status">{{ read.extraction.reason }}</cp-notice>
+                  }
+                  @if (read.extraction.text) {
+                    <!-- Read-only and focusable, so a keyboard reader can scroll it. Untrusted creator material:
+                         shown as text, never as markup. -->
+                    <div class="text" tabindex="0" role="region" aria-label="The text read from this example">{{
+                      read.extraction.text
+                    }}</div>
+                  } @else if (!read.extraction.reason) {
+                    <p class="state">There is no text on record for this example.</p>
+                  }
+                }
+              }
+            }
+          }
+        </cp-topic-card>
+
+        <cp-topic-card heading="Versions" headingId="example-versions-heading" [headingLevel]="4" wide>
+          @switch (versions().status) {
+            @case ('loading') {
+              <div aria-busy="true"><cp-skeleton shape="line" [count]="2" /></div>
+            }
+            @case ('unavailable') {
+              <p class="state" role="alert">Its version history couldn’t be loaded just now.</p>
+            }
+            @default {
+              <ul class="rows">
+                @for (version of versionRows(); track version.id) {
+                  <li class="row">
+                    <div class="row-main">
+                      <p class="row-title">
+                        <strong>Version {{ version.versionNumber }}</strong>
+                        @if (version.isCurrent) {
+                          <cp-status-pill tone="success">Current</cp-status-pill>
+                        }
+                      </p>
+                      <p class="row-detail">
+                        {{ version.originalFileName }} · {{ fileSize(version.sizeBytes) }} ·
+                        {{ version.createdAt | date: 'mediumDate' }}
+                      </p>
+                    </div>
+                    @if (downloadUrl(version.versionNumber); as href) {
+                      <a cpButton variant="ghost" size="sm" [href]="href" download
+                        >Download<span class="cp-sr-only"> version {{ version.versionNumber }}</span></a
+                      >
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </cp-topic-card>
+
+        <cp-topic-card heading="Where it’s used" headingId="example-usage-heading" [headingLevel]="4" wide>
+          @switch (usage().status) {
+            @case ('loading') {
+              <div aria-busy="true"><cp-skeleton shape="line" [count]="2" /></div>
+            }
+            @case ('unavailable') {
+              <p class="state" role="alert">What points at this example couldn’t be loaded just now.</p>
+            }
+            @default {
+              @if (usageHolds().length === 0) {
+                <p class="state">Nothing points at this example yet.</p>
+              } @else {
+                <ul class="rows">
+                  @for (hold of usageHolds(); track hold.holderId) {
+                    <li class="row">
+                      <span class="row-main">{{ holdLabel(hold) }}</span>
+                      <cp-status-pill [tone]="hold.isApproved ? 'success' : 'neutral'">{{
+                        hold.isApproved ? 'Approved' : 'Draft'
+                      }}</cp-status-pill>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </cp-topic-card>
+      </div>
+    }
+  }
+}

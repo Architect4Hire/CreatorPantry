@@ -2,36 +2,45 @@
      reliably announced, so a creator would hear nothing when an autosave landed. -->
 <p class="status" role="status">{{ statusMessage() }}</p>
 
-<!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. -->
-<cp-page-head [heading]="headTitle()">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
-  <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
-  <ng-container ngProjectAs="[cpPageHeadBadges]">
-    @if (guide(); as guide) {
-      <span class="version">Version {{ baseVersion() }}</span>
+<!-- What the guide is in a line: its version and where it stands. Written once, drawn in the page head on its own page
+     and as a plain row in a drawer. -->
+<ng-template #badges>
+  @if (guide(); as guide) {
+    <span class="version">Version {{ baseVersion() }}</span>
 
-      @if (isActiveVersion()) {
-        <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
-      }
-
-      @if (row(); as row) {
-        <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
-          {{ row.status }}
-        </cp-status-pill>
-      }
-
-      @if (staleSourceCount() > 0) {
-        <cp-status-pill tone="stale" icon="!">
-          {{
-            staleSourceCount() === 1
-              ? 'An example it used has been replaced'
-              : staleSourceCount() + ' examples it used have been replaced'
-          }}
-        </cp-status-pill>
-      }
+    @if (isActiveVersion()) {
+      <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
     }
-  </ng-container>
-</cp-page-head>
+
+    @if (row(); as row) {
+      <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
+        {{ row.status }}
+      </cp-status-pill>
+    }
+
+    @if (staleSourceCount() > 0) {
+      <cp-status-pill tone="stale" icon="!">
+        {{
+          staleSourceCount() === 1
+            ? 'An example it used has been replaced'
+            : staleSourceCount() + ' examples it used have been replaced'
+        }}
+      </cp-status-pill>
+    }
+  }
+</ng-template>
+
+@if (embedded) {
+  <!-- In a drawer the drawer's own heading names the guide, so there is no page head and no h1 here. -->
+  <div class="embedded-badges"><ng-container *ngTemplateOutlet="badges" /></div>
+} @else {
+  <!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. -->
+  <cp-page-head [heading]="headTitle()">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
+    <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
+    <ng-container ngProjectAs="[cpPageHeadBadges]"><ng-container *ngTemplateOutlet="badges" /></ng-container>
+  </cp-page-head>
+}
 
 @if (workflowRun; as run) {
   <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
@@ -65,11 +74,13 @@
   }
   @case ('ready') {
     @if (guide(); as guide) {
-      <p class="head-links">
-        <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
-          Version history and comparison
-        </a>
-      </p>
+      @if (!embedded) {
+        <p class="head-links">
+          <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
+            Version history and comparison
+          </a>
+        </p>
+      }
 
       @if (guide.workingVersion.isApproved) {
         <!-- Editing an approved version does not change it: the approval stays with the version it was given

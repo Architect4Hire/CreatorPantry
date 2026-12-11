@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CpAnchorNavComponent,
@@ -35,6 +36,7 @@ import {
 import { injectRouteTitle } from '../../core/route-title';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { BRAND_GUIDE_EMBED } from './brand-guide-embed';
 import {
   BrandStyleGuideCitation,
   BrandStyleGuideDetail,
@@ -149,6 +151,7 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
     WorkflowReturnNoticeComponent,
     CpPageHeadComponent,
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
     CpAnchorNavComponent,
     CpButtonComponent,
@@ -178,14 +181,20 @@ export class BrandGuideEditorComponent {
    * The guided run that deep-linked here, from `?workflowRun=` (13A.17): the back link returns to it. Read once, used
    * for that link alone, and only when it is a well-formed id.
    */
-  readonly workflowRun = workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
+  /** Set when a host shows this editor in its drawer: the ids come from it, and no page is drawn around the form. */
+  private readonly embed = inject(BRAND_GUIDE_EMBED, { optional: true });
+  protected readonly embedded = this.embed !== null;
+
+  readonly workflowRun = this.embedded
+    ? null
+    : workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly keepDelayMs = inject(BRAND_GUIDE_AUTOSAVE_DELAY_MS);
 
-  readonly workspaceSlug = this.resolveRouteParam('workspaceSlug');
-  readonly guideId = this.resolveRouteParam('guideId');
+  readonly workspaceSlug = this.embed?.workspaceSlug ?? this.resolveRouteParam('workspaceSlug');
+  readonly guideId = this.embed?.guideId ?? this.resolveRouteParam('guideId');
 
   private readonly loadStateSignal = signal<LoadState>({ status: 'loading' });
   readonly loadState = this.loadStateSignal.asReadonly();

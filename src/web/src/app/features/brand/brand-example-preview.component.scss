@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
+/* What it is, as one block: the name, the file behind it, how it is filed, then a strip of short facts. */
+.head {
+  display: grid;
+  gap: var(--cp-space-3);
+}
+
+/* The name and the file behind it are one unit, so they sit close; the rest of the block is spaced from them. */
+.title {
+  display: grid;
+  gap: var(--cp-space-1);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--cp-font-size-xl);
+  line-height: var(--cp-leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.file {
+  margin: 0;
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Pills of different heights (a status, a badge) share one centre line and the same left edge as the name. */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
+
+/* The facts share the width in equal columns, each starting at the same left edge as the rows above, held
+   between two hairlines so it reads as one strip rather than three loose figures. */
+.strip {
+  padding-block: var(--cp-space-3);
+  border-block: 1px solid var(--cp-border);
+}
+
+.strip dl {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
+@media (max-width: 30rem) {
+  .strip dl {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Where it stands, and why: the pill and its sentence share the left edge and read as one unit. */
+.use {
+  display: grid;
+  justify-items: start;
+  gap: var(--cp-space-2);
+}
+
+.why {
+  max-width: var(--cp-measure-prose);
+  margin: 0;
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-sm);
+  line-height: var(--cp-leading-normal);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+  max-width: var(--cp-measure-prose);
+  margin: 0;
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-sm);
+  line-height: var(--cp-leading-normal);
+}
+
+cp-notice {
+  max-width: var(--cp-measure-prose);
+}
+
+/* Its own words, as written: line breaks kept, long lines wrapped, and a scroll of its own when it is long. */
+.text {
+  max-height: 24rem;
+  padding: var(--cp-space-3);
+  overflow: auto;
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-surface-subtle);
+  font-size: var(--cp-font-size-sm);
+  line-height: var(--cp-leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Versions and what points at the example: rows ruled like a list, each with its words on the left and its one
+   control or pill on the right. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2) var(--cp-space-4);
+  padding-block: var(--cp-space-3);
+  border-top: 1px solid var(--cp-border);
+}
+
+.row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.row-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin: 0;
+}
+
+.row-detail {
+  margin: var(--cp-space-1) 0 0;
+  color: var(--cp-text-muted);
+  font-size: var(--cp-font-size-sm);
+  overflow-wrap: anywhere;
+}

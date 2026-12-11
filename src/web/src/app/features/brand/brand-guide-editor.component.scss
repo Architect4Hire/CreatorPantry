@@ -150,3 +150,12 @@ cp-notice {
     --cp-anchor-nav-direction: column;
   }
 }
+
+/* In a drawer the version and where it stands are one plain row above the form, where the page head's badges would be. */
+.embedded-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin-bottom: var(--cp-space-4);
+}

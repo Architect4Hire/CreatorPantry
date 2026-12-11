@@ -1,0 +1,10 @@
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+  justify-items: start;
+}
+
+.reading cp-brand-example-preview {
+  width: 100%;
+}
