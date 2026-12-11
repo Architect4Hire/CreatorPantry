@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { ConfirmService } from '../../../core/confirm.service';
 import { WorkspaceRole } from '../../../models/auth.models';
@@ -14,6 +15,8 @@ import { BrandSetupSessionService } from '../../../services/brand-setup-session.
 import { BrandSourceDocumentService } from '../../../services/brand-source-document.service';
 import { BrandStyleGuideService } from '../../../services/brand-style-guide.service';
 import { WorkspaceMembershipService } from '../../../services/workspace-membership.service';
+import { AiUsageService } from '../../../services/ai-usage.service';
+import { BrandStyleTestDriveService } from '../../../services/brand-style-test-drive.service';
 import { workflowRunFrom, workflowRunLink, workflowRunQuery } from '../../../shared/workflow-shell/workflow-return';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { BrandGuideActivateComponent } from '../../brand/brand-guide-activate.component';
@@ -107,6 +110,11 @@ let focusStep: jasmine.Spy;
 let role: WorkspaceRole;
 let getSession: jasmine.Spy;
 let listDocuments: jasmine.Spy;
+let searchLibrary: jasmine.Spy;
+let saveVersion: jasmine.Spy;
+let getDocument: jasmine.Spy;
+let getUsage: jasmine.Spy;
+let listDocumentVersions: jasmine.Spy;
 let getDetail: jasmine.Spy;
 let listVersions: jasmine.Spy;
 let getActive: jasmine.Spy;
@@ -121,6 +129,18 @@ function configure(): void {
   role = 'Owner';
   getSession = jasmine.createSpy('getSession').and.resolveTo({ status: 'none' });
   listDocuments = jasmine.createSpy('list').and.resolveTo({ status: 'ok', page: { items: [], nextCursor: null } });
+  saveVersion = jasmine.createSpy('saveVersion').and.resolveTo({ status: 'saved', result: {} });
+  searchLibrary = jasmine
+    .createSpy('searchLibrary')
+    .and.returnValue(of({ status: 'ok', page: { items: [], nextCursor: null } }));
+  getDocument = jasmine.createSpy('get').and.resolveTo({ status: 'not_found' });
+  listDocumentVersions = jasmine
+    .createSpy('listDocumentVersions')
+    .and.resolveTo({ status: 'ok', page: { items: [], nextCursor: null } });
+  getUsage = jasmine.createSpy('usage').and.resolveTo({
+    status: 'ok',
+    usage: { documentId: 'd1', versionCount: 1, storedBytes: 10, isHeld: false, holds: [] },
+  });
   getDetail = jasmine.createSpy('getDetail').and.resolveTo({ status: 'ok', guide: guide() });
   getActive = jasmine.createSpy('getActive').and.resolveTo({ status: 'none' });
   approve = jasmine.createSpy('approve').and.resolveTo({ status: 'approved', approval: {} });
@@ -151,12 +171,26 @@ function configure(): void {
       provideRouter([]),
       { provide: WorkflowStepPort, useValue: port },
       { provide: BrandSetupSessionService, useValue: { getSession } },
-      { provide: BrandSourceDocumentService, useValue: { list: listDocuments, upload: jasmine.createSpy('upload') } },
+      {
+        provide: BrandSourceDocumentService,
+        useValue: {
+          list: listDocuments,
+          upload: jasmine.createSpy('upload'),
+          searchLibrary,
+          get: getDocument,
+          listVersions: listDocumentVersions,
+          usage: getUsage,
+          versionDownloadUrl: (_slug: string, id: string, n: number) => `/download/${id}/${n}`,
+        },
+      },
       {
         provide: BrandStyleGuideService,
-        useValue: { getDetail, getActive, listVersions, approve, activate: jasmine.createSpy('activate') },
+        useValue: { getDetail, getActive, listVersions, approve, saveVersion, activate: jasmine.createSpy('activate') },
       },
       { provide: ConfirmService, useValue: { confirm: jasmine.createSpy('confirm').and.resolveTo(true) } },
+      // "Try it out" opens the test-drive page in a drawer; it asks nothing until the creator asks for samples.
+      { provide: BrandStyleTestDriveService, useValue: {} },
+      { provide: AiUsageService, useValue: { allowance: signal({ kind: 'unknown' }) } },
       {
         provide: WorkspaceMembershipService,
         useValue: {
@@ -280,6 +314,55 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
   });
 
   describe('Add writing you’re proud of', () => {
+    const summary = (id: string, title: string) => ({
+      id,
+      title,
+      documentType: 'WritingSample',
+      purpose: 'WritingStyle',
+      status: 'Active',
+      fileName: id + '.md',
+      sizeBytes: 10,
+      mediaType: 'text/markdown',
+    });
+
+    it('lists the newest examples, says which ones the guide uses, and keeps the rest for “See all”', async () => {
+      const items = ['a', 'b', 'c', 'd'].map((id) => summary(id, 'Piece ' + id));
+      listDocuments.and.resolveTo({ status: 'ok', page: { items, nextCursor: null } });
+      getDetail.and.resolveTo({
+        status: 'ok',
+        guide: guide({
+          workingVersion: { ...guide().workingVersion, sources: [{ documentId: 'b', versionNumber: 1 }] },
+        }),
+      });
+      const fixture = await render(BrandVoiceExamplesStepComponent, { run: voiceRun(), workspaceSlug: SLUG });
+
+      const rows = Array.from(root(fixture).querySelectorAll('li'));
+      expect(rows.length).toBe(3);
+      expect(rows[0].textContent).toContain('Piece a');
+      expect(rows[0].textContent).toContain('Writing sample, writing style');
+      expect(text(fixture)).not.toContain('Piece d');
+      expect(text(fixture)).toContain('You have 4 examples.');
+      expect(text(fixture)).toContain('Your guide uses one of them.');
+      expect(rows[1].textContent).toContain('Used in your guide');
+      expect(rows[0].textContent).not.toContain('Used in your guide');
+    });
+
+    it('opens the drawer straight on the example whose Read was pressed', async () => {
+      listDocuments.and.resolveTo({ status: 'ok', page: { items: [summary('a', 'Piece a')], nextCursor: null } });
+      getDocument.and.resolveTo({ status: 'not_found' });
+      const fixture = await render(BrandVoiceExamplesStepComponent, { run: voiceRun(), workspaceSlug: SLUG });
+
+      root(fixture).querySelector<HTMLButtonElement>('button[aria-label="Read Piece a"]')!.click();
+      for (let i = 0; i < 3; i++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+
+      expect(getDocument).toHaveBeenCalledWith(SLUG, 'a');
+      expect(document.body.querySelector('cp-brand-example-preview')).not.toBeNull();
+      fixture.destroy();
+    });
+
     it('says how many examples there are, and adds one in the library’s own drawer', async () => {
       const fixture = await render(BrandVoiceExamplesStepComponent, { run: voiceRun(), workspaceSlug: SLUG });
 
@@ -301,8 +384,8 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
             {
               id: 'd1',
               title: 'Spring post',
-              documentType: 'BlogPost',
-              purpose: 'VoiceExample',
+              documentType: 'WritingSample',
+              purpose: 'WritingStyle',
               status: 'Ready',
               fileName: 'a.md',
               sizeBytes: 10,
@@ -318,10 +401,216 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
 
       expect(text(fixture)).toContain('You have one example.');
     });
+
+    describe('See all your examples', () => {
+      const row = {
+        id: 'd1',
+        title: 'Spring post',
+        documentType: 'WritingSample',
+        purpose: 'WritingStyle',
+        status: 'Active',
+        fileName: 'spring.md',
+        sizeBytes: 1200,
+        mediaType: 'text/markdown',
+        channelKey: null,
+        audience: null,
+        tags: [],
+        versionNumber: 1,
+        extraction: { state: 'Succeeded' },
+        createdAt: '2026-10-01T09:00:00Z',
+        updatedAt: '2026-10-02T09:00:00Z',
+      };
+      const drawerText = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
+      const titleLink = () =>
+        Array.from(document.body.querySelectorAll<HTMLAnchorElement>('cp-brand-library .title a')).find(
+          (anchor) => anchor.textContent?.trim() === 'Spring post',
+        );
+
+      async function open() {
+        searchLibrary.and.returnValue(of({ status: 'ok', page: { items: [row], nextCursor: null } }));
+        const fixture = await render(BrandVoiceExamplesStepComponent, { run: voiceRun(), workspaceSlug: SLUG });
+        buttonNamed(fixture, 'See all your examples')!.click();
+        for (let i = 0; i < 3; i++) {
+          fixture.detectChanges();
+          await fixture.whenStable();
+        }
+        return fixture;
+      }
+
+      it('opens the brand library in a drawer, and leaves the workflow where it is', async () => {
+        const fixture = await open();
+
+        expect(linkNamed(fixture, 'See all your examples')).toBeUndefined();
+        expect(drawerText()).toContain('Your examples');
+        expect(titleLink()).toBeDefined();
+        // The library's own page head and upload belong to its page, not to a drawer beside a step.
+        expect(document.body.querySelector('cp-brand-library cp-page-head')).toBeNull();
+        // The search leads, the status pills sit under it, and the narrower filters are behind one line.
+        const filters = document.body.querySelector('cp-brand-library .drawer-filters')!;
+        const search = filters.querySelector('cp-search-field')!;
+        const pills = filters.querySelector('[cpchipgroup], .drawer-status')!;
+        expect(search.compareDocumentPosition(pills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(filters.querySelectorAll('select').length).toBe(0);
+        const more = document.body.querySelector<HTMLDetailsElement>('cp-brand-library details.more-filters')!;
+        // Kind, evidence and text state; the channel filter joins them once the channels have loaded.
+        expect(more.querySelectorAll('select').length).toBe(3);
+        expect(more.open).toBeFalse();
+        expect(TestBed.inject(Router).url).toBe('/');
+        // Read for the workspace the step was given, not for whichever route the drawer happens to sit on.
+        expect(searchLibrary.calls.mostRecent().args[0]).toBe(SLUG);
+        fixture.destroy();
+      });
+
+      it('reads the chosen example in the drawer, and comes back to the list', async () => {
+        getDocument.and.resolveTo({
+          status: 'ok',
+          document: { ...row, concurrencyToken: 't', contentChecksum: 'c', archivedAt: null },
+        });
+        const fixture = await open();
+
+        // A visible button on the card as well as the title, since a card is not itself a link.
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>('cp-brand-library button'))
+          .find((button) => button.textContent?.includes('Read this example'))!
+          .click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(getDocument).toHaveBeenCalledWith(SLUG, 'd1');
+        expect(drawerText()).toContain('spring.md');
+        expect(TestBed.inject(Router).url).toBe('/');
+
+        Array.from(document.body.querySelectorAll('button'))
+          .find((button) => button.textContent?.includes('All your examples'))!
+          .click();
+        fixture.detectChanges();
+        expect(document.body.querySelector('cp-brand-example-preview')).toBeNull();
+        expect(document.body.querySelector<HTMLElement>('cp-brand-library')!.parentElement!.hidden).toBeFalse();
+        fixture.destroy();
+      });
+
+      /** Opens the drawer on one example, read in full, and waits for it to settle. */
+      async function readExample(extractionState = 'Succeeded') {
+        getDocument.and.resolveTo({
+          status: 'ok',
+          document: {
+            ...row,
+            extraction: { state: extractionState },
+            concurrencyToken: 't',
+            contentChecksum: 'c',
+            archivedAt: null,
+          },
+        });
+        const fixture = await open();
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>('cp-brand-library button'))
+          .find((button) => button.textContent?.includes('Read this example'))!
+          .click();
+        await settle(fixture);
+        return fixture;
+      }
+      async function settle(fixture: ComponentFixture<unknown>) {
+        for (let i = 0; i < 3; i++) {
+          await fixture.whenStable();
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          fixture.detectChanges();
+        }
+      }
+      const useButton = () =>
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>('cp-brand-example-preview button')).find(
+          (button) => button.textContent?.includes('Use in my guide'),
+        );
+
+      it('shows its versions and what points at it in the drawer, and offers no page to leave for', async () => {
+        listDocumentVersions.and.resolveTo({
+          status: 'ok',
+          page: {
+            items: [
+              {
+                id: 'v1',
+                versionNumber: 1,
+                mediaType: 'text/markdown',
+                sizeBytes: 120,
+                originalFileName: 'spring.md',
+                contentChecksum: 'c',
+                createdAt: '2026-12-01T10:00:00Z',
+                isCurrent: true,
+                extraction: { state: 'Succeeded' },
+              },
+            ],
+            nextCursor: null,
+          },
+        });
+        getUsage.and.resolveTo({
+          status: 'ok',
+          usage: {
+            documentId: 'd1',
+            versionCount: 1,
+            storedBytes: 120,
+            isHeld: true,
+            holds: [
+              {
+                kind: 'StyleGuide',
+                holderId: 'g1',
+                holderName: 'Spring voice',
+                holderVersionNumber: 2,
+                sourceVersionNumber: 1,
+                isApproved: true,
+              },
+            ],
+          },
+        });
+        const fixture = await readExample();
+        const preview = document.body.querySelector('cp-brand-example-preview')!;
+
+        expect(preview.textContent).toContain('Version 1');
+        expect(preview.textContent).toContain('Current');
+        expect(preview.querySelector<HTMLAnchorElement>('a[download]')!.getAttribute('href')).toBe('/download/d1/1');
+        expect(preview.textContent).toContain('Spring voice (v2) cites version 1');
+        // Nothing sends the creator to another page, and nothing else opens on top of the drawer.
+        expect(preview.querySelector('a[target="_blank"]')).toBeNull();
+        expect(preview.textContent).not.toContain('Open its page');
+        fixture.destroy();
+      });
+
+      it('uses the example in the run’s guide by citing it, and changes nothing else in it', async () => {
+        const fixture = await readExample();
+
+        useButton()!.click();
+        await settle(fixture);
+
+        expect(saveVersion).toHaveBeenCalledOnceWith(
+          SLUG,
+          'guide-1',
+          { expectedWorkingVersionNumber: 2, sourceDocuments: { cite: [{ documentId: 'd1', versionNumber: 1 }] } },
+          jasmine.any(String),
+        );
+        fixture.destroy();
+      });
+
+      it('says in words when the guide cannot use it, and changes nothing', async () => {
+        saveVersion.and.resolveTo({ status: 'unusable_sources', sources: [] });
+        const fixture = await readExample();
+
+        useButton()!.click();
+        await settle(fixture);
+
+        expect(drawerText()).toContain('has no text we can read yet');
+        fixture.destroy();
+      });
+
+      it('offers no button for an example with no text to read yet', async () => {
+        const fixture = await readExample('Unsupported');
+
+        expect(useButton()).toBeUndefined();
+        expect(drawerText()).toContain('once there is text we can read');
+        fixture.destroy();
+      });
+    });
   });
 
   describe('Read your guide, and try it', () => {
-    it('opens the guide editor with the way back', async () => {
+    it('opens the guide editor in a drawer, without leaving the step', async () => {
       const fixture = await render(BrandVoiceGuideStepComponent, {
         run: voiceRun(),
         workspaceSlug: SLUG,
@@ -329,18 +618,48 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       });
 
       expect(text(fixture)).toContain('Sam’s kitchen voice, version 2.');
-      expect(linkNamed(fixture, 'Open your guide')!.getAttribute('href')).toBe(
-        `/${SLUG}/brand/style-guide/guide-1?workflowRun=${RUN_ID}`,
-      );
+      expect(linkNamed(fixture, 'Open your guide')).toBeUndefined();
+      const button = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+      ).find((b) => b.textContent?.includes('Open your guide'))!;
+      expect(document.body.querySelector('cp-brand-guide-editor')).toBeNull();
+
+      button.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('cp-brand-guide-editor')).not.toBeNull();
+      // Embedded: the drawer names the guide, so the editor draws no page head of its own.
+      expect(document.body.querySelector('cp-brand-guide-editor cp-page-head')).toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/');
+      fixture.destroy();
     });
 
-    it('opens Test my style on the guide’s current version with the way back', async () => {
+    it('opens Test my style on the guide’s current version in a drawer, without leaving the step', async () => {
       const fixture = await render(BrandVoiceGuideStepComponent, { run: voiceRun(), workspaceSlug: SLUG, mode: 'try' });
 
-      const href = linkNamed(fixture, 'Try it out')!.getAttribute('href')!;
-      expect(href).toContain(`/${SLUG}/brand/style-guide/guide-1/test-drive?`);
-      expect(href).toContain(`workflowRun=${RUN_ID}`);
-      expect(href).toContain('version=2');
+      expect(linkNamed(fixture, 'Try it out')).toBeUndefined();
+      const button = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+      ).find((b) => b.textContent?.includes('Try it out'))!;
+      expect(document.body.querySelector('cp-brand-style-test-drive')).toBeNull();
+
+      button.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const drive = document.body.querySelector('cp-brand-style-test-drive')!;
+      expect(drive).not.toBeNull();
+      // The drawer names the page and says which version, so the page draws no head of its own and offers no way off.
+      expect(drive.querySelector('cp-page-head')).toBeNull();
+      expect(document.body.textContent).toContain('See what version 2 of your guide does to writing');
+      expect(drive.querySelector('a[href]')).toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/');
+      fixture.destroy();
     });
 
     it('says there is no guide yet when the run holds none', async () => {
@@ -363,6 +682,11 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       const fixture = await switchOn();
 
       expect(text(fixture)).toContain('makes version 2 of “Sam’s kitchen voice” this workspace’s voice');
+      // What changes, side by side, before the button: nothing is written with now, and this will be.
+      expect(text(fixture)).toContain('Not switched on yet');
+      expect(text(fixture)).toContain('Writes with now');
+      expect(text(fixture)).toContain('No voice yet');
+      expect(text(fixture)).toContain('After switching on');
       expect(
         fixture.debugElement.query((node) => node.componentInstance instanceof BrandGuideActivateComponent),
       ).toBeNull();
@@ -388,6 +712,7 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       const fixture = await switchOn();
 
       expect(text(fixture)).toContain('It replaces “Old house voice”');
+      expect(text(fixture)).toContain('Writes with nowOld house voice');
       Array.from(root(fixture).querySelectorAll('button'))
         .find((button) => button.textContent?.trim() === 'Switch it on')!
         .click();
@@ -447,6 +772,8 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
 
       expect(port.registration()!.ready!()).toBeTrue();
       expect(text(fixture)).toContain('is switched on');
+      expect(text(fixture)).toContain('Switched on');
+      expect(text(fixture)).toContain('This workspace writes with');
       expect(focusStep).toHaveBeenCalled();
     });
 
