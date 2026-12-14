@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -5,6 +6,7 @@ import {
   CpButtonComponent,
   CpChoiceGroupComponent,
   CpChoiceOption,
+  CpDrawerComponent,
   CpFieldComponent,
   CpNoticeComponent,
   CpSkeletonComponent,
@@ -64,8 +66,10 @@ function isImage(row: BrandLibraryRow): boolean {
   standalone: true,
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     CpButtonComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
     CpFieldComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
@@ -83,6 +87,11 @@ export class ContentPipelineDocumentPickerComponent {
   readonly kind = input.required<PipelineDocumentKind>();
   readonly selected = input<ContentPipelineDocumentRef | null>(null);
   readonly disabled = input(false);
+  /**
+   * Where the library is looked through. `inline` takes the place of the way in, for a picker that is already inside
+   * a drawer, where nothing may open on top; `drawer` opens it beside the page, for a picker that is on one.
+   */
+  readonly browseIn = input<'inline' | 'drawer'>('inline');
   readonly selectedChange = output<ContentPipelineDocumentRef | null>();
 
   protected readonly library = signal<LibraryState>({ status: 'closed' });
@@ -133,7 +142,9 @@ export class ContentPipelineDocumentPickerComponent {
     return [{ id: 'file', name: state.name, status: 'error', errorMessage: state.message }];
   });
 
-  protected openLibrary(): void {
+  /** Focus goes to the button first, so that is where it returns when a drawer closes. */
+  protected openLibrary(event?: Event): void {
+    if (event?.currentTarget instanceof HTMLElement) event.currentTarget.focus();
     void this.loadLibrary();
   }
 

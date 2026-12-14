@@ -41,6 +41,35 @@
   heading="The look"
   intro="A few looks planned from the brief above, and the one shot we will write a prompt for."
 >
+  <div class="look">
+    @if (prompt().chosen; as chosen) {
+      <dl cpFacts>
+        <div cpFact label="The look and shot you picked">{{ lookPicked(chosen) }}</div>
+      </dl>
+    }
+    <div class="cp-actions">
+      <button
+        cpButton
+        type="button"
+        [variant]="prompt().chosen === null ? 'primary' : 'secondary'"
+        (click)="openLooks($event)"
+      >
+        {{ looksButton() }}
+      </button>
+    </div>
+  </div>
+</cp-form-section>
+
+<!-- Planning, waiting and choosing happen here, beside the step. The panel stays mounted with the step, so a request
+     still going is not lost by closing the drawer, and opening it again shows where it got to. Nothing is unsaved: a
+     pick is kept as it is made. -->
+<cp-drawer
+  size="wide"
+  [open]="looksOpen()"
+  heading="The look"
+  description="A few ways to shoot it, planned from the brief. Pick the shot we will write a prompt for."
+  (closeRequested)="closeLooks()"
+>
   <cp-content-pipeline-concept-panel
     [workspaceSlug]="workspaceSlug()"
     [config]="config()"
@@ -53,7 +82,10 @@
     (changed)="onPrompt($event)"
     (announced)="onAnnounced($event)"
   />
-</cp-form-section>
+  <div cpDrawerActions class="cp-actions">
+    <button cpButton type="button" variant="primary" (click)="closeLooks()">Done</button>
+  </div>
+</cp-drawer>
 
 <cp-form-section heading="Extras" intro="A brief to work from, and a picture to take cues from. Both optional.">
   <h4>A brief</h4>
@@ -63,12 +95,15 @@
   <cp-content-pipeline-document-picker
     [workspaceSlug]="workspaceSlug()"
     kind="brief"
+    browseIn="drawer"
     [selected]="prompt().brief"
     (selectedChange)="onBrief($event)"
   />
 
   <h4>A reference picture</h4>
   <cp-content-pipeline-reference-panel
+    browseIn="drawer"
+    readIn="drawer"
     [workspaceSlug]="workspaceSlug()"
     [prompt]="prompt()"
     [session]="session()"

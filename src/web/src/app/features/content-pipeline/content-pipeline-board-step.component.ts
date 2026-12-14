@@ -65,6 +65,8 @@ export class ContentPipelineBoardStepComponent {
   readonly session = input.required<CreativeContextSession>();
 
   readonly announced = output<string>();
+  /** The card this run is on, or null: the page's Finish is only meant once there is one. */
+  readonly placed = output<PipelineBoardCard | null>();
 
   private readonly readPhase = signal<ReadPhase>('loading');
   protected readonly card = signal<PipelineBoardCard | null>(null);
@@ -124,6 +126,9 @@ export class ContentPipelineBoardStepComponent {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.gone = true));
+
+    // Said as the server's answer changes, never kept: the shell asks nothing of the board itself.
+    effect(() => this.placed.emit(this.card()));
 
     // One read per piece of work, per workspace. Nothing is read while the work in hand is not this
     // workspace's, which is what `contextId` being null says.

@@ -1,9 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ContentChannel } from '../../models/brand-profile.models';
 import { ContentPipelineConfig, emptyContentPipelineConfig } from '../../models/content-pipeline.models';
 import { BrandProfileService, ContentChannelsOutcome } from '../../services/brand-profile.service';
+import { WeeklyThemesService } from '../../services/weekly-themes.service';
+import { WorkspaceSettingsService } from '../../services/workspace-settings.service';
 import { ContentPipelineSetupStepComponent } from './content-pipeline-setup-step.component';
 
 const CHANNELS: readonly ContentChannel[] = [
@@ -21,6 +24,7 @@ const CHANNELS: readonly ContentChannel[] = [
     [show]="show()"
     [bare]="bare()"
     [pictureCountDefault]="pictureCountDefault()"
+    [workspaceSlug]="workspaceSlug()"
     (changed)="apply($event)"
   />`,
 })
@@ -31,6 +35,7 @@ class HostComponent {
   readonly show = signal<'everything' | 'subject' | 'name' | 'concept' | 'defaults'>('everything');
   readonly bare = signal(false);
   readonly pictureCountDefault = signal<number | null>(null);
+  readonly workspaceSlug = signal<string | null>(null);
   readonly emitted: ContentPipelineConfig[] = [];
 
   apply(next: ContentPipelineConfig): void {
@@ -78,7 +83,22 @@ describe('ContentPipelineSetupStepComponent', () => {
   beforeEach(() => {
     channels = { status: 'found', channels: CHANNELS };
     TestBed.configureTestingModule({
-      providers: [{ provide: BrandProfileService, useValue: { listContentChannels: () => Promise.resolve(channels) } }],
+      providers: [
+        provideRouter([]),
+        { provide: BrandProfileService, useValue: { listContentChannels: () => Promise.resolve(channels) } },
+        // Read only once the themed days drawer is opened.
+        { provide: WeeklyThemesService, useValue: { getWeek: () => Promise.resolve({ status: 'found', themes: [] }) } },
+        {
+          provide: WorkspaceSettingsService,
+          useValue: {
+            get: () =>
+              Promise.resolve({
+                status: 'found',
+                workspace: { workspaceId: 'w1', name: 'Kitchen', slug: 'sams-kitchen', role: 'Owner' },
+              }),
+          },
+        },
+      ],
     });
   });
 
@@ -136,7 +156,7 @@ describe('ContentPipelineSetupStepComponent', () => {
 
     expect(byId('cp-pipeline-subject')).not.toBeNull();
     expect(byId('cp-pipeline-concept')).not.toBeNull();
-    expect(el.querySelector('[aria-label="Which day is it for?"]')).not.toBeNull();
+    expect(byId('cp-pipeline-day')).not.toBeNull();
     expect(el.textContent).toContain('When it is for');
     expect(byId('cp-pipeline-channel')).toBeNull();
     expect(el.textContent).not.toContain('How many pictures to try');
@@ -159,7 +179,7 @@ describe('ContentPipelineSetupStepComponent', () => {
     expect(byId('cp-pipeline-subject')).not.toBeNull();
     expect(byId('cp-pipeline-concept')).toBeNull();
     expect(byId('cp-pipeline-channel')).toBeNull();
-    expect(el.querySelector('[aria-label="Which day is it for?"]')).toBeNull();
+    expect(byId('cp-pipeline-day')).toBeNull();
     expect(el.textContent).not.toContain('How many pictures to try');
     expect(channelReads).withContext('nothing here asks for a channel, so none is read').toBe(0);
   });
@@ -239,7 +259,7 @@ describe('ContentPipelineSetupStepComponent', () => {
 
     expect(byId('cp-pipeline-subject')).toBeNull();
     expect(byId('cp-pipeline-concept')).toBeNull();
-    expect(el.querySelector('[aria-label="Which day is it for?"]')).toBeNull();
+    expect(byId('cp-pipeline-day')).toBeNull();
     expect(byId('cp-pipeline-channel')).not.toBeNull();
     expect(el.textContent).toContain('Add a scene element');
     expect(el.querySelector<HTMLInputElement>('input[value="3"]')!.checked).toBeTrue();
@@ -254,13 +274,47 @@ describe('ContentPipelineSetupStepComponent', () => {
   it('offers a day and no particular day, and reports the day by name', async () => {
     await mount();
 
-    const friday = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="radio"]')).find(
-      (input) => input.value === 'Friday',
-    )!;
-    friday.click();
+    const select = byId<HTMLSelectElement>('cp-pipeline-day');
+    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
+      'No particular day',
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ]);
+
+    select.value = 'Friday';
+    select.dispatchEvent(new Event('change'));
     await settle();
 
     expect(latest().day).toBe('Friday');
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(latest().day).toBeNull();
+  });
+
+  it('offers to manage themed days in a drawer beside the step, and not at all without a workspace', async () => {
+    await mount();
+    expect(buttonWith('Manage themed days')).toBeUndefined();
+    expect(el.querySelector('a[href*="themed-days"]')).toBeNull();
+
+    host.workspaceSlug.set('sams-kitchen');
+    await settle();
+
+    const open = buttonWith('Manage themed days');
+    expect(open).toBeTruthy();
+    expect(document.querySelector('cp-themed-days')).toBeNull();
+
+    open.click();
+    await settle();
+
+    expect(document.querySelector('cp-themed-days')).not.toBeNull();
   });
 
   it('asks for no day where its caller says a day means nothing, and keeps every other question', async () => {
@@ -268,7 +322,7 @@ describe('ContentPipelineSetupStepComponent', () => {
     host.showDay.set(false);
     await settle();
 
-    expect(el.querySelector('[aria-label="Which day is it for?"]')).toBeNull();
+    expect(byId('cp-pipeline-day')).toBeNull();
     expect(byId('cp-pipeline-channel')).not.toBeNull();
     expect(el.textContent).toContain('How many pictures to try');
   });

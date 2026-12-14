@@ -25,3 +25,12 @@
 .arriving {
   max-width: var(--cp-measure-field);
 }
+
+/* The library looked through: the search, then what it found. In a drawer this is the whole body, whose own
+   children have no gap, so the room between the parts is said here rather than borrowed from the picker's host. */
+.library {
+  display: grid;
+  gap: var(--cp-space-5);
+  align-content: start;
+  padding-block-end: var(--cp-space-4);
+}

@@ -29,6 +29,7 @@ import {
   VARIANT_COUNT_CHOICES,
 } from '../../models/content-pipeline.models';
 import { DAYS_OF_WEEK, DayOfWeek } from '../../models/content-seed.models';
+import { ThemedDaysDrawerComponent } from '../workspace-settings/themed-days-drawer.component';
 import { BrandProfileService } from '../../services/brand-profile.service';
 
 /** One editable row in a scene or style list. The id keeps a field's label and error attached while rows move. */
@@ -85,6 +86,7 @@ type ChannelsState =
     CpFormSectionComponent,
     CpNoticeComponent,
     RouterLink,
+    ThemedDaysDrawerComponent,
   ],
   templateUrl: './content-pipeline-setup-step.component.html',
   styleUrl: './content-pipeline-setup-step.component.scss',
@@ -132,18 +134,21 @@ export class ContentPipelineSetupStepComponent implements OnInit {
    */
   readonly pictureCountDefault = input<number | null>(null);
   /**
-   * Where the workspace's themed days are managed, or null to offer no way there.
+   * The workspace whose themed days this step can open in a drawer, or null to offer no way to them.
    *
-   * Handed in rather than built here: this step is hosted by more than one page and reads no route of its own,
-   * so only its host knows which workspace the link belongs to.
+   * Handed in rather than read from a route: this step is hosted by more than one page, so only its host knows
+   * which workspace it is working in.
    */
-  readonly themedDaysLink = input<readonly string[] | null>(null);
+  readonly workspaceSlug = input<string | null>(null);
   /**
    * Where recipe ideas for this run's work are asked for, or null when the run has no filed work yet. Handed
-   * in for the same reason as {@link themedDaysLink}: only the host knows the work and the workspace.
+   * in for the same reason as {@link workspaceSlug}: only the host knows the work and the workspace.
    */
   readonly recipeIdeasLink = input<readonly string[] | null>(null);
   readonly changed = output<ContentPipelineConfig>();
+
+  /** The themed days, opened beside this step rather than on a page of their own. */
+  protected readonly themedDaysOpen = signal(false);
 
   protected readonly limits = CONTENT_PIPELINE_LIMITS;
   protected readonly days = DAYS_OF_WEEK;
@@ -216,12 +221,17 @@ export class ContentPipelineSetupStepComponent implements OnInit {
     );
   }
 
+  /** Takes focus first, so closing the drawer hands it back to the button that opened it. */
+  protected openThemedDays(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.themedDaysOpen.set(true);
+  }
+
   protected setChannel(key: string): void {
     this.emit({ channelKey: key === '' ? null : key });
   }
 
-  protected setDay(values: readonly string[]): void {
-    const value = values[0] ?? '';
+  protected setDay(value: string): void {
     this.emit({ day: value === '' ? null : (value as DayOfWeek) });
   }
 
@@ -268,8 +278,8 @@ export class ContentPipelineSetupStepComponent implements OnInit {
     this.emit({ style: this.textOf(this.styleRows()) });
   }
 
-  protected dayValue(): readonly string[] {
-    return [this.config().day ?? ''];
+  protected dayValue(): string {
+    return this.config().day ?? '';
   }
 
   protected variantValue(): readonly string[] {

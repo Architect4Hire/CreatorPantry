@@ -1,6 +1,8 @@
-<cp-page-head [heading]="pageTitle">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'settings']">Workspace settings</a>
-</cp-page-head>
+@if (!embedded) {
+  <cp-page-head [heading]="pageTitle">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'settings']">Workspace settings</a>
+  </cp-page-head>
+}
 
 <section class="themed-days" aria-label="Themed days">
   <!-- Always present, and outside the busy form (APP-003): one place the page says it is still loading. -->

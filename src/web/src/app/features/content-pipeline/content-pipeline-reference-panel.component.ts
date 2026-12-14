@@ -22,6 +22,7 @@ import {
   CpBadgeComponent,
   CpButtonComponent,
   CpCardGridComponent,
+  CpDrawerComponent,
   CpFieldComponent,
   CpGeneratedComponent,
   CpNoticeComponent,
@@ -89,6 +90,7 @@ const CHOOSE_FAILURES: Readonly<Record<Exclude<CreativeContextReferenceOutcome, 
     NgTemplateOutlet,
     CpBadgeComponent,
     CpButtonComponent,
+    CpDrawerComponent,
     CpFieldComponent,
     CpGeneratedComponent,
     CpNoticeComponent,
@@ -128,6 +130,13 @@ export class ContentPipelineReferencePanelComponent implements OnInit {
    * the host's on one surface or skip a level on the other.
    */
   readonly headingLevel = input(5);
+  /** Passed to the picker: a panel that is already inside a drawer browses the library inline. */
+  readonly browseIn = input<'inline' | 'drawer'>('inline');
+  /**
+   * Where a reading is followed and taken. On a page it opens in a drawer, so the page keeps its place; inside
+   * something that is already a drawer, where nothing may open on top, it stays in line.
+   */
+  readonly readIn = input<'inline' | 'drawer'>('inline');
   /** The run of pictures this work has made, if it has made one: where "this run's pictures" come from. */
   readonly runOperationId = input<string | null>(null);
   readonly changed = output<ContentPipelinePromptState>();
@@ -209,6 +218,16 @@ export class ContentPipelineReferencePanelComponent implements OnInit {
     const index = run.images.findIndex((image) => image.id === picture.generatedImageId);
 
     return index === -1 ? null : { image: run.images[index], position: index + 1, total: run.images.length };
+  });
+
+  /** True while the reading drawer is open, on a page. */
+  protected readonly readingOpen = signal(false);
+
+  /** True once something has been asked: asking again is a second reading, so the button then only reviews. */
+  protected readonly hasReading = computed(() => {
+    const kind = this.tracker.phase().kind;
+
+    return kind === 'submitting' || kind === 'watching' || kind === 'ready' || kind === 'failed';
   });
 
   protected readonly busyChoosing = computed(() => this.choosing().status === 'working');
@@ -356,6 +375,7 @@ export class ContentPipelineReferencePanelComponent implements OnInit {
    * loses only what is on screen: the picture stays chosen, and can be read again.
    */
   protected discardReading(): void {
+    this.readingOpen.set(false);
     this.forgetReading();
     this.changed.emit({ ...this.prompt(), referenceRequestId: null });
     this.announced.emit('The reading is discarded. Nothing was taken from it.');
@@ -477,6 +497,20 @@ export class ContentPipelineReferencePanelComponent implements OnInit {
     this.note.set(value.slice(0, REFERENCE_IMAGE_NOTE_MAX_LENGTH));
   }
 
+  /** The page's one button: asks the first time, and reopens what was asked after that. */
+  protected openReading(event: Event): void {
+    // So closing the drawer returns focus to this button, which a click does not give it in every browser.
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+
+    const asks = !this.hasReading();
+    this.readingOpen.set(true);
+    if (asks) void this.read();
+  }
+
+  protected closeReading(): void {
+    this.readingOpen.set(false);
+  }
+
   protected async read(): Promise<void> {
     const picture = this.picture();
     if (picture === null || this.pictureGone()) return;
@@ -522,6 +556,7 @@ export class ContentPipelineReferencePanelComponent implements OnInit {
     // 'reference' rather than 'creator': they chose this wording, but they did not write it, so it is still
     // labelled as generated and still asks before being replaced.
     this.changed.emit({ ...latest, finalPrompt: reading.prompt, promptSource: 'reference' });
+    this.readingOpen.set(false);
     this.announced.emit('The reference wording is now your prompt.');
   }
 

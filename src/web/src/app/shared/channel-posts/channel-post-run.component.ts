@@ -82,7 +82,7 @@ export interface ChannelPostRunWording {
 /** The Content Pipeline's wording, and the default — it was the first caller. */
 export const PIPELINE_CHANNEL_POST_WORDING: ChannelPostRunWording = {
   chooseIntro:
-    'Pick where these words are going. Your usual channels are already ticked; add or drop any of them. Each channel gets its own post, written to that channel’s own length.',
+    'Pick where these words are going. Each channel gets its own post, written to that channel’s own length.',
   noWork:
     'There is nothing to write about yet. Go back and give this piece of work a title, a recipe or an idea first.',
   forbidden: 'You do not have permission to write posts in this workspace. Ask an Owner or Editor to run this step.',
@@ -365,6 +365,23 @@ export class ChannelPostRunComponent {
     return this.channels()
       .filter((channel) => channel.isActive && !written.has(channel.key))
       .map((channel) => ({ value: channel.key, label: channel.displayName }));
+  });
+
+  /**
+   * The chooser's intro: the surface's own words, and — only when the workspace has usual channels to start
+   * from — the sentence saying so. A workspace with none has nothing ticked, and a sentence claiming otherwise
+   * would be wrong on the page.
+   */
+  protected readonly chooseIntro = computed(() =>
+    this.channelDefaults().length > 0
+      ? `${this.wording().chooseIntro} Your usual channels are already ticked; add or drop any of them.`
+      : this.wording().chooseIntro,
+  );
+
+  /** The ask, counting what is chosen: "Write 3 posts" confirms the choice where "Write the posts" only names it. */
+  protected readonly askLabel = computed(() => {
+    const count = this.chosen().length;
+    return count === 0 ? 'Write the posts' : count === 1 ? 'Write the post' : `Write ${count} posts`;
   });
 
   protected readonly blocked = computed(() => allowanceBlocksNewRequests(this.allowance()));

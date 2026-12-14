@@ -1,44 +1,3 @@
-<!-- Always here, so the sentence is heard when it is set; the skeleton is the idea coming. -->
-<p class="cp-sr-only" role="status">{{ state().status === 'generating' ? 'Putting an idea together…' : '' }}</p>
-@if (state().status === 'generating') {
-  <div aria-busy="true" data-testid="idea-loading"><cp-skeleton shape="block" /></div>
-}
-
-@if (state().status === 'unavailable') {
-  <cp-notice tone="error" role="alert">
-    An idea could not be put together just now.
-    <button cpButton type="button" variant="secondary" size="sm" (click)="tryAnother()">Try again</button>
-  </cp-notice>
-}
-
-@if (recipeRefused()) {
-  <cp-notice tone="error" role="alert">
-    The recipe linked to this run couldn't be read, so no idea was made. It may have been archived or removed. Go back a
-    step to link another recipe or remove the link.
-    <button cpButton type="button" variant="secondary" size="sm" (click)="tryAnother()">Try again</button>
-  </cp-notice>
-}
-
-@if (refusedPins().length > 0) {
-  <cp-notice tone="error" role="alert">
-    Some of what you are keeping cannot be used, so no idea was made. Nothing you chose has been changed.
-  </cp-notice>
-  <ul class="refused">
-    @for (pin of refusedPins(); track pin.name) {
-      <li>
-        <span class="refused-label">{{ pin.label }}</span>
-        <span class="refused-message">{{ pin.message }}</span>
-        <button cpButton type="button" variant="secondary" size="sm" (click)="release(pin.name)">
-          Stop keeping {{ pin.label.toLowerCase() }}
-        </button>
-      </li>
-    }
-  </ul>
-  <div class="cp-actions">
-    <button cpButton type="button" variant="primary" (click)="tryAnother()">Try again</button>
-  </div>
-}
-
 @if (offersStatedFacets()) {
   <cp-form-section heading="What you already know" intro="Every idea will use what you pick here.">
     <cp-field-row>
@@ -103,131 +62,198 @@
   </cp-form-section>
 }
 
-@if (seed() === null && state().status === 'idle') {
+<!-- Asking for an idea happens in a drawer beside this step, so it can be walked away from: what is
+     shown here is the idea the creator picked, and the button that opens the drawer until they have. -->
+@if (!accepted() && !drawerOpen()) {
   <div class="cp-actions suggest">
-    <button cpButton type="button" variant="primary" (click)="tryAnother()">Suggest an idea</button>
+    <button cpButton type="button" variant="primary" (click)="openSuggestion($event)">{{ suggestLabel() }}</button>
   </div>
 }
 
-@if (seed(); as idea) {
-  <cp-form-section
-    heading="The idea"
-    [intro]="
-      accepted()
-        ? 'This is the idea you picked.'
-        : 'Change any part yourself, or keep the parts you like and try again for the rest.'
-    "
-  >
-    <p class="description">{{ idea.description }}</p>
+@if (accepted()) {
+  <ng-container [ngTemplateOutlet]="ideaSection" />
+}
 
-    @if (builtAround(); as title) {
-      <p class="cp-muted">Built around your recipe, {{ title }}.</p>
-    } @else if (builtAroundSubject(); as name) {
-      <p class="cp-muted">Built around what you called it, {{ name }}.</p>
+<cp-drawer
+  heading="Suggest an idea"
+  description="Nothing is picked until you pick it. Cancel leaves the run as it was."
+  size="wide"
+  [open]="drawerOpen()"
+  (closeRequested)="cancelSuggestion()"
+>
+  @if (drawerOpen()) {
+    <!-- Always here, so the sentence is heard when it is set; the skeleton is the idea coming. -->
+    <p class="cp-sr-only" role="status">{{ state().status === 'generating' ? 'Putting an idea together…' : '' }}</p>
+    @if (state().status === 'generating') {
+      <div aria-busy="true" data-testid="idea-loading"><cp-skeleton shape="block" /></div>
     }
 
-    @switch (recipeMismatch()) {
-      @case ('picked_before_linking') {
-        <cp-notice tone="warning" role="status">
-          You picked this idea before linking a recipe, so it is not about that recipe.
-          <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
-            Suggest one for the recipe
-          </button>
-        </cp-notice>
-      }
-      @case ('other_recipe') {
-        <cp-notice tone="warning" role="status">
-          This idea was built around a different recipe, or an earlier version of the one linked now.
-          <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
-            Suggest one for the recipe
-          </button>
-        </cp-notice>
-      }
-      @case ('recipe_unlinked') {
-        <cp-notice tone="warning" role="status">
-          This idea was built around a recipe that is no longer linked to this run.
-          <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
-            Suggest a new idea
-          </button>
-        </cp-notice>
-      }
-      @case ('subject_changed') {
-        <cp-notice tone="warning" role="status">
-          You have renamed what this picture is of since picking this idea, so the idea is about the earlier name.
-          <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
-            Suggest one for the new name
-          </button>
-        </cp-notice>
-      }
-    }
-
-    @if (needsSafetyCaution()) {
-      <!-- Shown because this idea's method carries a caution. A method without one renders nothing here: that
-           means no caution has been attached, never that a technique is safe. -->
-      <cp-notice tone="warning" role="note">
-        This method needs care. Follow tested guidance from an authoritative source for times, temperatures and storage
-        — nothing here is a food-safety instruction.
+    @if (state().status === 'unavailable') {
+      <cp-notice tone="error" role="alert">
+        An idea could not be put together just now.
+        <button cpButton type="button" variant="secondary" size="sm" (click)="tryAnother()">Try again</button>
       </cp-notice>
     }
 
-    <ul class="facets">
-      @for (row of rows(); track row.name) {
-        <li>
-          @if (row.options.length > 0 && !accepted()) {
-            <!-- The library's own select, so it is drawn as every other one is. It names the select for a screen
-                 reader, so the label beside it is not read a second time. -->
-            <span class="facet-label" aria-hidden="true">{{ row.label }}</span>
-            <cp-select-field class="facet-value" [label]="row.label">
-              <select
-                [id]="'cp-pipeline-facet-' + row.name"
-                [name]="'pipelineFacet' + row.name"
-                [ngModel]="row.key"
-                (ngModelChange)="setFacet(row.name, $event)"
-              >
-                @for (option of row.options; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
-            </cp-select-field>
-          } @else {
-            <span class="facet-label">{{ row.label }}</span>
-            <span class="facet-value">{{ row.displayName }}</span>
-          }
-          @if (row.pinned) {
-            <cp-badge tone="neutral">You asked for this</cp-badge>
-          }
-          @if (row.fromRecipe) {
-            <cp-badge tone="neutral">From your recipe</cp-badge>
-          }
-          @if (row.keepable && !accepted()) {
-            <button
-              cpButton
-              type="button"
-              variant="text"
-              size="sm"
-              [attr.aria-pressed]="isKept(row.name)"
-              [attr.aria-label]="
-                (isKept(row.name) ? 'Stop keeping ' : 'Keep ') + row.label.toLowerCase() + ': ' + row.displayName
-              "
-              (click)="toggleKeep(row.name)"
-            >
-              {{ isKept(row.name) ? 'Keeping' : 'Keep' }}
-            </button>
-          }
-        </li>
-      }
-    </ul>
+    @if (recipeRefused()) {
+      <cp-notice tone="error" role="alert">
+        The recipe linked to this run couldn't be read, so no idea was made. It may have been archived or removed. Go
+        back a step to link another recipe or remove the link.
+        <button cpButton type="button" variant="secondary" size="sm" (click)="tryAnother()">Try again</button>
+      </cp-notice>
+    }
 
-    <div class="cp-actions">
-      @if (accepted()) {
-        <button cpButton type="button" variant="secondary" (click)="changeIdea()">Change the idea</button>
-      } @else {
-        <button cpButton type="button" variant="primary" (click)="accept()">Pick this idea</button>
-        <button cpButton type="button" variant="secondary" (click)="tryAnother()">Try another</button>
+    @if (refusedPins().length > 0) {
+      <cp-notice tone="error" role="alert">
+        Some of what you are keeping cannot be used, so no idea was made. Nothing you chose has been changed.
+      </cp-notice>
+      <ul class="refused">
+        @for (pin of refusedPins(); track pin.name) {
+          <li>
+            <span class="refused-label">{{ pin.label }}</span>
+            <span class="refused-message">{{ pin.message }}</span>
+            <button cpButton type="button" variant="secondary" size="sm" (click)="release(pin.name)">
+              Stop keeping {{ pin.label.toLowerCase() }}
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="cp-actions">
+        <button cpButton type="button" variant="primary" (click)="tryAnother()">Try again</button>
+      </div>
+    }
+
+    @if (!accepted()) {
+      <ng-container [ngTemplateOutlet]="ideaSection" />
+    }
+  }
+  <div cpDrawerActions class="cp-actions">
+    @if (state().status === 'shown') {
+      <button cpButton type="button" variant="primary" (click)="accept()">Pick this idea</button>
+      <button cpButton type="button" variant="secondary" (click)="tryAnother()">Try another</button>
+    }
+    <button cpButton type="button" variant="text" (click)="cancelSuggestion()">Cancel</button>
+  </div>
+</cp-drawer>
+
+<ng-template #ideaSection>
+  @if (seed(); as idea) {
+    <cp-form-section
+      heading="The idea"
+      [intro]="
+        accepted()
+          ? 'This is the idea you picked.'
+          : 'Change any part yourself, or keep the parts you like and try again for the rest.'
+      "
+    >
+      <p class="description">{{ idea.description }}</p>
+
+      @if (builtAround(); as title) {
+        <p class="cp-muted">Built around your recipe, {{ title }}.</p>
+      } @else if (builtAroundSubject(); as name) {
+        <p class="cp-muted">Built around what you called it, {{ name }}.</p>
       }
-    </div>
-  </cp-form-section>
-}
+
+      @switch (recipeMismatch()) {
+        @case ('picked_before_linking') {
+          <cp-notice tone="warning" role="status">
+            You picked this idea before linking a recipe, so it is not about that recipe.
+            <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
+              Suggest one for the recipe
+            </button>
+          </cp-notice>
+        }
+        @case ('other_recipe') {
+          <cp-notice tone="warning" role="status">
+            This idea was built around a different recipe, or an earlier version of the one linked now.
+            <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
+              Suggest one for the recipe
+            </button>
+          </cp-notice>
+        }
+        @case ('recipe_unlinked') {
+          <cp-notice tone="warning" role="status">
+            This idea was built around a recipe that is no longer linked to this run.
+            <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
+              Suggest a new idea
+            </button>
+          </cp-notice>
+        }
+        @case ('subject_changed') {
+          <cp-notice tone="warning" role="status">
+            You have renamed what this picture is of since picking this idea, so the idea is about the earlier name.
+            <button cpButton type="button" variant="secondary" size="sm" (click)="suggestForRecipe()">
+              Suggest one for the new name
+            </button>
+          </cp-notice>
+        }
+      }
+
+      @if (needsSafetyCaution()) {
+        <!-- Shown because this idea's method carries a caution. A method without one renders nothing here: that
+             means no caution has been attached, never that a technique is safe. -->
+        <cp-notice tone="warning" role="note">
+          This method needs care. Follow tested guidance from an authoritative source for times, temperatures and
+          storage — nothing here is a food-safety instruction.
+        </cp-notice>
+      }
+
+      <ul class="facets">
+        @for (row of rows(); track row.name) {
+          <li>
+            @if (row.options.length > 0 && !accepted()) {
+              <!-- The library's own select, so it is drawn as every other one is. It names the select for a screen
+                   reader, so the label beside it is not read a second time. -->
+              <span class="facet-label" aria-hidden="true">{{ row.label }}</span>
+              <cp-select-field class="facet-value" [label]="row.label">
+                <select
+                  [id]="'cp-pipeline-facet-' + row.name"
+                  [name]="'pipelineFacet' + row.name"
+                  [ngModel]="row.key"
+                  (ngModelChange)="setFacet(row.name, $event)"
+                >
+                  @for (option of row.options; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </cp-select-field>
+            } @else {
+              <span class="facet-label">{{ row.label }}</span>
+              <span class="facet-value">{{ row.displayName }}</span>
+            }
+            @if (row.pinned) {
+              <cp-badge tone="neutral">You asked for this</cp-badge>
+            }
+            @if (row.fromRecipe) {
+              <cp-badge tone="neutral">From your recipe</cp-badge>
+            }
+            @if (row.keepable && !accepted()) {
+              <button
+                cpButton
+                type="button"
+                variant="text"
+                size="sm"
+                [attr.aria-pressed]="isKept(row.name)"
+                [attr.aria-label]="
+                  (isKept(row.name) ? 'Stop keeping ' : 'Keep ') + row.label.toLowerCase() + ': ' + row.displayName
+                "
+                (click)="toggleKeep(row.name)"
+              >
+                {{ isKept(row.name) ? 'Keeping' : 'Keep' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (accepted()) {
+        <div class="cp-actions">
+          <button cpButton type="button" variant="secondary" (click)="changeIdea($event)">Change the idea</button>
+        </div>
+      }
+    </cp-form-section>
+  }
+</ng-template>
 
 @if (offersBriefChoice()) {
   <cp-form-section
