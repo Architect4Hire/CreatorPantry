@@ -114,7 +114,7 @@ function stepIndexOf(part: SocialStudioPart): number {
 /** The run's sentences on the studio's own page, where what the posts are about is a step or two back (AU.5.3). */
 export const SOCIAL_STUDIO_POST_WORDING: ChannelPostRunWording = {
   chooseIntro:
-    'Pick where these words are going. Your usual channels are already ticked; add or drop any of them. Each channel gets its own post, written to that channel’s own length, about what you chose in the steps before this one.',
+    'Pick where these words are going. Each channel gets its own post, written to that channel’s own length, about what you chose in the steps before this one.',
   noWork:
     'There is nothing to write about yet. Go back to the first step to link a recipe or write a few lines, and the channels will be offered here.',
   forbidden:
@@ -128,7 +128,7 @@ export const SOCIAL_STUDIO_POST_WORDING: ChannelPostRunWording = {
 const HOSTED_POST_WORDING: ChannelPostRunWording = {
   ...SOCIAL_STUDIO_POST_WORDING,
   chooseIntro:
-    'Pick where these words are going. Your usual channels are already ticked; add or drop any of them. Each channel gets its own post, written to that channel’s own length, about what you chose in the first step.',
+    'Pick where these words are going. Each channel gets its own post, written to that channel’s own length, about what you chose in the first step.',
   noWork:
     'There is nothing to write about yet. Go back to the first step to link a recipe or write a few lines, and the channels will be offered here.',
 };

@@ -41,11 +41,7 @@
   }
 
   @if (showChooser()) {
-    <cp-form-section
-      heading="Choose where they go"
-      [intro]="wording().chooseIntro"
-      [sectionId]="sectionIdPrefix() + '-choose'"
-    >
+    <cp-form-section heading="Choose where they go" [intro]="chooseIntro()" [sectionId]="sectionIdPrefix() + '-choose'">
       @if (creativeContextId() === null) {
         <cp-notice tone="warning" role="status">{{ wording().noWork }}</cp-notice>
       } @else if (options().length === 0) {
@@ -62,6 +58,10 @@
           (valueChange)="onChosen($event)"
           [idPrefix]="sectionIdPrefix() + '-channel'"
         />
+        <!-- Beside the channels it is about, not under a disabled button. -->
+        @if (chosen().length === 0) {
+          <p class="cp-muted">Tick at least one channel to carry on.</p>
+        }
       }
 
       @switch (tracker.phase().kind) {
@@ -88,16 +88,12 @@
 
       <div class="cp-actions">
         <button cpButton type="button" variant="primary" [disabled]="!canAsk()" (click)="ask()">
-          {{ chosen().length === 1 ? 'Write the post' : 'Write the posts' }}
+          {{ askLabel() }}
         </button>
         @if (hasPosts()) {
           <button cpButton type="button" variant="text" (click)="closeChooser()">Not now</button>
         }
       </div>
-
-      @if (chosen().length === 0 && options().length > 0) {
-        <p class="cp-muted">Tick at least one channel to carry on.</p>
-      }
     </cp-form-section>
   }
 

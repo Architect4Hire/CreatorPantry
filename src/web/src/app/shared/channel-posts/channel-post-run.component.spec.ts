@@ -339,6 +339,13 @@ describe('ChannelPostRunComponent', () => {
       .map((node) => node.value);
 
     expect(ticked).toEqual(['instagram', 'pinterest']);
+    expect(text()).toContain('Your usual channels are already ticked');
+  });
+
+  it('does not claim usual channels are ticked when the workspace has none', async () => {
+    expect(host.defaults()).toEqual([]);
+
+    expect(text()).not.toContain('already ticked');
   });
 
   it('holds the ask until a channel is ticked, and says what is missing', async () => {
@@ -349,6 +356,19 @@ describe('ChannelPostRunComponent', () => {
     await settle();
 
     expect(button('Write the post')?.disabled).toBeFalse();
+  });
+
+  it('counts what is ticked on the button, so the choice is confirmed where it is acted on', async () => {
+    expect(button('Write the posts')).not.toBeNull();
+
+    tick('instagram');
+    await settle();
+    expect(button('Write the post')).not.toBeNull();
+
+    tick('pinterest');
+    tick('blog');
+    await settle();
+    expect(button('Write 3 posts')).not.toBeNull();
   });
 
   it('holds the ask while the account’s allowance will not cover it', async () => {
@@ -375,7 +395,7 @@ describe('ChannelPostRunComponent', () => {
     tick('pinterest');
     await settle();
 
-    await clickWriting('Write the posts');
+    await clickWriting('Write 2 posts');
 
     expect(service.requests).toEqual([{ creativeContextId: 'ctx-1', channelKeys: ['instagram', 'pinterest'] }]);
     expect(host.state().requestId).toBe('r-1');

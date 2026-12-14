@@ -63,7 +63,7 @@ export function cpComboboxResultsLabel(count: number): string {
     <!-- Decoration, not a control: aria-hidden, and no pointer events of its own, so a pointer aimed at it
          lands on the input underneath and opens the list exactly as a click anywhere else in the box does. It
          is here because without it the control is indistinguishable from a plain text field; see onClick. -->
-    <span class="caret" aria-hidden="true" [class.open]="isOpen()" [class.disabled]="disabled()">▾</span>
+    <span class="caret" aria-hidden="true" [class.open]="isOpen()" [class.disabled]="disabled()"></span>
 
     <!-- Always in the DOM so the popup can be controlled by id even while closed, which keeps aria-controls
          pointing at something real rather than at an element that comes and goes. -->
@@ -115,17 +115,25 @@ export function cpComboboxResultsLabel(count: number): string {
         inset-block: 0;
         display: flex;
         align-items: center;
-        color: var(--cp-text-muted);
-        font-size: var(--cp-font-size-sm);
         pointer-events: none;
-        transition: transform 0.15s ease;
+        transition: transform var(--cp-duration-fast) var(--cp-ease);
+      }
+      /* The chevron the workspace switcher's menu draws (cp-menu-select), in the muted ink so it follows the theme. */
+      .caret::after {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-top: -0.2rem;
+        border-right: 2px solid var(--cp-text-muted);
+        border-bottom: 2px solid var(--cp-text-muted);
+        transform: rotate(45deg);
       }
       /* Turning over says "open" by shape as well as by the list appearing. Reduced motion is handled globally. */
       .caret.open {
         transform: rotate(180deg);
       }
-      .caret.disabled {
-        color: var(--cp-text-faint);
+      .caret.disabled::after {
+        border-color: var(--cp-text-faint);
       }
       .popup {
         position: absolute;
@@ -137,23 +145,32 @@ export function cpComboboxResultsLabel(count: number): string {
         margin: 0;
         padding: var(--cp-space-1);
         list-style: none;
-        border: 1px solid var(--cp-border);
+        border: 1px solid var(--cp-card-edge);
         border-radius: var(--cp-radius-md);
         background: var(--cp-surface);
-        box-shadow: var(--cp-shadow-lg);
+        box-shadow: var(--cp-shadow-md);
       }
       .option {
         display: flex;
         flex-direction: column;
         justify-content: center;
         min-height: 2.5rem;
-        padding: var(--cp-space-1) var(--cp-space-2);
+        padding: var(--cp-space-2) var(--cp-space-3);
         border-radius: var(--cp-radius-sm);
         border-inline-start: 3px solid transparent;
         color: var(--cp-text);
-        font-size: var(--cp-font-size-sm);
+        font: 500 var(--cp-font-size-sm) / 1.2 var(--cp-font-sans);
         cursor: pointer;
         overflow-wrap: anywhere;
+      }
+      .option:hover {
+        background: var(--cp-surface-subtle);
+      }
+      /* The chosen one reads as the menu's does: a soft action-colour fill and a heavier label, with a ✓. */
+      .option[aria-selected='true'] {
+        background: var(--cp-primary-soft);
+        color: var(--cp-primary-text);
+        font-weight: 700;
       }
       /* The active option shifts in weight and gains an edge marker, not only a hue. */
       .option.active {

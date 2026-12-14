@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +19,7 @@ import {
   CpButtonComponent,
   CpChoiceGroupComponent,
   CpChoiceOption,
+  CpDrawerComponent,
   CpFieldComponent,
   CpFieldRowComponent,
   CpFormSectionComponent,
@@ -235,12 +237,14 @@ type SubjectMismatch = 'picked_before_linking' | 'other_recipe' | 'recipe_unlink
   selector: 'cp-content-pipeline-idea-step',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     CpSelectFieldComponent,
     CpSkeletonComponent,
     FormsModule,
     CpBadgeComponent,
     CpButtonComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
     CpFieldComponent,
     CpFieldRowComponent,
     CpFormSectionComponent,
@@ -327,6 +331,16 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
   /** True when the brief on the run is no longer simply what its choice makes. */
   protected readonly briefEdited = computed(() => isContentPipelineBriefEdited(this.draft()));
   protected readonly state = signal<IdeaState>({ status: 'idle' });
+
+  /** The suggestion is being worked on in the drawer. Closing it any way but picking is a cancel. */
+  protected readonly drawerOpen = signal(false);
+  /** The idea the creator had picked when the drawer opened over it, so cancelling gives it back. */
+  private restore: ContentSeed | null = null;
+
+  /** Idle, the button asks; with an idea or an answer already waiting (after a refresh, say), it reopens them. */
+  protected readonly suggestLabel = computed(() =>
+    this.state().status === 'idle' ? 'Suggest an idea' : 'Review the idea',
+  );
   /** A code the creator typed or pasted, to come back to an idea they or someone else already had. */
   protected readonly tokenEntry = signal('');
 
@@ -988,8 +1002,37 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
     this.run(null);
   }
 
+  /** Ask for an idea, or reopen the one that is waiting. Takes focus first, so closing hands it back here. */
+  protected openSuggestion(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.drawerOpen.set(true);
+    if (this.state().status === 'idle') this.tryAnother();
+  }
+
+  /**
+   * Walk away from the suggestion. Nothing was picked, so nothing is lost: the request in flight stops, and the run
+   * goes back to what it had — the idea it had picked, if it had one, or no idea at all.
+   */
+  protected cancelSuggestion(): void {
+    this.request?.unsubscribe();
+    this.request = null;
+    this.ideaAwaitsName.set(false);
+
+    const restore = this.restore;
+    this.restore = null;
+    this.drawerOpen.set(false);
+    this.state.set({ status: 'idle' });
+
+    const draft = this.draft();
+    this.changed.emit({ ...draft, seed: { ...draft.seed, lastToken: restore?.token ?? null, accepted: restore } });
+    this.announced.emit(restore === null ? 'Cancelled. No idea was picked.' : 'Cancelled. Your picked idea is kept.');
+  }
+
   protected reproduce(): void {
-    if (this.canReproduce()) this.run(this.tokenEntry().trim());
+    if (!this.canReproduce()) return;
+
+    if (this.accepted() === null) this.drawerOpen.set(true);
+    this.run(this.tokenEntry().trim());
   }
 
   protected setTokenEntry(value: string): void {
@@ -1012,6 +1055,8 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
       config: onlyIdea ? { ...draft.config, briefSource: 'Idea', brief: state.seed.description } : draft.config,
       seed: { ...draft.seed, lastToken: state.seed.token, accepted: state.seed },
     });
+    this.restore = null;
+    this.drawerOpen.set(false);
     this.announced.emit('Idea picked.');
   }
 
@@ -1021,9 +1066,13 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
    * No confirmation: nothing is lost that one click cannot put back, and the steps that will depend on a picked
    * idea do not exist yet. When they do, this is where that question belongs.
    */
-  protected changeIdea(): void {
+  protected changeIdea(event?: Event): void {
     const accepted = this.accepted();
     if (accepted === null) return;
+
+    if (event?.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.restore = accepted;
+    this.drawerOpen.set(true);
 
     const draft = this.draft();
     this.state.set({ status: 'shown', seed: accepted });
@@ -1040,6 +1089,8 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
     const draft = this.draft();
     if (draft.seed.accepted === null) return;
 
+    this.restore = draft.seed.accepted;
+    this.drawerOpen.set(true);
     this.changed.emit({ ...draft, seed: { ...draft.seed, accepted: null } });
     this.run(null);
   }

@@ -39,10 +39,17 @@
   font-weight: 600;
 }
 
-/* A picker is as wide as the reading measure allows and no wider, so the badge and Keep stay on its line. */
+/* Every picker is the same width whatever its option reads ("Blog", "Process in action"), so the column of them
+   lines up and the badge and Keep sit in the same place on each row. It gives way on a narrow screen. */
 cp-select-field.facet-value {
-  max-width: var(--cp-measure-field);
+  flex: 0 1 18rem;
+  width: 18rem;
+  max-width: 100%;
   font-weight: 400;
+}
+
+cp-select-field.facet-value select {
+  width: 100%;
 }
 
 .refused-message {

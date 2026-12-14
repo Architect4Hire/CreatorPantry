@@ -1,6 +1,8 @@
 :host {
   display: grid;
   gap: var(--cp-space-4);
+  /* The room under the last thing here keeps it off the rule that closes the section it sits in. */
+  padding-block-end: var(--cp-space-5);
 }
 
 .heading {
@@ -80,4 +82,13 @@
   display: grid;
   gap: var(--cp-space-2);
   align-content: start;
+}
+
+/* The reading in its drawer: the drawer's body has no gap of its own, so the parts are spaced here, with room
+   under the last so the Done row is not against it. */
+.readout {
+  display: grid;
+  gap: var(--cp-space-4);
+  align-content: start;
+  padding-block-end: var(--cp-space-4);
 }

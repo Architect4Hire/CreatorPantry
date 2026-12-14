@@ -1,11 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { CpBadgeComponent, CpFieldComponent, CpFormSectionComponent, CpNoticeComponent } from '@creator-pantry/ui';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal, viewChild } from '@angular/core';
+import {
+  CpBadgeComponent,
+  CpButtonComponent,
+  CpDrawerComponent,
+  CpFactComponent,
+  CpFactsComponent,
+  CpFieldComponent,
+  CpFormSectionComponent,
+  CpNoticeComponent,
+} from '@creator-pantry/ui';
 
 import { FormsModule } from '@angular/forms';
 
 import {
   CONTENT_PIPELINE_BRIEF_SOURCE_LABELS,
   CONTENT_PIPELINE_LIMITS,
+  ContentPipelineChosenShot,
   ContentPipelineDocumentRef,
   ContentPipelineDraft,
   ContentPipelinePromptState,
@@ -13,6 +23,7 @@ import {
   linkedRecipeKey,
 } from '../../models/content-pipeline.models';
 import { LinkedRecipe } from '../../models/creative-context.models';
+import { PHOTOGRAPHY_SHOT_KIND_LABELS } from '../../models/photography-concept.models';
 import { CreativeContextSession } from '../../services/creative-context-session';
 import { ContentPipelineConceptPanelComponent } from './content-pipeline-concept-panel.component';
 import { ContentPipelineDocumentPickerComponent } from './content-pipeline-document-picker.component';
@@ -41,6 +52,10 @@ import { ContentPipelineReferencePanelComponent } from './content-pipeline-refer
   imports: [
     FormsModule,
     CpBadgeComponent,
+    CpButtonComponent,
+    CpDrawerComponent,
+    CpFactComponent,
+    CpFactsComponent,
     CpFieldComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
@@ -111,6 +126,42 @@ export class ContentPipelinePromptStepComponent {
 
   /** The prompt section is only worth showing once there is a shot to write one for. */
   protected readonly hasPick = computed(() => this.prompt().chosen !== null);
+
+  /** True while the drawer holding the looks is open. */
+  protected readonly looksOpen = signal(false);
+
+  private readonly looksPanel = viewChild(ContentPipelineConceptPanelComponent);
+
+  /** What the button says: ask for looks, choose among the ones already planned, or change the choice. */
+  protected readonly looksButton = computed(() =>
+    this.prompt().chosen !== null
+      ? 'Change the look'
+      : this.prompt().conceptRequestId !== null
+        ? 'Choose a look'
+        : 'Plan some looks',
+  );
+
+  /**
+   * Focus goes to the button first, so that is where it returns when the drawer closes. Pressing 'Plan some looks' is
+   * the ask: the drawer opens on looks on their way, not on a second button to press. With looks already there, or a
+   * choice made, it only opens.
+   */
+  protected openLooks(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    // Only the button that says it plans is an ask; changing or choosing from what is there never spends anything.
+    const asks = this.prompt().chosen === null && this.prompt().conceptRequestId === null;
+    this.looksOpen.set(true);
+    if (asks) this.looksPanel()?.startIfNew();
+  }
+
+  protected closeLooks(): void {
+    this.looksOpen.set(false);
+  }
+
+  /** The pick, in words: the look, and which of its shots. */
+  protected lookPicked(chosen: ContentPipelineChosenShot): string {
+    return `${chosen.label} — ${PHOTOGRAPHY_SHOT_KIND_LABELS[chosen.shotKind]}`;
+  }
 
   protected onPrompt(next: ContentPipelinePromptState): void {
     this.changed.emit({ ...this.draft(), prompt: next });

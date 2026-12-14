@@ -8,6 +8,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  InjectionToken,
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -89,6 +90,17 @@ interface RetiredRow {
 
 const HISTORY_PAGE_SIZE = 5;
 
+/**
+ * Provided by a host that shows the themed days beside the page it belongs to (a drawer) rather than as a page of
+ * their own. It names the workspace, because there is no route segment to read it from, and it is also how the
+ * component knows to leave out the page head the host already has.
+ */
+export interface ThemedDaysEmbed {
+  readonly workspaceSlug: string;
+}
+
+export const THEMED_DAYS_EMBED = new InjectionToken<ThemedDaysEmbed>('THEMED_DAYS_EMBED');
+
 const EMPTY_WEEK: WeekDraft = {
   Monday: null,
   Tuesday: null,
@@ -153,6 +165,7 @@ export class ThemedDaysComponent {
   /** The page's name, from its own route: what `cp-page-head` prints as the one `h1`. */
   protected readonly pageTitle = injectRouteTitle();
   private readonly route = inject(ActivatedRoute);
+  private readonly embed = inject(THEMED_DAYS_EMBED, { optional: true });
   private readonly service = inject(WeeklyThemesService);
   private readonly workspaces = inject(WorkspaceSettingsService);
   private readonly confirmService = inject(ConfirmService);
@@ -160,7 +173,9 @@ export class ThemedDaysComponent {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly workspaceSlug = this.resolveWorkspaceSlug();
+  /** Shown in a drawer: the host has the heading and the way back, so this draws the form alone. */
+  protected readonly embedded = this.embed !== null;
+  protected readonly workspaceSlug = this.embed?.workspaceSlug ?? this.resolveWorkspaceSlug();
   protected readonly days = WEEK_DAYS;
   protected readonly limits = WEEKLY_THEME_LIMITS;
   /** The days drawn while the week loads (AU.6.4): a few, not a count of the real ones. */

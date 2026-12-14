@@ -53,15 +53,25 @@ async function mount(draft?: Partial<ContentPipelineDraft>): Promise<void> {
   await settle();
 }
 
+let conceptAsks = 0;
+
 const neverAnswers = (): Observable<AiWatchOperationOutcome> => of<AiWatchOperationOutcome>();
 
 describe('ContentPipelinePromptStepComponent', () => {
   beforeEach(() => {
+    conceptAsks = 0;
     const ai = { request: () => Promise.resolve({ status: 'unavailable' as const }), watch: neverAnswers };
+    const concepts = {
+      request: () => {
+        conceptAsks += 1;
+        return Promise.resolve({ status: 'unavailable' as const });
+      },
+      watch: neverAnswers,
+    };
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: PhotographyConceptService, useValue: ai },
+        { provide: PhotographyConceptService, useValue: concepts },
         { provide: ImagePromptService, useValue: ai },
         { provide: ReferenceImageService, useValue: ai },
         {
@@ -217,6 +227,61 @@ describe('ContentPipelinePromptStepComponent', () => {
       expect(labelledBy).withContext('aria-labelledby').toBeTruthy();
       expect(el.querySelector('#' + labelledBy)?.textContent?.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  describe('planning the looks in a drawer', () => {
+    const press = async (label: string): Promise<void> => {
+      Array.from(document.body.querySelectorAll('button'))
+        .find((button) => button.textContent?.trim() === label)!
+        .click();
+      await settle();
+    };
+    const buttonNamed = (label: string): HTMLButtonElement | undefined =>
+      Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim() === label);
+
+    it('offers one button, and pressing it is the ask — there is no second button to press in the drawer', async () => {
+      const base = emptyContentPipelineDraft();
+      await mount({ config: { ...base.config, brief: 'Tomato soup in a blue bowl' } });
+
+      const open = el.querySelector<HTMLButtonElement>('cp-form-section .cp-actions button')!;
+      expect(open.textContent?.trim()).toBe('Plan some looks');
+      expect(conceptAsks).toBe(0);
+
+      open.click();
+      await settle();
+
+      expect(conceptAsks).toBe(1);
+      expect(buttonNamed('Done')).toBeTruthy();
+    });
+
+    it('shows the pick on the page, and changing it opens the drawer without asking for anything new', async () => {
+      const base = emptyContentPipelineDraft();
+      await mount({
+        config: { ...base.config, brief: 'Tomato soup in a blue bowl' },
+        prompt: { ...base.prompt, chosen: CHOSEN },
+      });
+
+      expect(el.textContent).toContain('Warm morning — ');
+      expect(buttonNamed('Plan some looks')).toBeUndefined();
+
+      await press('Change the look');
+
+      expect(conceptAsks).toBe(0);
+      expect(buttonNamed('Done')).toBeTruthy();
+    });
+
+    it('closes from Done, and the panel is still there to be reopened where it got to', async () => {
+      const base = emptyContentPipelineDraft();
+      await mount({ config: { ...base.config, brief: 'Tomato soup in a blue bowl' } });
+      await press('Plan some looks');
+
+      await press('Done');
+      expect(el.querySelector('cp-drawer .panel')).toBeNull();
+
+      await press('Plan some looks');
+      // Reopening a set already asked for asks nothing new.
+      expect(conceptAsks).toBe(1);
+    });
   });
 
   it('holds the prompt back until a shot has been picked, and says why', async () => {
