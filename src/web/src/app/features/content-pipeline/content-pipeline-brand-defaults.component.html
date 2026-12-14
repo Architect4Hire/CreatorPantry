@@ -17,10 +17,11 @@
     }
 
     @if (brandStatus() !== 'loading') {
-      <!-- With no brand there is one short fact and one button, so they share a line; a brand's facts are
-         several and some are long, so they stay stacked above their actions. -->
-      <div [class.run-line]="!hasBrand()">
-        <dl cpFacts>
+      <!-- Facts above, actions below a rule. With no brand the facts are two short figures (the picture count, the
+         look), so they are read as a strip side by side; a brand's are several and some are long, so they stack.
+         Each link sits with the fact it acts on, so the footer holds only what acts on the whole run. -->
+      <div class="summary">
+        <dl cpFacts [layout]="hasBrand() ? 'stacked' : 'across'">
           @if (channelNames().length > 0) {
             <div cpFact label="Posts are written for">
               <span class="values">
@@ -66,6 +67,9 @@
                 <span class="values">
                   <cp-badge tone="purple">{{ active.name }}</cp-badge>
                   <span class="cp-muted">Version {{ active.versionNumber }}</span>
+                  @if (guideLink(); as link) {
+                    <a cpButton variant="text" size="sm" [routerLink]="link">Edit the look</a>
+                  }
                 </span>
                 @if (state.guide.styleLines.length > 0) {
                   <ul class="lines">
@@ -97,15 +101,12 @@
           }
         </dl>
 
-        <div class="cp-actions">
+        <div class="cp-actions run-actions">
           @if (showAdjust()) {
             <button cpButton type="button" variant="secondary" (click)="adjust($event)">Adjust for this run</button>
           }
           @if (hasBrand()) {
             <a cpButton variant="text" [routerLink]="brandLink()">Brand settings</a>
-          }
-          @if (guideLink(); as link) {
-            <a cpButton variant="text" [routerLink]="link">Edit the look</a>
           }
         </div>
       </div>

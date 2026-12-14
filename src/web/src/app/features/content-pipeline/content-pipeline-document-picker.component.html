@@ -8,80 +8,120 @@
     <span class="chosen-title">{{ chosen.title }}</span>
     <button cpButton type="button" variant="text" size="sm" [disabled]="disabled()" (click)="clear()">Remove</button>
   </div>
+} @else if (browseIn() === 'drawer') {
+  <!-- On a page: the way in stays where it is, and the library is browsed beside it, so the creator can leave it
+       without losing their place. -->
+  <ng-container *ngTemplateOutlet="entry" />
+
+  <cp-drawer
+    size="wide"
+    [open]="library().status !== 'closed'"
+    heading="My library"
+    [description]="
+      imagesOnly() ? 'Pick a photograph to take cues from.' : 'Pick something you have written about this shoot.'
+    "
+    (closeRequested)="closeLibrary()"
+  >
+    @if (library().status !== 'closed') {
+      <ng-container *ngTemplateOutlet="browse" />
+    }
+    <div cpDrawerActions class="cp-actions">
+      <button cpButton type="button" variant="secondary" (click)="closeLibrary()">Cancel</button>
+    </div>
+  </cp-drawer>
 } @else {
-  @switch (library().status) {
-    @case ('closed') {
-      <div class="cp-actions">
-        <button cpButton type="button" variant="secondary" size="sm" [disabled]="disabled()" (click)="openLibrary()">
-          Choose from my library
-        </button>
-      </div>
+  <!-- Inside something that is already a drawer, where nothing may open on top: the library takes the place of
+       the way in, and Back returns to it. -->
+  @if (library().status === 'closed') {
+    <ng-container *ngTemplateOutlet="entry" />
+  } @else {
+    <ng-container *ngTemplateOutlet="browse" />
+  }
+}
 
-      <cp-uploader
-        label="Or add a new one"
-        [hint]="imagesOnly() ? 'A photograph, up to 20 MB.' : 'A brief, up to 20 MB.'"
-        [accept]="accept()"
-        [items]="uploadItems()"
-        (filesSelected)="onFiles($event)"
-        (cancel)="onCancelUpload()"
-        (retry)="onRetryUpload()"
-        (remove)="onCancelUpload()"
-      />
+<!-- The ways to have something: from the library, or a new file. -->
+<ng-template #entry>
+  <div class="cp-actions">
+    <button cpButton type="button" variant="secondary" size="sm" [disabled]="disabled()" (click)="openLibrary($event)">
+      Choose from my library
+    </button>
+  </div>
 
-      @if (upload(); as state) {
-        @if (state.status === 'failed') {
-          <cp-notice tone="error" role="alert">{{ state.message }}</cp-notice>
-        }
-        @if (state.status === 'uploading') {
-          <p class="cp-muted" role="status">Adding {{ state.name }} to your library…</p>
+  <cp-uploader
+    label="Or add a new one"
+    [hint]="imagesOnly() ? 'A photograph, up to 20 MB.' : 'A brief, up to 20 MB.'"
+    [accept]="accept()"
+    [items]="uploadItems()"
+    (filesSelected)="onFiles($event)"
+    (cancel)="onCancelUpload()"
+    (retry)="onRetryUpload()"
+    (remove)="onCancelUpload()"
+  />
+
+  @if (upload(); as state) {
+    @if (state.status === 'failed') {
+      <cp-notice tone="error" role="alert">{{ state.message }}</cp-notice>
+    }
+    @if (state.status === 'uploading') {
+      <p class="cp-muted" role="status">Adding {{ state.name }} to your library…</p>
+    }
+  }
+</ng-template>
+
+<!-- Looking through the library, and choosing one. -->
+<ng-template #browse>
+  <div class="library">
+    @switch (library().status) {
+      @case ('loading') {
+        <!-- The library's field and choices, arriving as a few lines. -->
+        <div class="arriving" aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
+      }
+      @case ('unavailable') {
+        <cp-notice tone="error" role="alert">
+          Your library could not be read just now.
+          <button cpButton type="button" variant="secondary" size="sm" (click)="loadLibrary()">Try again</button>
+        </cp-notice>
+        @if (browseIn() === 'inline') {
+          <div class="cp-actions">
+            <button cpButton type="button" variant="text" size="sm" (click)="closeLibrary()">Back</button>
+          </div>
         }
       }
-    }
-    @case ('loading') {
-      <!-- The library's field and choices, arriving as a few lines. -->
-      <div class="arriving" aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
-    }
-    @case ('unavailable') {
-      <cp-notice tone="error" role="alert">
-        Your library could not be read just now.
-        <button cpButton type="button" variant="secondary" size="sm" (click)="loadLibrary()">Try again</button>
-      </cp-notice>
-      <div class="cp-actions">
-        <button cpButton type="button" variant="text" size="sm" (click)="closeLibrary()">Back</button>
-      </div>
-    }
-    @default {
-      <cp-field label="Search your library" forId="cp-pipeline-doc-search" hint="Type part of the name.">
-        <input
-          id="cp-pipeline-doc-search"
-          name="pipelineDocSearch"
-          type="search"
-          autocomplete="off"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-        />
-      </cp-field>
+      @default {
+        <cp-field label="Search your library" forId="cp-pipeline-doc-search" hint="Type part of the name.">
+          <input
+            id="cp-pipeline-doc-search"
+            name="pipelineDocSearch"
+            type="search"
+            autocomplete="off"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </cp-field>
 
-      <div class="cp-actions">
-        <button cpButton type="button" variant="secondary" size="sm" (click)="loadLibrary()">Search</button>
-        <button cpButton type="button" variant="text" size="sm" (click)="closeLibrary()">Back</button>
-      </div>
+        <div class="cp-actions">
+          <button cpButton type="button" variant="secondary" size="sm" (click)="loadLibrary()">Search</button>
+          @if (browseIn() === 'inline') {
+            <button cpButton type="button" variant="text" size="sm" (click)="closeLibrary()">Back</button>
+          }
+        </div>
 
-      @if (choices().length === 0) {
-        <p class="cp-muted">Nothing in your library matches that.</p>
-      } @else {
-        @if (noUsableRows()) {
-          <cp-notice role="note">
-            None of these is an image, so none can be read as a reference. Search for one, or add a photograph.
-          </cp-notice>
-        }
-        <cp-choice-group label="Choose one" [options]="choices()" [value]="[]" (valueChange)="choose($event)" />
-        @if (library(); as state) {
-          @if (state.status === 'ready' && state.more) {
-            <p class="cp-muted">There are more than these. Type more of the name to narrow the list.</p>
+        @if (choices().length === 0) {
+          <p class="cp-muted">Nothing in your library matches that.</p>
+        } @else {
+          @if (noUsableRows()) {
+            <cp-notice role="note">
+              None of these is an image, so none can be read as a reference. Search for one, or add a photograph.
+            </cp-notice>
+          }
+          <cp-choice-group label="Choose one" [options]="choices()" [value]="[]" (valueChange)="choose($event)" />
+          @if (library(); as state) {
+            @if (state.status === 'ready' && state.more) {
+              <p class="cp-muted">There are more than these. Type more of the name to narrow the list.</p>
+            }
           }
         }
       }
     }
-  }
-}
+  </div>
+</ng-template>

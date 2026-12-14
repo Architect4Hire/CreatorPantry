@@ -253,7 +253,8 @@ async function mount(draft: ContentPipelineDraft = emptyContentPipelineDraft()):
   fixture = TestBed.createComponent(HostComponent);
   host = fixture.componentInstance;
   host.draft.set(draft);
-  el = fixture.nativeElement;
+  // The suggestion is in a drawer, which moves to the body while open: read the whole document.
+  el = document.body;
   await settle();
 }
 
@@ -510,6 +511,109 @@ describe('ContentPipelineIdeaStepComponent', () => {
     expect(el.textContent).toContain('Develop a Thai main course');
   });
 
+  describe('the suggestion drawer', () => {
+    const drawer = (): HTMLElement | null => document.querySelector('cp-drawer [role="dialog"], cp-drawer .panel');
+
+    it('keeps the idea out of the page until it is picked: asking opens the drawer, and the page shows no suggestion', async () => {
+      await mount();
+      expect(buttonWith('Suggest an idea')).toBeTruthy();
+      expect(document.querySelector('cp-drawer')?.textContent).not.toContain('Cancel');
+
+      await click('Suggest an idea');
+
+      expect(buttonWith('Cancel')).toBeTruthy();
+      // The page's own button is gone while the drawer has the suggestion.
+      expect(
+        Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Suggest an idea'),
+      ).toEqual([]);
+      expect(drawer() ?? document.querySelector('cp-drawer')).not.toBeNull();
+    });
+
+    it('can be cancelled while the idea is still being made, which stops the request and leaves no idea', async () => {
+      await mount();
+      await click('Suggest an idea');
+      expect(el.querySelector('[data-testid="idea-loading"]')).not.toBeNull();
+
+      await click('Cancel');
+
+      expect(buttonWith('Cancel')).toBeUndefined();
+      expect(buttonWith('Suggest an idea')).toBeTruthy();
+      expect(latest().seed.accepted).toBeNull();
+      expect(latest().seed.lastToken).toBeNull();
+      expect(host.announcements).toContain('Cancelled. No idea was picked.');
+
+      // The answer that arrives after cancelling is not shown and not kept.
+      await answer({ status: 'found', seed: seed() });
+      expect(el.textContent).not.toContain('Develop a Thai main course');
+      expect(latest().seed.lastToken).toBeNull();
+    });
+
+    it('can be cancelled over a suggestion, and nothing is picked', async () => {
+      await mount();
+      await click('Suggest an idea');
+      await answer({ status: 'found', seed: seed() });
+      expect(el.textContent).toContain('Develop a Thai main course');
+
+      await click('Cancel');
+
+      expect(el.textContent).not.toContain('Develop a Thai main course');
+      expect(latest().seed).toEqual(jasmine.objectContaining({ accepted: null, lastToken: null }));
+      expect(buttonWith('Suggest an idea')).toBeTruthy();
+    });
+
+    it('gives back the picked idea when the creator opens it to change it and then cancels', async () => {
+      await mount();
+      await click('Suggest an idea');
+      await answer({ status: 'found', seed: seed() });
+      await click('Pick this idea');
+
+      // Picking closes the drawer, and the page shows the picked idea.
+      expect(buttonWith('Cancel')).toBeUndefined();
+      expect(el.textContent).toContain('This is the idea you picked.');
+
+      await click('Change the idea');
+      expect(buttonWith('Cancel')).toBeTruthy();
+
+      await click('Cancel');
+
+      expect(latest().seed.accepted?.token).toBe('abc-123');
+      expect(latest().seed.lastToken).toBe('abc-123');
+      expect(host.announcements).toContain('Cancelled. Your picked idea is kept.');
+      expect(buttonWith('Cancel')).toBeUndefined();
+      expect(el.textContent).toContain('This is the idea you picked.');
+    });
+
+    it('reopens an idea that was waiting after a reload, instead of opening a drawer by itself', async () => {
+      const base = emptyContentPipelineDraft();
+      await mount({ ...base, seed: { lastToken: 'abc-123', keep: {}, accepted: null } });
+      await answer({ status: 'found', seed: seed() });
+
+      expect(buttonWith('Cancel')).toBeUndefined();
+      expect(buttonWith('Suggest an idea')).toBeUndefined();
+
+      await click('Review the idea');
+
+      expect(el.textContent).toContain('Develop a Thai main course');
+      expect(buttonWith('Pick this idea')).toBeTruthy();
+      // Reopening asks for nothing new.
+      expect(queries.length).toBe(1);
+    });
+
+    it('treats Escape and the close control as Cancel', async () => {
+      await mount();
+      await click('Suggest an idea');
+      await answer({ status: 'found', seed: seed() });
+
+      const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+      expect(close).not.toBeNull();
+      close!.click();
+      await settle();
+
+      expect(buttonWith('Cancel')).toBeUndefined();
+      expect(latest().seed.accepted).toBeNull();
+    });
+  });
+
   describe('choosing what to work from', () => {
     const IDEA = 'Develop a Thai main course using the stir-fry method.';
     const MINE = 'A tight crop of the first slice.';
@@ -676,7 +780,7 @@ describe('ContentPipelineIdeaStepComponent', () => {
       host = fixture.componentInstance;
       host.draft.set(draft);
       host.recipe.set(LINKED);
-      el = fixture.nativeElement;
+      el = document.body;
       await settle();
     }
 
@@ -1147,7 +1251,7 @@ describe('ContentPipelineIdeaStepComponent', () => {
       host = fixture.componentInstance;
       host.draft.set(NAMED());
       host.recipe.set({ recipeId: 'rec-1', recipeVersionId: 'ver-1', title: 'Fattoush' } as LinkedRecipe);
-      el = fixture.nativeElement;
+      el = document.body;
       await settle();
 
       expect(nameRequests.length).toBe(0);

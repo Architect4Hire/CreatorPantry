@@ -26,11 +26,11 @@ export const CONTENT_PIPELINE_ROUTES: Routes = [
   {
     path: `${CONTEXT_ROUTE_SEGMENT}/:${CONTEXT_ROUTE_PARAM}/:step`,
     loadComponent: () => import('./content-pipeline-shell.component').then((m) => m.ContentPipelineShellComponent),
-    data: { title: 'Content Pipeline' },
+    data: { title: 'Make a picture and posts from one idea' },
   },
   {
     path: ':step',
     loadComponent: () => import('./content-pipeline-shell.component').then((m) => m.ContentPipelineShellComponent),
-    data: { title: 'Content Pipeline' },
+    data: { title: 'Make a picture and posts from one idea' },
   },
 ];

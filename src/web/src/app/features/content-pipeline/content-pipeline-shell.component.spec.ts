@@ -129,6 +129,11 @@ function keptFor(contextId: string): ContentPipelineKeptRun | null {
  * is kept on this device for that context, and it is the one this device last had open. `unfiled` is a whole
  * draft from before runs lived on a context, sitting on this device alone.
  */
+/** What reading the work's card on the board answers: not on it, unless a spec says otherwise. */
+let boardAnswer: { status: 'none' } | { status: 'found'; card: { id: string; title: string; column: 'Idea' } } = {
+  status: 'none',
+};
+
 async function create(
   options: {
     run?: ContentPipelineDraft;
@@ -196,6 +201,7 @@ async function create(
       provideRouter([
         { path: ':workspaceSlug/workflows/content-pipeline', children: CONTENT_PIPELINE_ROUTES },
         { path: ':workspaceSlug/workflows', component: ElsewhereComponent },
+        { path: ':workspaceSlug/content-board/:cardId', component: ElsewhereComponent },
       ]),
       // The real device store, over the real localStorage: what is kept where is what these specs are about.
       {
@@ -205,7 +211,10 @@ async function create(
       { provide: CreativeContextService, useValue: server },
       {
         provide: ContentBoardService,
-        useValue: { pipelineCard: () => of({ status: 'none' }), commitPipeline: () => of({ status: 'unavailable' }) },
+        useValue: {
+          pipelineCard: () => of(boardAnswer),
+          commitPipeline: () => of({ status: 'unavailable' }),
+        },
       },
       { provide: RecipeService, useValue: library },
       // The reference panel's library picker and linked-asset card. Nothing here chooses a library picture, so
@@ -340,11 +349,13 @@ function text(): string {
   return root().textContent ?? '';
 }
 
+/** On the page, or in a drawer a step has opened: a drawer moves itself to the body while it is open. */
 function button(label: string): HTMLButtonElement | null {
-  return (
-    (Array.from(root().querySelectorAll('button')).find((each) => each.textContent?.trim() === label) as
-      HTMLButtonElement | undefined) ?? null
-  );
+  const named = (scope: ParentNode): HTMLButtonElement | null =>
+    (Array.from(scope.querySelectorAll('button')).find((each) => each.textContent?.trim() === label) as
+      HTMLButtonElement | undefined) ?? null;
+
+  return named(root()) ?? named(document.body);
 }
 
 /** Continue is never disabled (AU.5.4): a step that is not ready holds it with `aria-disabled` instead. */
@@ -523,7 +534,7 @@ describe('ContentPipelineShellComponent', () => {
     await create();
 
     expect(root().querySelectorAll('h1').length).toBe(1);
-    expect(root().querySelector('cp-page-head h1')?.textContent).toContain('Content Pipeline');
+    expect(root().querySelector('cp-page-head h1')?.textContent).toContain('Make a picture and posts from one idea');
     expect(root().querySelector('cp-page-head .lede')?.textContent).toContain('one step at a time');
 
     const crumb = root().querySelector('cp-page-head a[cpBackLink]') as HTMLAnchorElement;
@@ -593,12 +604,17 @@ describe('ContentPipelineShellComponent', () => {
     expect(words[1]).toBe('Not started');
   });
 
-  it('names the step with a focusable heading and moves focus to it', async () => {
+  it('names the step with a focusable heading, leaves focus alone on arrival, and moves it there on a step change', async () => {
     await create();
 
     const heading = root().querySelector<HTMLElement>('#cp-pipeline-step-heading')!;
     expect(heading.getAttribute('tabindex')).toBe('-1');
-    expect(document.activeElement).toBe(heading);
+    // Opening or reloading the page outlines nothing: focus is only moved by the creator's own move.
+    expect(document.activeElement).not.toBe(heading);
+
+    await click('Continue');
+
+    expect(document.activeElement).toBe(root().querySelector('#cp-pipeline-step-heading'));
   });
 
   it('announces a move between steps politely, and says nothing on arrival', async () => {
@@ -606,7 +622,7 @@ describe('ContentPipelineShellComponent', () => {
 
     const live = root().querySelector('[role="status"][aria-live="polite"]')!;
     expect(live.classList).toContain('cp-sr-only');
-    // Nothing yet: focus landing on the heading is what announces the step you arrive on.
+    // Nothing yet: the page head has just been read, and arrival moves no focus.
     expect(live.textContent?.trim()).toBe('');
 
     await click('Continue');
@@ -964,6 +980,49 @@ describe('ContentPipelineShellComponent', () => {
     // The last step: nothing here has to be answered, and leaving is always offered.
     expect(button('Continue')).toBeNull();
     expect(await menuLabels()).toContain('Save and exit');
+  });
+
+  describe('finishing, on the last step', () => {
+    afterEach(() => (boardAnswer = { status: 'none' }));
+
+    it('offers Finish where Continue would be, held until the run is on the board, and says what is missing', async () => {
+      await create({ run: { ...reachedImages(), furthestStep: 'finish' }, url: `${RUN}/finish` });
+
+      const finish = button('Finish')!;
+      expect(finish).not.toBeNull();
+      expect(finish.getAttribute('aria-disabled')).toBe('true');
+
+      await click('Finish');
+
+      expect(router.url).withContext('it stays on the step').toBe(`${RUN}/finish`);
+      expect(root().querySelector('[data-testid="needed"]')?.textContent).toContain('Add this run to your board');
+    });
+
+    it('opens the run’s card once it is on the board', async () => {
+      boardAnswer = { status: 'found', card: { id: 'card-9', title: 'Soda bread', column: 'Idea' } };
+      await create({ run: { ...reachedImages(), furthestStep: 'finish' }, url: `${RUN}/finish` });
+
+      expect(button('Finish')!.getAttribute('aria-disabled')).toBeNull();
+      expect(root().querySelector('[data-testid="needed"]')).toBeNull();
+
+      await click('Finish');
+
+      expect(router.url).toBe(`/${SLUG}/content-board/card-9`);
+    });
+
+    it('stops keeping the finished run on this device, so it is not offered for resuming again', async () => {
+      boardAnswer = { status: 'found', card: { id: 'card-9', title: 'Soda bread', column: 'Idea' } };
+      await create({ run: { ...reachedImages(), furthestStep: 'finish' }, url: `${RUN}/finish` });
+      expect(localStorage.getItem(keptKey(CTX)))
+        .withContext('kept while it is being worked on')
+        .not.toBeNull();
+
+      await click('Finish');
+
+      expect(localStorage.getItem(keptKey(CTX))).toBeNull();
+      expect(localStorage.getItem(LAST_KEY)).toBeNull();
+      expect(localStorage.getItem(UNFILED_KEY)).toBeNull();
+    });
   });
 
   it('offers no Continue on the last step, which has nowhere to go', async () => {

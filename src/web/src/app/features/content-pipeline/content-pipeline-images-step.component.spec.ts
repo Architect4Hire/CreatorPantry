@@ -202,7 +202,8 @@ async function mount(draft: ContentPipelineDraft = draftWith(), keepers: readonl
 
   fixture = TestBed.createComponent(HostComponent);
   host = fixture.componentInstance;
-  el = fixture.nativeElement;
+  // The pictures are in a drawer, which moves its content to <body> while it is open.
+  el = document.body;
   await host.session.load(SLUG, CTX);
   await settle();
 }
@@ -551,6 +552,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       expect(watches.length).withContext('watching it again').toBe(2);
       watches[1].next({ status: 'found', operation: run('Succeeded', [picture(1)]) });
       await settle();
+      await click('Review the pictures');
 
       expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(1);
     });
@@ -562,9 +564,26 @@ describe('ContentPipelineImagesStepComponent', () => {
 
       watches[0].next({ status: 'found', operation: run('Succeeded', [picture(1), picture(2)]) });
       await settle();
+      await click('Review the pictures');
 
       expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(2);
       expect(requests).withContext('resuming asks for nothing new').toEqual([]);
+    });
+
+    it('opens the pictures in a drawer when they are asked for, and keeps them one button away after', async () => {
+      await mount();
+      await generate(2);
+
+      const drawer = (): HTMLElement | null => document.body.querySelector('[role="dialog"]');
+      expect(drawer()?.textContent).toContain('Choose the keepers');
+      expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(2);
+
+      await click('Done');
+      expect(drawer()).toBeNull();
+      expect(buttonWith('Review the pictures')).not.toBeNull();
+
+      await click('Review the pictures');
+      expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(2);
     });
 
     it('stops checking without claiming to cancel, and offers to pick it up again', async () => {
@@ -789,6 +808,7 @@ describe('ContentPipelineImagesStepComponent across two workspaces', () => {
 
     watches[0].next({ status: 'found', operation: run('Succeeded', [picture(1), picture(2)]) });
     await settle();
+    await click('Review the pictures');
     expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(2);
 
     // The workspace changes and the draft with it, the way a new owner's kept draft would arrive.
@@ -814,6 +834,7 @@ describe('ContentPipelineImagesStepComponent across two workspaces', () => {
     await mount(draftWith(PROMPT, { operationId: 'op-a' }), ['img-1']);
     watches[0].next({ status: 'found', operation: run('Succeeded', [picture(1), picture(2)]) });
     await settle();
+    await click('Review the pictures');
     expect(el.querySelectorAll('.sheet > li:not(.pending)').length).toBe(2);
 
     host.workspaceSlug.set('other-kitchen');

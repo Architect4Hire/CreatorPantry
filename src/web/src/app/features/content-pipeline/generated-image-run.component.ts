@@ -548,6 +548,8 @@ export class GeneratedImageRunComponent {
         untracked(() => void this.announceReady(sentence));
       } else if (phase.kind === 'failed') {
         this.announced.emit('Your pictures could not be made. The reason is on the step.');
+        // The reason is on the page, behind the drawer, so a drawer opened on pictures that will never come gives way to it.
+        untracked(() => this.closeDrawer());
         // Pictures never made give their place in the day back (DL.5), so the count is read again — and not said.
         untracked(() => void this.usage.refresh());
       }
@@ -566,6 +568,8 @@ export class GeneratedImageRunComponent {
     this.saveProblem.set('');
     this.saveKeys.clear();
     this.namedKey = null;
+    // A drawer open on another run's pictures, or on none, has nothing left to show.
+    this.closeDrawer();
 
     if (operationId === null) this.tracker.reset();
     else this.tracker.resume(operationId);

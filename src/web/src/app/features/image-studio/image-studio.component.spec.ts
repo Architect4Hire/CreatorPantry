@@ -667,11 +667,13 @@ function text(): string {
   return root().textContent ?? '';
 }
 
+/** On the page, or in a drawer a step has opened: a drawer moves itself to the body while it is open. */
 function button(label: string): HTMLButtonElement | null {
-  return (
-    (Array.from(root().querySelectorAll('button')).find((each) => each.textContent?.trim() === label) as
-      HTMLButtonElement | undefined) ?? null
-  );
+  const named = (scope: ParentNode): HTMLButtonElement | null =>
+    (Array.from(scope.querySelectorAll('button')).find((each) => each.textContent?.trim() === label) as
+      HTMLButtonElement | undefined) ?? null;
+
+  return named(root()) ?? named(document.body);
 }
 
 /** Press a button by its words, moving to the step that has it when the one on screen does not. */
@@ -1034,7 +1036,7 @@ describe('ImageStudioComponent', () => {
   });
 
   describe('an idea', () => {
-    const select = (id: string): HTMLSelectElement => root().querySelector<HTMLSelectElement>(`#${id}`)!;
+    const select = (id: string): HTMLSelectElement => document.body.querySelector<HTMLSelectElement>(`#${id}`)!;
 
     it('does not read the name while it is being typed, only when asked', async () => {
       await create();
@@ -1075,8 +1077,8 @@ describe('ImageStudioComponent', () => {
       await click('Suggest an idea');
 
       expect(select('cp-pipeline-facet-cuisine').value).toBe('thai');
-      expect(root().querySelector('#cp-pipeline-facet-day')).toBeNull();
-      expect(root().querySelector('.facets')!.textContent).not.toContain('Wednesday');
+      expect(document.body.querySelector('#cp-pipeline-facet-day')).toBeNull();
+      expect(document.body.querySelector('.facets')!.textContent).not.toContain('Wednesday');
 
       select('cp-pipeline-facet-cuisine').value = 'levantine';
       select('cp-pipeline-facet-cuisine').dispatchEvent(new Event('change'));

@@ -46,6 +46,7 @@ const MARK_FAILURES: Readonly<Record<Exclude<CreativeContextReferenceOutcome, 's
       [subject]="subject()"
       [state]="draft().images"
       [keepers]="keepers()"
+      [inDrawer]="true"
       (changed)="onImages($event)"
       (keepToggled)="onKeepToggled($event)"
       (announced)="announced.emit($event)"
