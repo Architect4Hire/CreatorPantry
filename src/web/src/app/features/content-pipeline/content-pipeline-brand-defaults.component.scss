@@ -4,7 +4,8 @@
   display: contents;
 }
 
-/* A value and the few words about whose it is, on one line where there is room. */
+/* Badges and the few words about whose they are, side by side inside a fact's value. The term and the value share a
+   line because the facts are `layout="aligned"`, the shared layout for a few facts read down as a column. */
 .values {
   display: flex;
   flex-wrap: wrap;
@@ -12,17 +13,25 @@
   gap: var(--cp-space-2);
 }
 
-/* The badge's own padding is tuned for a card's tag row; a value read on its own wants more room round it. */
-.values cp-badge {
-  padding: var(--cp-space-1) var(--cp-space-3);
+/* With a brand the facts are several and some are long, so they sit above their actions, a step apart. */
+.brand-body {
+  display: grid;
+  gap: var(--cp-space-3);
 }
 
-/* No brand: the run's own facts and its one button on a line, the button level with the value it changes.
-   Wraps, so a narrow page or a long fact stacks them rather than overflowing. */
+/* A text button is inset by its own padding so its underline-on-hover has room. At the start of a row that pushes
+   its words right of the facts above it, so the first one is pulled back by exactly that padding and the row begins
+   on the same left edge. A bordered button keeps its edge there instead. */
+.brand-actions > .cp-button--text:first-child {
+  margin-inline-start: calc(var(--cp-space-2) * -1);
+}
+
+/* No brand: the run's own fact and its one button on a line, level with each other. Wraps, so a narrow page or a
+   long fact stacks them rather than overflowing. */
 .run-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--cp-space-4) var(--cp-space-6);
 }
 

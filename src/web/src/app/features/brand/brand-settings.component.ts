@@ -6,6 +6,8 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -218,6 +220,15 @@ export class BrandSettingsComponent {
   readonly locales = COMMON_LOCALES;
 
   readonly workspaceSlug = this.resolveWorkspaceSlug();
+
+  /**
+   * True where a page opens this form in a `cp-drawer` beside the work the creator is in the middle of (a guided
+   * workflow). The drawer names itself and the page already has its head, so the form prints neither the head nor
+   * the links to the voice wizard and the library — it is the same form, the same Save and the same rules.
+   */
+  readonly embedded = input(false);
+  /** The profile as the server holds it after a Save, so the page that opened this can show the new defaults. */
+  readonly saved = output<BrandProfile>();
 
   readonly load = signal<LoadState>({ status: 'loading' });
   readonly saveState = signal<SaveState>({ status: 'idle' });
@@ -553,6 +564,7 @@ export class BrandSettingsComponent {
         this.load.set({ status: 'ready' });
         this.saveState.set({ status: 'idle' });
         this.toast('Brand settings saved.', 'success');
+        this.saved.emit(outcome.profile);
         break;
       case 'validation_failed':
         this.showInvalid(outcome.fieldErrors);

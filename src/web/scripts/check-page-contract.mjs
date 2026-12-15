@@ -45,7 +45,7 @@ export const RULES = {
     'A routed page opens with `cp-page-head` (and `a[cpBackLink]` for its breadcrumb); it draws no header of its own.',
   'card-grid':
     'A list of cards is `ul[cpCardGrid]`; short fields in a line are `cp-field-row`; term-and-value pairs are `dl[cpFacts]`.',
-  facts: 'Term-and-value pairs are `dl[cpFacts]` of `div[cpFact]`, `stacked` or `inline`.',
+  facts: 'Term-and-value pairs are `dl[cpFacts]` of `div[cpFact]`: `stacked`, `inline`, `across` or `aligned`.',
   'toolbar-field':
     'A toolbar\'s search box is the feature\'s own `<input type="search">` inside `cp-search-field` (inside `cp-field` where it has a visible label); a toolbar filter or sort is a `<select>` inside `cp-select-field`.',
   board:

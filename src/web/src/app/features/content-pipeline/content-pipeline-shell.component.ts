@@ -67,6 +67,7 @@ import { CreativeContextSaveNoticeComponent } from '../../shared/creative-contex
 import {
   ContentPipelineBrandDefaultsComponent,
   ContentPipelineBrandStatus,
+  brandDefaultsFromProfile,
 } from './content-pipeline-brand-defaults.component';
 import { ContentPipelineIdeaStepComponent } from './content-pipeline-idea-step.component';
 import { ContentPipelineImagesStepComponent } from './content-pipeline-images-step.component';
@@ -224,6 +225,8 @@ export class ContentPipelineShellComponent {
     readonly channelKeys: readonly string[];
     readonly pictureCount: number | null;
   }>({ status: 'loading', channelKeys: [], pictureCount: null });
+  /** What a run starts with, from a profile just saved in the brand drawer: the same shape {@link loadBrand} sets. */
+  protected readonly brandDefaultsFromProfile = brandDefaultsFromProfile;
   /** The owner whose brand is in hand, so it is not read twice. */
   private brandKey: string | null = null;
 
