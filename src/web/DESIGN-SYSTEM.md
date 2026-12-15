@@ -222,7 +222,7 @@ radio and no arrow keys between cards.
 
 ### Facts
 
-Term-and-value pairs are a `<dl>` with `cpFacts`, one `<div cpFact label="…">` per pair. `stacked` on a page about the thing, where a value may run to a paragraph; `inline` on a card, where there are a few short ones; `across` for a strip of a few short figures a page is read by first — a recipe's yield and times under its head — each a small term over a bold value, side by side and wrapping. A value that is the creator's own words takes `prose` and keeps its line breaks.
+Term-and-value pairs are a `<dl>` with `cpFacts`, one `<div cpFact label="…">` per pair. `stacked` on a page about the thing, where a value may run to a paragraph; `inline` on a card, where there are a few short ones; `across` for a strip of a few short figures a page is read by first — a recipe's yield and times under its head — each a small term over a bold value, side by side and wrapping; `aligned` for a few facts read down as a column — the terms share one column and every value starts at the same edge, so badges and words line up whatever the length of the term beside them (the brand card on a guided step). A value that is the creator's own words takes `prose` and keeps its line breaks.
 
 ### Search and filters in a toolbar
 

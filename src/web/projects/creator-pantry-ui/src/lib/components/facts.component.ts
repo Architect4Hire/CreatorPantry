@@ -1,7 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** How a fact's term sits against its value. */
-export type CpFactsLayout = 'stacked' | 'inline' | 'across';
+export type CpFactsLayout = 'stacked' | 'inline' | 'across' | 'aligned';
 
 /**
  * A list of facts about one thing: what kind of file, how many versions, when it was added.
@@ -11,7 +11,9 @@ export type CpFactsLayout = 'stacked' | 'inline' | 'across';
  * may run to a paragraph; and `inline` on a card in a list, where term and value share a line and there are
  * only ever a few short ones. A third, `across` (AU.4.3), is a page's strip of a few short figures read before
  * anything else — a recipe's yield and times under its head — each a small term over its value, side by side
- * and wrapping onto another line rather than one fact to a line.
+ * and wrapping onto another line rather than one fact to a line. A fourth, `aligned`, is `inline` for a short list
+ * whose values are read down as a column — what a run starts with, a record's few settings: every term shares one
+ * column and every value starts at its edge, whatever the length of the term beside it.
  *
  * **A real description list.** An attribute on the consumer's own `<dl>`, with `cpFact` on each `<div>`
  * inside it, because a `<dl>` may hold only `<div>`, `<dt>` and `<dd>` — a custom element between the list
@@ -39,12 +41,23 @@ export type CpFactsLayout = 'stacked' | 'inline' | 'across';
         flex-wrap: wrap;
         gap: var(--cp-space-3) var(--cp-space-8);
       }
+      /* Two columns the facts share: terms in the first, held to half the list so one long term cannot crowd out
+         the values, and values in the second. Each fact is a subgrid row, so the columns are sized by every fact
+         at once and the values line up. */
+      :host([data-layout='aligned']) {
+        grid-template-columns: fit-content(50%) minmax(0, 1fr);
+        gap: var(--cp-space-2) var(--cp-space-4);
+        font-size: var(--cp-font-size-sm);
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CpFactsComponent {
-  /** `stacked` for a page about the thing; `inline` for a card in a list; `across` for a strip of short figures. */
+  /**
+   * `stacked` for a page about the thing; `inline` for a card in a list; `across` for a strip of short figures;
+   * `aligned` for a short list whose values are read down as a column.
+   */
   readonly layout = input<CpFactsLayout>('stacked');
 }
 
@@ -80,6 +93,17 @@ export class CpFactsComponent {
         gap: var(--cp-space-2);
       }
       :host-context(dl[data-layout='inline']) dt {
+        font-size: inherit;
+      }
+      /* Aligned, a fact is one row of the list's two columns. Its term and value sit on their first line's baseline,
+         so a badge, a plain word or a value that wraps all start level with the term beside it. */
+      :host-context(dl[data-layout='aligned']) {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        align-items: baseline;
+      }
+      :host-context(dl[data-layout='aligned']) dt {
         font-size: inherit;
       }
       /* Across, a fact is read at a glance: the term stays small and over its value, and the value is bold. */

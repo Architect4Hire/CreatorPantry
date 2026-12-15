@@ -1108,10 +1108,18 @@
     <p class="section-note">
       One topic on a page about a single thing: a heading that names its region, a body held to the reading measure, and
       the actions last. <code>wide</code> lifts the measure for a table. The facts list is a real <code>dl</code> —
-      <code>stacked</code> here, <code>inline</code> on the media cards above, and <code>across</code> for a strip of
-      short figures read first, as under a recipe's head.
+      <code>stacked</code> here, <code>inline</code> on the media cards above, <code>across</code> for a strip of short
+      figures read first, as under a recipe's head, and <code>aligned</code> for a few facts read down as a column —
+      every term in one column and every value starting at the same edge, whatever the length of its term.
     </p>
     <div class="showcase-stack">
+      <dl cpFacts layout="aligned">
+        <div cpFact label="Posts are written for"><cp-badge tone="success">Newsletter</cp-badge></div>
+        <div cpFact label="Pictures to try"><cp-badge tone="success">2 pictures</cp-badge></div>
+        <div cpFact label="The look">
+          <cp-badge tone="purple">My voice</cp-badge> <span class="cp-muted">Version 1</span>
+        </div>
+      </dl>
       <dl cpFacts layout="across">
         <div cpFact label="Makes">One 10-inch skillet</div>
         <div cpFact label="Serves">8</div>

@@ -95,6 +95,27 @@ describe('CpFactsComponent', () => {
     expect(Math.round(value.left)).toBeGreaterThanOrEqual(Math.round(term.right));
   });
 
+  it('starts every value at one edge when aligned, whatever the length of the term beside it', () => {
+    mount((h) => h.layout.set('aligned'));
+    const list = el.querySelector('dl')!;
+    expect(list.getAttribute('data-layout')).toBe('aligned');
+    expect(getComputedStyle(list).display).toBe('grid');
+
+    const values = [0, 1, 2].map((index) => fact(index).querySelector('dd')!.getBoundingClientRect());
+    const terms = [0, 1, 2].map((index) => fact(index).querySelector('dt')!.getBoundingClientRect());
+    // "File", "Notes" and "Tags" differ in width, yet the three values share a left edge, clear of every term.
+    expect(Math.round(values[1].left)).toBe(Math.round(values[0].left));
+    expect(Math.round(values[2].left)).toBe(Math.round(values[0].left));
+    expect(Math.round(values[0].left)).toBeGreaterThanOrEqual(Math.max(...terms.map((term) => Math.round(term.right))));
+    // The terms share the other, and sit at one size with their values.
+    expect(Math.round(terms[1].left)).toBe(Math.round(terms[0].left));
+    expect(getComputedStyle(fact(0).querySelector('dt')!).fontSize).toBe('13px');
+    // Each fact is still its own row, one under the next.
+    expect(Math.round(fact(1).getBoundingClientRect().top)).toBeGreaterThan(
+      Math.round(fact(0).getBoundingClientRect().top),
+    );
+  });
+
   it('sets the facts side by side when across, each a small term over a bold value, wrapping when out of room', () => {
     mount((h) => h.layout.set('across'));
     const list = el.querySelector('dl')!;
