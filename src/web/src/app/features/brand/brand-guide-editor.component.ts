@@ -5,11 +5,14 @@ import {
   ElementRef,
   InjectionToken,
   Injector,
+  OnInit,
   afterNextRender,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -149,6 +152,7 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
     WorkflowReturnNoticeComponent,
     CpPageHeadComponent,
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
     CpAnchorNavComponent,
     CpButtonComponent,
@@ -166,7 +170,7 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
   styleUrl: './brand-guide-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BrandGuideEditorComponent {
+export class BrandGuideEditorComponent implements OnInit {
   /** The page's name, from its own route: the `h1` for a state that has no title of its own. */
   private readonly routeTitle = injectRouteTitle();
   private readonly guides = inject(BrandStyleGuideService);
@@ -185,7 +189,22 @@ export class BrandGuideEditorComponent {
   private readonly keepDelayMs = inject(BRAND_GUIDE_AUTOSAVE_DELAY_MS);
 
   readonly workspaceSlug = this.resolveRouteParam('workspaceSlug');
-  readonly guideId = this.resolveRouteParam('guideId');
+
+  /**
+   * Set where a page opens this editor in a `cp-drawer` beside the work the creator is in the middle of: the guide to
+   * edit, in place of the route's `:guideId`, which that page's route does not have. The drawer names itself, so an
+   * embedded editor prints no page head and no link away to another page; it is otherwise the same editor — the same
+   * autosave, the same Save new version, the same rules.
+   */
+  readonly forGuide = input<string | null>(null);
+  protected readonly embedded = computed(() => this.forGuide() !== null);
+
+  private routeGuideId: string | null = null;
+
+  /** The guide on screen: the one a host named, else the route's. Read on use, so a host's input has arrived. */
+  get guideId(): string {
+    return this.forGuide() ?? (this.routeGuideId ??= this.resolveRouteParam('guideId'));
+  }
 
   private readonly loadStateSignal = signal<LoadState>({ status: 'loading' });
   readonly loadState = this.loadStateSignal.asReadonly();
@@ -243,12 +262,15 @@ export class BrandGuideEditorComponent {
   readonly channelToAdd = signal('');
 
   constructor() {
-    void this.load();
-
     // A tab closed mid-edit still has whatever the last autosave kept; this flushes the one in flight rather
     // than leaving the final keystrokes behind. The browser's own dialog is the only thing that can hold a
     // close, and this is not that — it is a best-effort last keep.
     this.destroyRef.onDestroy(() => this.cancelPendingKeep());
+  }
+
+  /** Read once the host's `forGuide` has arrived, which is not yet true in the constructor. */
+  ngOnInit(): void {
+    void this.load();
   }
 
   // ---- Rendering ----
@@ -784,6 +806,24 @@ export class BrandGuideEditorComponent {
   /** What the route guard asks before leaving: anything typed and not yet part of the guide. */
   hasUnsavedChanges(): boolean {
     return this.dirty();
+  }
+
+  /**
+   * Asked by a page that opens this editor in a drawer, before it closes it. Autosave has kept what was typed, so
+   * nothing is lost by closing — but "kept" and "saved as a version" are different things, which is what the route
+   * guard says too, in the browser's own words.
+   */
+  confirmDiscardIfDirty(): Promise<boolean> {
+    if (!this.dirty()) return Promise.resolve(true);
+
+    return this.confirmService.confirm({
+      title: 'Close without saving a new version?',
+      message:
+        'Your changes are kept as a draft, but they are not part of this guide until you save a new version. You can pick them up again from here.',
+      confirmLabel: 'Close anyway',
+      cancelLabel: 'Keep editing',
+      tone: 'neutral',
+    });
   }
 
   jump(item: CpAnchorNavItem): void {

@@ -8,6 +8,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -21,15 +22,26 @@ import {
   CpSkeletonComponent,
 } from '@creator-pantry/ui';
 
-import { ContentChannel } from '../../models/brand-profile.models';
+import { BrandProfile, ContentChannel } from '../../models/brand-profile.models';
 import { BrandVisualGuide } from '../../models/brand-visual-guide.models';
 import { ContentPipelineConfig, contentPipelinePictureCount } from '../../models/content-pipeline.models';
 import { BrandProfileService } from '../../services/brand-profile.service';
 import { BrandVisualGuideService } from '../../services/brand-visual-guide.service';
+import { BrandGuideEditorComponent } from '../brand/brand-guide-editor.component';
+import { BrandSettingsComponent } from '../brand/brand-settings.component';
 import { ContentPipelineSetupStepComponent } from './content-pipeline-setup-step.component';
 
 /** How reading the workspace's brand profile ended, as the run's host tells it. */
 export type ContentPipelineBrandStatus = 'loading' | 'ready' | 'none' | 'unavailable';
+
+/** What a run starts with from a brand profile, in the shape the hosts keep it. */
+export function brandDefaultsFromProfile(profile: BrandProfile): {
+  readonly status: ContentPipelineBrandStatus;
+  readonly channelKeys: readonly string[];
+  readonly pictureCount: number | null;
+} {
+  return { status: 'ready', channelKeys: profile.channelDefaults, pictureCount: profile.defaultPictureCount };
+}
 
 type GuideState =
   | { readonly status: 'loading' }
@@ -64,6 +76,8 @@ type GuideState =
     CpFactsComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
+    BrandGuideEditorComponent,
+    BrandSettingsComponent,
     ContentPipelineSetupStepComponent,
   ],
   templateUrl: './content-pipeline-brand-defaults.component.html',
@@ -87,12 +101,16 @@ export class ContentPipelineBrandDefaultsComponent {
    */
   readonly showAdjust = input(true);
   readonly changed = output<ContentPipelineConfig>();
+  /** The brand settings were saved in the drawer: the host reads its defaults from this, so nothing here goes stale. */
+  readonly brandSaved = output<BrandProfile>();
 
   protected readonly open = signal(false);
+  protected readonly brandOpen = signal(false);
+  private readonly settings = viewChild(BrandSettingsComponent);
+  protected readonly lookOpen = signal(false);
+  private readonly lookEditor = viewChild(BrandGuideEditorComponent);
   private readonly channels = signal<readonly ContentChannel[]>([]);
   protected readonly guide = signal<GuideState>({ status: 'loading' });
-
-  protected readonly brandLink = computed(() => ['/', this.workspaceSlug(), 'brand']);
 
   /**
    * False only once the brand is known to be absent. Loading and unreadable still say "brand": one exists as far
@@ -131,11 +149,11 @@ export class ContentPipelineBrandDefaultsComponent {
     return config.variantCountChosen === true && config.variantCount !== this.brandPictureCount();
   });
 
-  protected readonly guideLink = computed(() => {
+  /** The active style guide, which "Edit the look" opens; null when none is active. */
+  protected readonly guideId = computed(() => {
     const state = this.guide();
-    const active = state.status === 'ready' ? state.guide.activeGuide : null;
 
-    return active === null ? null : ['/', this.workspaceSlug(), 'brand', 'style-guide', active.guideId];
+    return state.status === 'ready' ? (state.guide.activeGuide?.guideId ?? null) : null;
   });
 
   protected readonly additions = computed(() => [...this.config().scene, ...this.config().style]);
@@ -180,5 +198,34 @@ export class ContentPipelineBrandDefaultsComponent {
 
   protected close(): void {
     this.open.set(false);
+  }
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openBrand(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.brandOpen.set(true);
+  }
+
+  /** Focus goes to the button first, so that is where it returns when the drawer closes. */
+  protected openLook(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.lookOpen.set(true);
+  }
+
+  /** Closing with words not yet saved as a version asks first, as the guide's own page does on leaving it. */
+  protected async closeLook(): Promise<void> {
+    const editor = this.lookEditor();
+    if (editor !== undefined && !(await editor.confirmDiscardIfDirty())) return;
+    this.lookOpen.set(false);
+  }
+
+  /**
+   * Escape, the scrim, the close control and Done all come here. The form's own Save is the only way its edits are
+   * kept, so closing with unsaved edits asks first, through the same confirmation the settings page uses.
+   */
+  protected async closeBrand(): Promise<void> {
+    const form = this.settings();
+    if (form !== undefined && !(await form.confirmDiscardIfDirty())) return;
+    this.brandOpen.set(false);
   }
 }

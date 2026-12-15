@@ -19,8 +19,8 @@
     @if (brandStatus() !== 'loading') {
       <!-- With no brand there is one short fact and one button, so they share a line; a brand's facts are
          several and some are long, so they stay stacked above their actions. -->
-      <div [class.run-line]="!hasBrand()">
-        <dl cpFacts>
+      <div [class.run-line]="!hasBrand()" [class.brand-body]="hasBrand()">
+        <dl cpFacts layout="aligned">
           @if (channelNames().length > 0) {
             <div cpFact label="Posts are written for">
               <span class="values">
@@ -97,15 +97,15 @@
           }
         </dl>
 
-        <div class="cp-actions">
+        <div class="cp-actions brand-actions">
           @if (showAdjust()) {
             <button cpButton type="button" variant="secondary" (click)="adjust($event)">Adjust for this run</button>
           }
           @if (hasBrand()) {
-            <a cpButton variant="text" [routerLink]="brandLink()">Brand settings</a>
+            <button cpButton type="button" variant="text" (click)="openBrand($event)">Brand settings</button>
           }
-          @if (guideLink(); as link) {
-            <a cpButton variant="text" [routerLink]="link">Edit the look</a>
+          @if (guideId() !== null) {
+            <button cpButton type="button" variant="text" (click)="openLook($event)">Edit the look</button>
           }
         </div>
       </div>
@@ -130,5 +130,41 @@
   }
   <div cpDrawerActions class="cp-actions">
     <button cpButton type="button" variant="primary" (click)="close()">Done</button>
+  </div>
+</cp-drawer>
+
+<!-- The brand's own settings, in the page they were reached from. Unlike the drawer above this one changes the
+     brand for every run, through the form's own Save, so closing it with edits not saved asks first. -->
+<cp-drawer
+  [open]="brandOpen()"
+  heading="Brand settings"
+  description="Changes you save here apply to every run in this workspace, not just this one."
+  size="wide"
+  (closeRequested)="closeBrand()"
+>
+  @if (brandOpen()) {
+    <cp-brand-settings [embedded]="true" (saved)="brandSaved.emit($event)" />
+  }
+  <div cpDrawerActions class="cp-actions">
+    <button cpButton type="button" variant="primary" (click)="closeBrand()">Done</button>
+  </div>
+</cp-drawer>
+
+<!-- The brand's style guide, in the page it was reached from. Its words are kept as they are typed; they become part
+     of the guide only when the creator saves a new version, so closing with some not yet saved asks first. -->
+<cp-drawer
+  [open]="lookOpen()"
+  heading="Edit the look"
+  description="Saving writes a new version of the guide. Approving it and choosing what your workspace writes with are done on the guide's history page."
+  size="wide"
+  (closeRequested)="closeLook()"
+>
+  @if (lookOpen()) {
+    @if (guideId(); as id) {
+      <cp-brand-guide-editor [forGuide]="id" />
+    }
+  }
+  <div cpDrawerActions class="cp-actions">
+    <button cpButton type="button" variant="primary" (click)="closeLook()">Done</button>
   </div>
 </cp-drawer>

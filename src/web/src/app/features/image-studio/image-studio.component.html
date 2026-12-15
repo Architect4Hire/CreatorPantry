@@ -187,6 +187,7 @@
                 [brandPictureCount]="host.brand().pictureCount"
                 [showAdjust]="false"
                 (changed)="onConfig($event)"
+                (brandSaved)="host.brand.set(brandDefaultsFromProfile($event))"
               />
             }
           </div>
