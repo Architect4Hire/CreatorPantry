@@ -1,11 +1,22 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
+import { of } from 'rxjs';
+
+import { ConfirmService } from '../../core/confirm.service';
+import { VisibilityService } from '../../core/visibility.service';
+import { BrandProfile, decodeBrandProfile } from '../../models/brand-profile.models';
 import { BrandVisualGuide } from '../../models/brand-visual-guide.models';
 import { ContentPipelineConfig, emptyContentPipelineConfig } from '../../models/content-pipeline.models';
 import { BrandProfileService } from '../../services/brand-profile.service';
 import { BrandVisualGuideOutcome, BrandVisualGuideService } from '../../services/brand-visual-guide.service';
+import { BrandSourceDocumentService } from '../../services/brand-source-document.service';
+import { BrandStyleGuideService } from '../../services/brand-style-guide.service';
+import { DamAssetService } from '../../services/dam-asset.service';
+import { BRAND_GUIDE_AUTOSAVE_DELAY_MS } from '../brand/brand-guide-editor.component';
+import { MyMembershipsState, WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import {
   ContentPipelineBrandDefaultsComponent,
   ContentPipelineBrandStatus,
@@ -39,6 +50,7 @@ const GUIDE: BrandVisualGuide = {
     [brandPictureCount]="pictureCount()"
     [showAdjust]="showAdjust()"
     (changed)="apply($event)"
+    (brandSaved)="savedBrands.push($event)"
   />`,
 })
 class HostComponent {
@@ -49,6 +61,7 @@ class HostComponent {
   readonly channelKeys = signal<readonly string[]>(['instagram', 'blog']);
   readonly pictureCount = signal<number | null>(3);
   readonly emitted: ContentPipelineConfig[] = [];
+  readonly savedBrands: BrandProfile[] = [];
 
   apply(next: ContentPipelineConfig): void {
     this.emitted.push(next);
@@ -172,7 +185,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
     // No brand, so nothing is said about one: no heading, no notice, no link to settings for it.
     expect(text()).not.toContain('From your brand');
     expect(text()).not.toContain('No brand settings yet');
-    expect(panel().querySelector('a[href$="/brand"]')).toBeNull();
+    expect(buttonWith('Brand settings', panel())).toBeUndefined();
     // A fact with nothing behind it is left out, not printed as an absence.
     expect(fact('Posts are written for')).toBe('');
     expect(panel().textContent).not.toContain('No default channels');
@@ -188,7 +201,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
     expect(text()).toContain('From your brand');
     expect(text()).toContain('could not be loaded');
     expect(text()).not.toContain('No brand settings yet');
-    expect(panel().querySelector('a[href$="/brand"]')).not.toBeNull();
+    expect(buttonWith('Brand settings', panel())).toBeTruthy();
     expect(buttonWith('Adjust for this run', panel())).toBeTruthy();
   });
 
@@ -201,7 +214,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
     const facts = panel().querySelector('dl[cpFacts]')!;
     expect(facts.getAttribute('data-layout')).toBe('across');
     // "Edit the look" acts on the look, so it is in the look's value, not among the run's buttons.
-    const edit = Array.from(panel().querySelectorAll('a')).find(
+    const edit = Array.from(panel().querySelectorAll('button')).find(
       (link) => link.textContent?.trim() === 'Edit the look',
     )!;
     expect(edit.closest('[cpFact]')?.getAttribute('label')).toBe('The look');
@@ -223,7 +236,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
       expect(buttonWith('Adjust for this run', panel())).toBeUndefined();
       expect(fact('Pictures to try')).toBe('3 pictures');
       expect(text()).toContain('From your brand');
-      expect(panel().querySelector('a[href$="/brand"]')).not.toBeNull();
+      expect(buttonWith('Brand settings', panel())).toBeTruthy();
     });
 
     it('draws no section at all when there is no brand, since there is nothing left to put in it', async () => {
@@ -277,7 +290,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
 
     expect(fact('The look')).toBe('');
     expect(panel().textContent).not.toContain('No style guide');
-    expect(panel().querySelector('a[href$="/brand/style-guide/g1"]')).toBeNull();
+    expect(buttonWith('Edit the look', panel())).toBeUndefined();
   });
 
   it('opens a drawer that changes this run only, keeping each change as it is made', async () => {
@@ -328,5 +341,294 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
     expect(guideReads).toEqual(['cozy-fall', 'other-kitchen']);
     expect(fact('The look')).toContain('Their style');
     expect(fact('The look')).not.toContain('Soft window light');
+  });
+});
+
+/**
+ * The "Brand settings" button opens the brand's own form in a drawer on the page the creator is already on (a
+ * guided workflow), instead of sending them to the settings page and losing their place. Routed, because the form
+ * finds its workspace from the route it sits under, as it does on the settings page.
+ */
+describe('ContentPipelineBrandDefaultsComponent brand settings drawer', () => {
+  const saved = (overrides: Record<string, unknown> = {}): BrandProfile =>
+    decodeBrandProfile({
+      id: 'p1',
+      brandName: "Sam's Kitchen",
+      shortDescription: null,
+      defaultAudience: null,
+      locale: 'en-US',
+      timeZoneId: 'America/Chicago',
+      defaultPictureCount: 3,
+      channelDefaults: [{ channelKey: 'instagram' }],
+      links: [],
+      assets: [],
+      revision: 1,
+      createdAt: '2026-09-30T12:00:00Z',
+      updatedAt: '2026-09-30T12:00:00Z',
+      concurrencyToken: 'tok-1',
+      ...overrides,
+    })!;
+
+  let routed: RouterTestingHarness;
+  let page: HostComponent;
+  let update: jasmine.Spy;
+  let confirm: jasmine.Spy;
+
+  const tick = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    routed.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    routed.detectChanges();
+  };
+
+  /** The drawer moves its content to `<body>`, and the adjust drawer is another dialog: this one is told by its words. */
+  const brandDrawer = (): HTMLElement | undefined =>
+    Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((each) =>
+      each.textContent?.includes('apply to every run in this workspace'),
+    );
+
+  const typeName = async (value: string): Promise<void> => {
+    const field = document.getElementById('brand-name') as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+  };
+
+  beforeEach(async () => {
+    update = jasmine.createSpy('update').and.callFake(() =>
+      Promise.resolve({
+        status: 'saved',
+        profile: saved({
+          brandName: 'Cozy Fall Kitchen',
+          defaultPictureCount: 4,
+          channelDefaults: [{ channelKey: 'blog' }],
+          revision: 2,
+          concurrencyToken: 'tok-2',
+        }),
+        replayed: false,
+      }),
+    );
+    confirm = jasmine.createSpy('confirm').and.resolveTo(true);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: ':workspaceSlug/run', component: HostComponent }]),
+        {
+          provide: BrandProfileService,
+          useValue: {
+            getBrandProfile: () => Promise.resolve({ status: 'found', profile: saved() }),
+            updateBrandProfile: update,
+            createBrandProfile: update,
+            listContentChannels: () =>
+              Promise.resolve({
+                status: 'found',
+                channels: [
+                  { key: 'instagram', displayName: 'Instagram', isActive: true },
+                  { key: 'blog', displayName: 'Blog', isActive: true },
+                ],
+              }),
+          },
+        },
+        {
+          provide: WorkspaceMembershipService,
+          useValue: {
+            state: signal<MyMembershipsState>({
+              status: 'ready',
+              memberships: [
+                {
+                  workspaceId: 'w1',
+                  workspaceSlug: 'cozy-fall',
+                  workspaceName: 'Cozy Fall',
+                  membershipId: 'm1',
+                  role: 'Owner',
+                  status: 'Active',
+                },
+              ],
+            }),
+            ensureLoaded: () => Promise.resolve(),
+          },
+        },
+        { provide: ConfirmService, useValue: { confirm } },
+        {
+          provide: BrandVisualGuideService,
+          useValue: { get: () => Promise.resolve({ status: 'found', guide: GUIDE }) },
+        },
+        {
+          provide: BrandStyleGuideService,
+          useValue: {
+            getDetail: () =>
+              Promise.resolve({
+                status: 'ok',
+                guide: {
+                  id: 'g1',
+                  displayName: 'House style',
+                  purpose: 'Everyday',
+                  isArchived: false,
+                  concurrencyToken: 'guide-token',
+                  activeVersionId: 'v1',
+                  activeVersionNumber: 1,
+                  workingVersion: {
+                    id: 'v1',
+                    versionNumber: 1,
+                    changeReason: null,
+                    createdAt: '2026-09-20T10:00:00Z',
+                    isApproved: false,
+                    sections: [{ sectionKey: 'Voice', channelKey: null, body: 'Plain.' }],
+                    rules: [],
+                    sources: [],
+                  },
+                },
+              }),
+            listVersions: () => Promise.resolve({ status: 'ok', page: { items: [], nextCursor: null } }),
+            getEditSession: () => Promise.resolve({ status: 'none' }),
+            saveEditSession: () =>
+              Promise.resolve({
+                status: 'kept',
+                session: { rowVersion: 'draft-1', isStale: false, updatedUtc: '2026-09-21T09:00:00Z' },
+              }),
+            discardEditSession: () => Promise.resolve(undefined),
+          },
+        },
+        { provide: BrandSourceDocumentService, useValue: { get: () => Promise.resolve({ status: 'not_found' }) } },
+        { provide: BRAND_GUIDE_AUTOSAVE_DELAY_MS, useValue: 0 },
+        {
+          provide: DamAssetService,
+          useValue: {
+            detail: () => of({ status: 'gone' }),
+            content: () => of({ status: 'gone' }),
+            versionContent: () => of({ status: 'gone' }),
+            search: () => of({ status: 'found', page: { items: [], nextCursor: null, totalCount: 0 } }),
+          },
+        },
+        { provide: VisibilityService, useValue: { whenNearViewport: () => of(undefined) } },
+      ],
+    });
+
+    routed = await RouterTestingHarness.create();
+    await routed.navigateByUrl('/cozy-fall/run', HostComponent);
+    page = routed.routeDebugElement!.componentInstance as HostComponent;
+    await tick();
+  });
+
+  const openDrawer = async (): Promise<void> => {
+    buttonWith('Brand settings', routed.routeNativeElement as HTMLElement).click();
+    await tick();
+  };
+
+  it('opens the settings form in a drawer and leaves the page where it is', async () => {
+    await openDrawer();
+
+    const drawer = brandDrawer()!;
+    expect(drawer).toBeDefined();
+    expect(TestBed.inject(Router).url).toBe('/cozy-fall/run');
+    // The same form: the creator's own brand, ready to edit.
+    expect((document.getElementById('brand-name') as HTMLInputElement).value).toBe("Sam's Kitchen");
+    // The drawer names itself, so the form prints no page head and no links away to other pages.
+    expect(drawer.querySelector('h1')).toBeNull();
+    expect(drawer.textContent).not.toContain('Create my voice');
+    expect(drawer.textContent).not.toContain('Brand library');
+  });
+
+  it('hands the saved defaults back to the page, and stays open to say it was saved', async () => {
+    await openDrawer();
+    await typeName('Cozy Fall Kitchen');
+
+    buttonWith('Save changes', brandDrawer()!).click();
+    await tick();
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(page.savedBrands.length).toBe(1);
+    expect(page.savedBrands[0].defaultPictureCount).toBe(4);
+    expect(page.savedBrands[0].channelDefaults).toEqual(['blog']);
+    expect(brandDrawer()!.textContent).toContain('Brand settings saved.');
+  });
+
+  it('closes at once when nothing was changed', async () => {
+    await openDrawer();
+
+    buttonWith('Done', brandDrawer()!).click();
+    await tick();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(brandDrawer()).toBeUndefined();
+  });
+
+  it('asks before closing over edits that were not saved, and keeps the drawer if the creator keeps editing', async () => {
+    await openDrawer();
+    await typeName('Half-typed name');
+
+    confirm.and.resolveTo(false);
+    buttonWith('Done', brandDrawer()!).click();
+    await tick();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(brandDrawer()).toBeDefined();
+    expect((document.getElementById('brand-name') as HTMLInputElement).value).toBe('Half-typed name');
+
+    confirm.and.resolveTo(true);
+    buttonWith('Done', brandDrawer()!).click();
+    await tick();
+
+    expect(brandDrawer()).toBeUndefined();
+  });
+
+  describe('"Edit the look"', () => {
+    const lookDrawer = (): HTMLElement | undefined =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((each) =>
+        each.textContent?.includes('Saving writes a new draft version'),
+      );
+
+    /** The drawer's own close control: Escape, the scrim and this all ask to close, and the guide drawer asks first. */
+    const closeLook = async (): Promise<void> => {
+      lookDrawer()!.querySelector<HTMLElement>('button.close')!.click();
+      await tick();
+    };
+
+    const openLook = async (): Promise<void> => {
+      buttonWith('Edit the look', routed.routeNativeElement as HTMLElement).click();
+      await tick();
+    };
+
+    it('opens the style guide editor in a drawer and leaves the page where it is', async () => {
+      await openLook();
+
+      const drawer = lookDrawer()!;
+      expect(drawer).toBeDefined();
+      expect(TestBed.inject(Router).url).toBe('/cozy-fall/run');
+      // The same editor, on the guide the card names: its own words, ready to edit.
+      expect((document.getElementById('cp-guide-part-Voice-body') as HTMLTextAreaElement).value).toBe('Plain.');
+      // The drawer names itself, so the editor prints no page head and no link away; the guide's marks stay.
+      expect(drawer.querySelector('h1')).toBeNull();
+      expect(drawer.textContent).not.toContain('Version history and comparison');
+      expect(drawer.textContent).toContain('Version 1');
+    });
+
+    it('closes at once when nothing was changed', async () => {
+      await openLook();
+
+      await closeLook();
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(lookDrawer()).toBeUndefined();
+    });
+
+    it('asks before closing over words that are not saved as a version, and keeps the drawer if the creator keeps editing', async () => {
+      await openLook();
+      const part = document.getElementById('cp-guide-part-Voice-body') as HTMLTextAreaElement;
+      part.value = 'Plain, and warm.';
+      part.dispatchEvent(new Event('input', { bubbles: true }));
+      await tick();
+
+      confirm.and.resolveTo(false);
+      await closeLook();
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(lookDrawer()).toBeDefined();
+
+      confirm.and.resolveTo(true);
+      await closeLook();
+
+      expect(lookDrawer()).toBeUndefined();
+    });
   });
 });

@@ -15,11 +15,6 @@
   min-block-size: var(--cp-space-10);
 }
 
-/* The badge's own padding is tuned for a card's tag row; a value read on its own wants more room round it. */
-.values cp-badge {
-  padding: var(--cp-space-1) var(--cp-space-3);
-}
-
 /* The facts, then what acts on the whole run below a hairline, with the same room either side of it. */
 .summary {
   display: grid;

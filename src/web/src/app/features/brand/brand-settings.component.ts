@@ -223,8 +223,12 @@ export class BrandSettingsComponent {
    */
   readonly embedded = input(false);
 
-  /** A save went through: the brand now says something different from what the host last read. */
-  readonly saved = output<void>();
+  /**
+   * A save went through: the brand now says something different from what the host last read. Carries the profile as
+   * the server holds it, so a host can show the new defaults without reading them again; a host that only needs to
+   * know may ignore it.
+   */
+  readonly saved = output<BrandProfile>();
 
   readonly limits = BRAND_LIMITS;
   readonly linkKinds = BRAND_LINK_KINDS;
@@ -566,7 +570,7 @@ export class BrandSettingsComponent {
         this.load.set({ status: 'ready' });
         this.saveState.set({ status: 'idle' });
         this.toast('Brand settings saved.', 'success');
-        this.saved.emit();
+        this.saved.emit(outcome.profile);
         break;
       case 'validation_failed':
         this.showInvalid(outcome.fieldErrors);

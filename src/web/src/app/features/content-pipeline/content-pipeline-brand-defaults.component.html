@@ -67,9 +67,9 @@
                 <span class="values">
                   <cp-badge tone="purple">{{ active.name }}</cp-badge>
                   <span class="cp-muted">Version {{ active.versionNumber }}</span>
-                  @if (guideLink(); as link) {
-                    <a cpButton variant="text" size="sm" [routerLink]="link">Edit the look</a>
-                  }
+                  <button cpButton type="button" variant="text" size="sm" (click)="openLook($event)">
+                    Edit the look
+                  </button>
                 </span>
                 @if (state.guide.styleLines.length > 0) {
                   <ul class="lines">
@@ -106,7 +106,7 @@
             <button cpButton type="button" variant="secondary" (click)="adjust($event)">Adjust for this run</button>
           }
           @if (hasBrand()) {
-            <a cpButton variant="text" [routerLink]="brandLink()">Brand settings</a>
+            <button cpButton type="button" variant="text" (click)="openBrand($event)">Brand settings</button>
           }
         </div>
       </div>
@@ -133,3 +133,32 @@
     <button cpButton type="button" variant="primary" (click)="close()">Done</button>
   </div>
 </cp-drawer>
+
+<!-- The brand's own settings, in the page they were reached from. Unlike the drawer above this one changes the
+     brand for every run, through the form's own Save, so closing it with edits not saved asks first. -->
+<cp-drawer
+  [open]="brandOpen()"
+  heading="Brand settings"
+  description="Changes you save here apply to every run in this workspace, not just this one."
+  size="wide"
+  (closeRequested)="closeBrand()"
+>
+  @if (brandOpen()) {
+    <cp-brand-settings [embedded]="true" (saved)="brandSaved.emit($event)" />
+  }
+  <div cpDrawerActions class="cp-actions">
+    <button cpButton type="button" variant="primary" (click)="closeBrand()">Done</button>
+  </div>
+</cp-drawer>
+
+<!-- The brand's style guide, in the page it was reached from: the shared guide drawer, which asks before closing
+     with words not yet saved as a version. -->
+@if (guideId(); as id) {
+  <cp-brand-guide-drawer
+    [open]="lookOpen()"
+    [workspaceSlug]="workspaceSlug()"
+    [guideId]="id"
+    title="Edit the look"
+    (closed)="lookOpen.set(false)"
+  />
+}

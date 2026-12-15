@@ -65,7 +65,10 @@ import { WORKFLOW_RUN_PARAM, workflowRunFrom } from '../../shared/workflow-shell
 import { WorkflowStepMenu } from '../../shared/workflow-shell/workflow-step-port';
 import { WorkflowReturnNoticeComponent } from '../../shared/workflow-shell/workflow-return-notice.component';
 import { CONTEXT_ROUTE_PARAM, HANDOFF_ROUTES } from '../../shared/use-this-in/handoff-destinations';
-import { ContentPipelineBrandDefaultsComponent } from '../content-pipeline/content-pipeline-brand-defaults.component';
+import {
+  ContentPipelineBrandDefaultsComponent,
+  brandDefaultsFromProfile,
+} from '../content-pipeline/content-pipeline-brand-defaults.component';
 import { ContentPipelineConceptPanelComponent } from '../content-pipeline/content-pipeline-concept-panel.component';
 import { ContentPipelineDocumentPickerComponent } from '../content-pipeline/content-pipeline-document-picker.component';
 import { ContentPipelineIdeaStepComponent } from '../content-pipeline/content-pipeline-idea-step.component';
@@ -375,6 +378,8 @@ export class ImageStudioComponent {
   );
 
   private readonly brandDefaults = viewChild(ContentPipelineBrandDefaultsComponent);
+  /** What a run starts with, from a profile just saved in the brand drawer: the same shape the step reads it in. */
+  protected readonly brandDefaultsFromProfile = brandDefaultsFromProfile;
 
   /** True while the drawer holding the brief's picker is open. */
   protected readonly briefOpen = signal(false);
