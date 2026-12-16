@@ -770,6 +770,39 @@ describe('RecipeEditorComponent', () => {
       expect(announced).toContain('Saved');
     });
 
+    it('cannot be typed into while a save is on its way, so nothing typed in that gap is lost', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+      let answer!: (outcome: unknown) => void;
+      recipeService.updateRecipe.and.returnValue(new Promise((resolve) => (answer = resolve)) as never);
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
+      const card = () => harness.routeNativeElement!.querySelector<HTMLElement>('.editor-card')!;
+      expect(card().hasAttribute('inert')).withContext('before a save').toBeFalse();
+
+      component.form.title.set('New Chili');
+      const saving = component.save();
+      harness.detectChanges();
+      expect(card().hasAttribute('inert')).withContext('while the request is in flight').toBeTrue();
+
+      answer({ status: 'updated', recipe: { ...RECIPE_DETAIL, title: 'New Chili', concurrencyToken: 'AAAAAAAAB9I=' } });
+      await saving;
+      harness.detectChanges();
+      expect(card().hasAttribute('inert')).withContext('once the answer is in').toBeFalse();
+    });
+
+    it('is editable again after a refused save', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+      recipeService.updateRecipe.and.resolveTo({ status: 'conflict' });
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
+
+      component.form.title.set('New Chili');
+      await component.save();
+      harness.detectChanges();
+
+      expect(harness.routeNativeElement!.querySelector('.editor-card')!.hasAttribute('inert')).toBeFalse();
+    });
+
     it('shows a conflict banner with a reload action instead of silently overwriting', async () => {
       const recipeService = recipeServiceSpy();
       recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
