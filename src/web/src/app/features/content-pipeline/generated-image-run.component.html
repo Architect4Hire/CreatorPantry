@@ -306,7 +306,9 @@
     [description]="wording().chooseIntro"
     (closeRequested)="closeDrawer()"
   >
-    <ng-container [ngTemplateOutlet]="choose" />
+    <div class="drawer-choose">
+      <ng-container [ngTemplateOutlet]="choose" />
+    </div>
     <div cpDrawerActions class="cp-actions">
       @if (files() && (selectedCount() > 0 || savingAll())) {
         <button

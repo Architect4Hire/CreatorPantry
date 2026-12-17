@@ -5,6 +5,14 @@
   gap: var(--cp-space-8);
 }
 
+/* The pictures in a drawer: a drawer's body is a plain block, so what the page gets from its form section — a space
+   between the note, the set of pictures and the lines about them — is set here. */
+.drawer-choose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
 /* The prompt as it will be sent, quoted rather than put in a disabled field: it is not editable here, and a
    greyed-out textarea would invite trying. */
 .recap {
