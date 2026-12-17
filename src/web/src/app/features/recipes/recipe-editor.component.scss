@@ -112,6 +112,14 @@ cp-tab-panel:not([hidden]) {
   min-width: 0;
 }
 
+/* The hosted sections, held together so they can be made inert as one while a save is on its way. */
+.hosted-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-6);
+  min-width: 0;
+}
+
 .hosted cp-notice {
   margin-bottom: 0;
 }

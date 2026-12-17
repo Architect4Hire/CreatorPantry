@@ -236,16 +236,19 @@
                       </cp-field>
                     }
 
-                    <!-- Two columns once the row is wide enough for them: what the line is on the left, how it is treated on
-                 the right. One column, in the same order, when it is not. -->
+                    <!-- One column in the order the line is read: how much, of what, how it is prepared, how it scales. Quantity and
+                 unit are the one pair short enough to share a line. -->
                     <div class="row-body">
                       <div class="row-grid">
-                        <cp-field-row class="row-fields" [columns]="1" style="--cp-field-row-measure: 100%">
+                        <cp-field-row class="row-amount" [columns]="2" style="--cp-field-row-measure: 100%">
                           <cp-field label="Quantity" [forId]="'row-quantity-' + row.key">
                             <input
                               [id]="'row-quantity-' + row.key"
                               type="text"
-                              placeholder="e.g. 1 1/2"
+                              inputmode="decimal"
+                              autocomplete="off"
+                              placeholder="e.g. 1.5"
+                              (beforeinput)="onQuantityBeforeInput($event)"
                               [ngModel]="row.quantityText"
                               (ngModelChange)="updateRow(group.key, row.key, { quantityText: $event })"
                               [name]="'rowQuantity' + row.key"
@@ -270,60 +273,63 @@
                               (unitPicked)="onUnitPicked(group.key, row.key, $event)"
                             />
                           </cp-field>
-
-                          <!-- Server-filtered, so `filterLocally` is off: the ingredient catalogue is too large to hold in
-                   a browser, and filtering the search's own answers again would hide matches it found by
-                   alias. -->
-                          <cp-field label="Ingredient" [forId]="'row-ingredient-' + row.key" [required]="true">
-                            <cp-combobox
-                              [inputId]="'row-ingredient-' + row.key"
-                              [options]="ingredientOptionsFor(row.key)"
-                              [filterLocally]="false"
-                              [resultsLabel]="ingredientResultsLabel()"
-                              mode="free-text"
-                              placeholder="e.g. all-purpose flour"
-                              [value]="row.ingredientNameText"
-                              (valueChange)="onIngredientTextChanged(group.key, row.key, $event)"
-                              [selected]="ingredientSelectionFor(row)"
-                              (selectedChange)="onIngredientOptionPicked(group.key, row.key, $event)"
-                            >
-                              <span cpComboboxEmpty>{{ ingredientEmptyTextFor(row.key) }}</span>
-                            </cp-combobox>
-                          </cp-field>
                         </cp-field-row>
 
-                        <div class="row-side">
-                          <cp-field label="Preparation note" [forId]="'row-prep-' + row.key">
-                            <textarea
-                              [id]="'row-prep-' + row.key"
-                              rows="3"
-                              placeholder="e.g. sifted"
-                              [ngModel]="row.preparationNote"
-                              (ngModelChange)="updateRow(group.key, row.key, { preparationNote: $event })"
-                              [name]="'rowPrep' + row.key"
-                            ></textarea>
-                          </cp-field>
+                        <!-- Server-filtered, so `filterLocally` is off: the ingredient catalogue is too large to hold in
+                   a browser, and filtering the search's own answers again would hide matches it found by
+                   alias. -->
+                        <cp-field
+                          class="row-ingredient"
+                          label="Ingredient"
+                          [forId]="'row-ingredient-' + row.key"
+                          [required]="true"
+                        >
+                          <cp-combobox
+                            [inputId]="'row-ingredient-' + row.key"
+                            [options]="ingredientOptionsFor(row.key)"
+                            [filterLocally]="false"
+                            [resultsLabel]="ingredientResultsLabel()"
+                            mode="free-text"
+                            placeholder="e.g. all-purpose flour"
+                            [value]="row.ingredientNameText"
+                            (valueChange)="onIngredientTextChanged(group.key, row.key, $event)"
+                            [selected]="ingredientSelectionFor(row)"
+                            (selectedChange)="onIngredientOptionPicked(group.key, row.key, $event)"
+                          >
+                            <span cpComboboxEmpty>{{ ingredientEmptyTextFor(row.key) }}</span>
+                          </cp-combobox>
+                        </cp-field>
 
-                          <!-- Scaling first, so its label starts at the column's left edge, and Optional at the right end of the line. -->
-                          <div class="row-toggles">
-                            <cp-field label="Scaling" [forId]="'row-scaling-' + row.key">
-                              <select
-                                [id]="'row-scaling-' + row.key"
-                                [name]="'rowScaling' + row.key"
-                                [ngModel]="row.scalingBehavior"
-                                (ngModelChange)="updateRow(group.key, row.key, { scalingBehavior: $event })"
-                              >
-                                @for (option of scalingOptions; track option.value) {
-                                  <option [value]="option.value">{{ option.label }}</option>
-                                }
-                              </select>
-                            </cp-field>
-                            <cp-checkbox
-                              label="Optional"
-                              [checked]="row.isOptional"
-                              (checkedChange)="updateRow(group.key, row.key, { isOptional: $event })"
-                            />
-                          </div>
+                        <cp-field class="row-note" label="Preparation note" [forId]="'row-prep-' + row.key">
+                          <textarea
+                            [id]="'row-prep-' + row.key"
+                            rows="3"
+                            placeholder="e.g. sifted"
+                            [ngModel]="row.preparationNote"
+                            (ngModelChange)="updateRow(group.key, row.key, { preparationNote: $event })"
+                            [name]="'rowPrep' + row.key"
+                          ></textarea>
+                        </cp-field>
+
+                        <!-- Scaling takes the column's full width; Optional sits on the line below it. -->
+                        <div class="row-toggles">
+                          <cp-field label="Scaling" [forId]="'row-scaling-' + row.key">
+                            <select
+                              [id]="'row-scaling-' + row.key"
+                              [name]="'rowScaling' + row.key"
+                              [ngModel]="row.scalingBehavior"
+                              (ngModelChange)="updateRow(group.key, row.key, { scalingBehavior: $event })"
+                            >
+                              @for (option of scalingOptions; track option.value) {
+                                <option [value]="option.value">{{ option.label }}</option>
+                              }
+                            </select>
+                          </cp-field>
+                          <cp-checkbox
+                            label="Optional"
+                            [checked]="row.isOptional"
+                            (checkedChange)="updateRow(group.key, row.key, { isOptional: $event })"
+                          />
                         </div>
                       </div>
                     </div>

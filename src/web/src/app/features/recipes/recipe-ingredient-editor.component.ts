@@ -235,6 +235,11 @@ function blankRow(): EditableIngredientRow {
   };
 }
 
+/** True for what a quantity field may hold: nothing yet, or digits with at most one decimal point. */
+export function isPlainNumberText(text: string): boolean {
+  return /^\d*\.?\d*$/.test(text);
+}
+
 /**
  * The line a hand-entered row will be saved as, assembled from the only fields this editor lets a creator
  * type into.
@@ -678,7 +683,10 @@ export class RecipeIngredientEditorComponent {
 
     effect(() => {
       const groups = toEditableGroups(this.initialGroups());
-      this.groups.set(groups);
+      untracked(() => {
+        this.keepOpenLinesOpen(this.groups(), groups);
+        this.groups.set(groups);
+      });
       if (hasNamedGroups(groups)) this.showGroups.set(true);
     });
   }
@@ -708,6 +716,32 @@ export class RecipeIngredientEditorComponent {
    * this screen's alone — nothing is saved or sent — and a line that is closed keeps every value it holds.
    */
   private readonly openRows = signal<ReadonlySet<string>>(new Set());
+
+  /**
+   * A line is open by its key, and a line the creator added here has only a throwaway one until a save gives it
+   * the server's id. Re-seeding from that answer would then fold the very line they were working on. When the
+   * answer has the same shape as what was on screen — the same groups with the same number of lines — each line
+   * is the one at its position, so an open line's state moves to its new key. When the shape differs (a blank
+   * line the save dropped, a restored version), nothing is matched: a line is never guessed at.
+   */
+  private keepOpenLinesOpen(
+    before: readonly EditableIngredientGroup[],
+    after: readonly EditableIngredientGroup[],
+  ): void {
+    const sameShape =
+      before.length === after.length &&
+      before.every((group, index) => group.ingredients.length === after[index].ingredients.length);
+    if (!sameShape) return;
+
+    const carried: string[] = [];
+    before.forEach((group, groupIndex) =>
+      group.ingredients.forEach((row, rowIndex) => {
+        const next = after[groupIndex].ingredients[rowIndex];
+        if (next.key !== row.key && this.isRowOpen(row.key)) carried.push(next.key);
+      }),
+    );
+    carried.forEach((key) => this.openRow(key));
+  }
 
   /** Whether this line's fields are showing. */
   isRowOpen(rowKey: string): boolean {
@@ -813,6 +847,25 @@ export class RecipeIngredientEditorComponent {
       ),
     );
     this.emitChange();
+  }
+
+  /**
+   * Keeps the quantity field to a plain number — digits and at most one decimal point. Runs before the browser
+   * changes the field, so a letter, a sign or a second point never appears; deleting is always allowed, which
+   * is also how a line that arrived as '1 1/2' or '½' from pasted text is cleared and retyped.
+   */
+  onQuantityBeforeInput(event: InputEvent): void {
+    const field = event.target as HTMLInputElement;
+    if (event.inputType.startsWith('delete') || event.inputType.startsWith('history')) {
+      return;
+    }
+    const inserted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+    const start = field.selectionStart ?? field.value.length;
+    const end = field.selectionEnd ?? field.value.length;
+    const next = field.value.slice(0, start) + inserted + field.value.slice(end);
+    if (!isPlainNumberText(next)) {
+      event.preventDefault();
+    }
   }
 
   /** Explicit choice, never an automatic one: a null candidate means the creator chose "leave unmatched". */

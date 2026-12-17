@@ -108,8 +108,9 @@
 }
 
 /* Closed, the lines are the recipe's ingredients ruled one under another, as on a recipe's sheet; an open one takes the
-   room it needs. The dot in the margin, the dashed rule under each row and the row's padding are the library's
-   (`cpRuledList`); what is set here is what an editable row holds that a read-only one does not. */
+   room it needs. The dashed rule under each row and the row's block padding are the library's (`cpRuledList`); what is
+   set here is what an editable row holds that a read-only one does not. The library's margin dot is left out: the
+   line's handle already marks where it starts, and the dot carried nothing. */
 .rows {
   display: grid;
 }
@@ -119,19 +120,17 @@
   gap: var(--cp-space-3);
 }
 
-/* The dot sits level with the row's buttons, which set its height, rather than with the top of a row that is
-   taller than a line of words. */
+.rows > .row {
+  padding-inline-start: var(--cp-space-2);
+}
+
 .rows > .row::before {
-  inset-block-start: calc(var(--cp-space-2) + 1.25rem - 0.25rem);
+  content: none;
 }
 
 /* The line being edited takes more room than a line does: its fields are the thing being worked on. */
 .rows > .row--open {
   padding-block: var(--cp-space-3);
-}
-
-.rows > .row--open::before {
-  inset-block-start: calc(var(--cp-space-3) + 1.25rem - 0.25rem);
 }
 
 /* The handle a line is moved by: quiet, at the start of its line, and the cursor says it can be picked up. */
@@ -200,47 +199,20 @@
   font-size: var(--cp-font-size-xs);
 }
 
-/* The row's own container, so the layout answers to the width the line actually has — a group inside a nav
-   gutter inside a capped card — and not the window's. The grid inside is what changes, since a container query
-   styles what is inside the container and not the container itself. */
-.row-body {
-  container: cp-ingredient-row / inline-size;
-}
-
-/* One column by default, in the order the line is read: what it is, its preparation note, how it scales. */
+/* One column, in the order the line is read: how much, of what, how it is prepared, how it scales. Every field
+   takes the column's full width so the left and right edges line up down the whole line; quantity and unit are
+   the one pair short enough to share a line, and `cp-field-row` makes them two equal columns. */
 .row-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-3);
+  gap: var(--cp-space-4);
   align-items: start;
 }
 
-.row-side {
+/* Scaling takes the full width and Optional sits on the line below it. */
+.row-toggles {
   display: grid;
   gap: var(--cp-space-3);
-  min-width: 0;
-}
-
-/* Two columns from 40rem, the width the design system already treats as a phone's. The first holds quantity, unit
-   and ingredient one above the other, so it only needs the width of one field, not of three side by side. */
-@container cp-ingredient-row (min-width: 40rem) {
-  .row-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--cp-space-6);
-  }
-}
-
-/* How the line scales on the left, whether it is optional at the right end: space-between puts the checkbox at
-   the far edge, and `flex-end` lines its box up with the bottom of the select beside it. */
-.row-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--cp-space-4);
-}
-
-.row-toggles cp-field {
-  flex: 0 1 20rem;
 }
 
 /* The line's words and its buttons on one line: the words at the start, the buttons pushed to the far end, and the
@@ -285,10 +257,11 @@
   font-size: var(--cp-font-size-md);
 }
 
-/* The unit and ingredient pickers open a popup positioned against their own box. Each field is its own grid
-   item, so the popup is laid over the rows below rather than widening the track it sits in — but a `min-width`
-   of 0 is still what stops a long ingredient name from pushing the row's four columns out of shape. */
-.row-fields > cp-field {
+/* The unit and ingredient pickers open a popup positioned against their own box; a `min-width` of 0 is what stops a
+   long ingredient name from pushing the line out of shape. */
+.row-amount > cp-field,
+.row-ingredient,
+.row-note {
   min-width: 0;
 }
 

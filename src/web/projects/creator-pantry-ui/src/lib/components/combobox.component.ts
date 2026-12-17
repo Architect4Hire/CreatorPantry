@@ -63,7 +63,7 @@ export function cpComboboxResultsLabel(count: number): string {
     <!-- Decoration, not a control: aria-hidden, and no pointer events of its own, so a pointer aimed at it
          lands on the input underneath and opens the list exactly as a click anywhere else in the box does. It
          is here because without it the control is indistinguishable from a plain text field; see onClick. -->
-    <span class="caret" aria-hidden="true" [class.open]="isOpen()" [class.disabled]="disabled()">▾</span>
+    <span class="caret" aria-hidden="true" [class.open]="isOpen()" [class.disabled]="disabled()"></span>
 
     <!-- Always in the DOM so the popup can be controlled by id even while closed, which keeps aria-controls
          pointing at something real rather than at an element that comes and goes. -->
@@ -104,19 +104,29 @@ export function cpComboboxResultsLabel(count: number): string {
         display: block;
         position: relative;
       }
-      /* Specific enough to beat the padding cp-field reaches in with, which the caret would otherwise sit on. */
+      /* Specific enough to beat the padding cp-field reaches in with, which the caret would otherwise sit on. The
+         room is a select's (native-control.scss), so the two read as one kind of box. */
       :host input[role='combobox'] {
-        padding-inline-end: 2rem;
+        padding-inline-end: 2.5rem;
       }
-      /* Centred on the box whatever height cp-field gives the input, and never a pointer target of its own. */
+      /* Drawn as a select draws its caret — two gradient triangles in the muted ink, the same size and the same
+         distance from the edge — so a picker with typing and a picker without it look alike. Never a pointer
+         target of its own. */
       .caret {
+        --cp-combobox-caret: var(--cp-text-muted);
         position: absolute;
-        inset-inline-end: var(--cp-space-3);
-        inset-block: 0;
-        display: flex;
-        align-items: center;
-        color: var(--cp-text-muted);
-        font-size: var(--cp-font-size-sm);
+        inset-inline-end: 0.8rem;
+        inset-block-start: calc((100% - 0.35rem) * 0.52);
+        width: 0.7rem;
+        height: 0.35rem;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--cp-combobox-caret) 50%),
+          linear-gradient(135deg, var(--cp-combobox-caret) 50%, transparent 50%);
+        background-position:
+          0 0,
+          0.35rem 0;
+        background-size: 0.35rem 0.35rem;
+        background-repeat: no-repeat;
         pointer-events: none;
         transition: transform 0.15s ease;
       }
@@ -125,7 +135,7 @@ export function cpComboboxResultsLabel(count: number): string {
         transform: rotate(180deg);
       }
       .caret.disabled {
-        color: var(--cp-text-faint);
+        --cp-combobox-caret: var(--cp-text-faint);
       }
       .popup {
         position: absolute;
