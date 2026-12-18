@@ -158,7 +158,7 @@ export class LongFormPipelineShellComponent {
 
   protected readonly session = inject(CreativeContextSession);
 
-  protected readonly pageTitle = injectRouteTitle('Long-form');
+  protected readonly pageTitle = injectRouteTitle('Write a blog post or newsletter');
   protected readonly headingId = LONG_FORM_PIPELINE_HEADING_ID;
   protected readonly total = LONG_FORM_PIPELINE_STEP_COUNT;
   /** True where the stepper folds into a disclosure, at the width a workflow run's does. */
@@ -190,8 +190,8 @@ export class LongFormPipelineShellComponent {
   protected readonly refusal = signal<AiQuotaRefusal | null>(null);
   protected readonly announcement = signal('');
 
-  private readonly plan = viewChild(LongFormPlanReviewComponent);
-  private readonly review = viewChild(LongFormDocumentReviewComponent);
+  protected readonly plan = viewChild(LongFormPlanReviewComponent);
+  protected readonly review = viewChild(LongFormDocumentReviewComponent);
 
   private pendingKey: string | null = null;
   private openedKey = '';
@@ -296,7 +296,11 @@ export class LongFormPipelineShellComponent {
   protected readonly canContinue = computed(() => {
     const next = LONG_FORM_PIPELINE_STEP_SLUGS[longFormPipelineStepIndex(this.current()) + 1];
 
-    return next !== undefined && canOpenLongFormPipelineStep(next, this.furthest());
+    // Writing has begun, so the next step is open — but not while a section is still being written: reading the
+    // piece whole, or accepting it, waits for the last of them.
+    const stillWriting = this.current() === 'write' && this.review()?.isWriting() === true;
+
+    return next !== undefined && canOpenLongFormPipelineStep(next, this.furthest()) && !stillWriting;
   });
 
   /** What the step still needs before the next one opens, said above the buttons it is about. */
@@ -309,9 +313,15 @@ export class LongFormPipelineShellComponent {
           ? null
           : 'Link a recipe, or say what the piece is called or what it should say, to plan an outline.';
       case 'outline':
-        return 'Approve the plan to start writing.';
+        // Said only while the button below cannot do it: when it can, its own words are the instruction.
+        return this.plan()?.canApprove() ? null : 'Approve the plan to start writing.';
+      case 'review':
+        // Said only while the button below cannot accept: when it can, its own words are the instruction.
+        return this.isAccepted() ? null : this.review()?.acceptHint() || null;
       case 'write':
-        return 'Write at least one section to read the piece whole.';
+        return this.review()?.isWriting()
+          ? 'Wait for the sections being written to finish.'
+          : 'Write at least one section to read the piece whole.';
       default:
         return null;
     }
@@ -714,14 +724,78 @@ export class LongFormPipelineShellComponent {
     await this.router.navigate(this.address(place.contextId, place.draftId, place.step));
   }
 
-  /** Everything on a step that is not Back or the way on, behind one menu at the card's corner. */
-  protected readonly moreItems: readonly CpOverflowMenuItem[] = [
-    { id: 'save-and-exit', label: 'Save and exit' },
-    { id: 'start-new', label: 'Start a new piece' },
-  ];
+  /**
+   * On the Outline step, the way on is approving the plan, and that is what the footer's one button does. It
+   * stays so while there is anything left to approve: a plan not yet approved, or one edited since.
+   */
+  protected readonly approvesHere = computed(
+    () => this.current() === 'outline' && (!this.canContinue() || this.plan()?.hasUnsavedWork() === true),
+  );
+
+  /**
+   * On the last step the way on is accepting the piece, and once it is accepted, leaving. Two buttons in
+   * turn rather than one that does both: accepting is where the downloads and the SEO suggestions appear, and
+   * the creator leaves when they have taken what they came for.
+   */
+  protected readonly acceptsHere = computed(() => this.current() === 'review' && !this.isAccepted());
+
+  protected acceptPiece(): void {
+    const review = this.review();
+
+    if (review === undefined || !review.canAccept()) {
+      this.announcement.set(this.needed() ?? 'There is nothing to accept yet.');
+      return;
+    }
+
+    void review.accept();
+  }
+
+  /**
+   * Finish the journey. The piece is accepted and kept on the server, so nothing is saved here: the device's
+   * place is put down, so this piece is not offered again as one to pick up, and the creator is taken to the
+   * workflows they came from.
+   */
+  protected async finish(): Promise<void> {
+    if (!(await this.settleLeave())) return;
+
+    const owner = this.owner();
+    if (owner !== null) this.places.clear(owner);
+
+    this.resumeOffer.set(null);
+    await this.router.navigate(['/', this.workspaceSlug(), 'workflows']);
+  }
+
+  /** The footer's way on for the Outline step. Pressed when it cannot approve, it says why and stays put. */
+  protected approvePlan(): void {
+    const plan = this.plan();
+
+    if (plan === undefined || !plan.canApprove()) {
+      this.announcement.set(this.needed() ?? 'There is nothing to approve yet.');
+      return;
+    }
+
+    void plan.approve();
+  }
+
+  /**
+   * Everything on a step that is not Back or the way on, behind one menu at the card's corner. The Outline step
+   * adds what used to be a second row of buttons — keeping the edits made to the plan, or putting them down —
+   * and only while there are edits to keep.
+   */
+  protected readonly moreItems = computed<readonly CpOverflowMenuItem[]>(() => {
+    const items: CpOverflowMenuItem[] = [];
+
+    if (this.current() === 'outline' && this.plan()?.canSave()) {
+      items.push({ id: 'save-plan', label: 'Save for later' }, { id: 'discard-plan', label: 'Discard changes' });
+    }
+
+    return [...items, { id: 'save-and-exit', label: 'Save and exit' }, { id: 'start-new', label: 'Start a new piece' }];
+  });
 
   protected onMore(id: string): void {
-    if (id === 'save-and-exit') void this.saveAndExit();
+    if (id === 'save-plan') void this.plan()?.save();
+    else if (id === 'discard-plan') void this.plan()?.discard();
+    else if (id === 'save-and-exit') void this.saveAndExit();
     else if (id === 'start-new') void this.startNew();
   }
 

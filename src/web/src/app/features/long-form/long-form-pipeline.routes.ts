@@ -63,6 +63,6 @@ export const LONG_FORM_PIPELINE_ROUTES: Routes = [
 
     // Always, so a move between two steps of one piece asks the guard too: it is the same route either way.
     runGuardsAndResolvers: 'always',
-    data: { title: 'Long-form' },
+    data: { title: 'Write a blog post or newsletter' },
   },
 ];

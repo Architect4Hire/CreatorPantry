@@ -19,6 +19,7 @@ import {
   CpFieldComponent,
   CpFormSectionComponent,
   CpGeneratedLabelComponent,
+  CpIconComponent,
   CpNoticeComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
@@ -98,6 +99,7 @@ interface WriteProblem {
     CpFieldComponent,
     CpFormSectionComponent,
     CpGeneratedLabelComponent,
+    CpIconComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
     CpStatusPillComponent,
@@ -154,8 +156,8 @@ export class LongFormPlanReviewComponent {
   private nextKey = 0;
 
   protected readonly roleLabels = LONG_FORM_ROLE_LABELS;
-  protected readonly headingHint = `Up to ${LONG_FORM_HEADING_MAX_CHARACTERS} characters.`;
-  protected readonly intentHint = `One line, up to ${LONG_FORM_INTENT_MAX_CHARACTERS} characters. It guides the writing and is not published.`;
+  protected readonly headingMax = LONG_FORM_HEADING_MAX_CHARACTERS;
+  protected readonly intentMax = LONG_FORM_INTENT_MAX_CHARACTERS;
 
   readonly hasUnsavedWork = computed(() => !samePlan(this.working(), this.baseline()));
 
@@ -168,6 +170,9 @@ export class LongFormPlanReviewComponent {
     const draft = this.draft();
     return draft !== null && !longFormPlanIsOpen(draft);
   });
+
+  /** True while an approval is in flight: the shell's button says so. */
+  readonly approving = computed(() => this.busy() === 'approving');
 
   protected readonly readOnly = computed(() => this.closed() || this.busy() !== 'idle');
 
@@ -295,10 +300,11 @@ export class LongFormPlanReviewComponent {
     return !this.blocked() && kind !== 'not_enabled' && kind !== 'forbidden';
   });
 
-  protected readonly canSave = computed(() => this.busy() === 'idle' && !this.closed() && this.hasUnsavedWork());
+  /** Whether there are edits to keep. Read by the shell, which owns the card's menu. */
+  readonly canSave = computed(() => this.busy() === 'idle' && !this.closed() && this.hasUnsavedWork());
 
   /** An approved plan with nothing changed has nothing left to approve. */
-  protected readonly canApprove = computed(
+  readonly canApprove = computed(
     () =>
       this.busy() === 'idle' &&
       !this.closed() &&
@@ -387,7 +393,28 @@ export class LongFormPlanReviewComponent {
   }
 
   protected sectionHeading(index: number, section: WorkingSection): string {
-    return `Section ${index + 1} of ${this.working().length}: ${LONG_FORM_ROLE_LABELS[section.role]}`;
+    return `${index + 1} · ${LONG_FORM_ROLE_LABELS[section.role]}`;
+  }
+
+  /**
+   * One sentence for the whole plan, in place of a hint under every field: what it is, what approving does, and
+   * that the second line of each section is for the writing and is never published.
+   */
+  protected readonly planNote = computed(() =>
+    this.isSuggestion()
+      ? 'This plan was suggested for you. Change anything you like — nothing is written until you approve it. What each section is for guides the writing and is not published.'
+      : 'Nothing is written until you approve the plan. What each section is for guides the writing and is not published.',
+  );
+
+  /** How long a field is, said only when it is getting near the limit: a count nobody needs is noise. */
+  protected lengthNote(text: string, max: number): string {
+    const used = text.length;
+    return used >= Math.ceil(max * 0.8) && used <= max ? `${used} of ${max} characters.` : '';
+  }
+
+  /** Advice, not a refusal: the server still decides. Said as soon as the text is past the limit. */
+  protected lengthWarning(text: string, max: number): string {
+    return text.length > max ? `Too long: ${text.length} of ${max} characters.` : '';
   }
 
   protected onHeading(section: WorkingSection, event: Event): void {
@@ -395,7 +422,13 @@ export class LongFormPlanReviewComponent {
   }
 
   protected onIntent(section: WorkingSection, event: Event): void {
-    this.change(section, { intent: (event.target as HTMLInputElement).value });
+    const field = event.target as HTMLTextAreaElement;
+    const oneLine = field.value.replace(/\s*[\r\n]+\s*/g, ' ');
+
+    // A line break pasted in is a space: the intent is one line, and the field is only tall enough to read it.
+    if (oneLine !== field.value) field.value = oneLine;
+
+    this.change(section, { intent: oneLine });
   }
 
   protected onRoleChosen(event: Event): void {
@@ -462,7 +495,7 @@ export class LongFormPlanReviewComponent {
     this.focusAfterRender(this.sectionId(section, 'heading'));
   }
 
-  protected async discard(): Promise<void> {
+  async discard(): Promise<void> {
     if (!this.canSave()) return;
 
     const confirmed = await this.confirm.confirm({
@@ -481,7 +514,7 @@ export class LongFormPlanReviewComponent {
   }
 
   /** Saves the plan as it stands, without approving it. */
-  protected async save(): Promise<void> {
+  async save(): Promise<void> {
     if (!this.canSave()) return;
 
     this.busy.set('saving');
@@ -496,7 +529,7 @@ export class LongFormPlanReviewComponent {
    * Approves the plan. One explicit press: any unsaved edits are saved first, and the revision that save
    * produced is the one approved.
    */
-  protected async approve(): Promise<void> {
+  async approve(): Promise<void> {
     if (!this.canApprove()) return;
 
     this.busy.set('approving');
