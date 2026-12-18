@@ -1,15 +1,17 @@
-<cp-page-head
-  [heading]="pageTitle"
-  lede="The facts about your brand that every piece of work in this workspace starts from."
->
-  <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
-  <ng-container ngProjectAs="[cpPageHeadActions]">
-    <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'brand', 'setup']">Create my voice</a>
-    <!-- The way into the examples this brand is built from. A sibling of the wizard rather than a step in
+@if (!embedded()) {
+  <cp-page-head
+    [heading]="pageTitle"
+    lede="The facts about your brand that every piece of work in this workspace starts from."
+  >
+    <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
+    <ng-container ngProjectAs="[cpPageHeadActions]">
+      <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'brand', 'setup']">Create my voice</a>
+      <!-- The way into the examples this brand is built from. A sibling of the wizard rather than a step in
          it: the library is where a creator goes back to, long after setup. -->
-    <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'brand', 'library']">Brand library</a>
-  </ng-container>
-</cp-page-head>
+      <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'brand', 'library']">Brand library</a>
+    </ng-container>
+  </cp-page-head>
+}
 
 <div class="brand-settings">
   <!-- Always present, and outside the busy form (APP-003): one place the page says what is still loading, and a change of its words is what a screen reader announces. -->
@@ -81,7 +83,15 @@
       }
 
       <form (ngSubmit)="save()" novalidate aria-label="Brand settings">
-        <cp-card>
+        <!-- Declared inside the form, so the fields find it as their parent wherever the template is drawn. A page
+             draws the form as a card; a drawer is already a sheet, so it draws the same form bare. -->
+        @if (embedded()) {
+          <ng-container [ngTemplateOutlet]="formBody" />
+        } @else {
+          <cp-card><ng-container [ngTemplateOutlet]="formBody" /></cp-card>
+        }
+
+        <ng-template #formBody>
           <p class="required-legend"
             >Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are
             required.</p
@@ -408,7 +418,7 @@
               />
             </div>
           }
-        </cp-card>
+        </ng-template>
       </form>
     }
   }
