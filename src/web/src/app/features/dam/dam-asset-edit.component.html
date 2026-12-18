@@ -215,6 +215,9 @@
               <p class="plain cp-muted">
                 @if (chosenTags().length === 0) {
                   This workspace has no tags yet. A tag is made when you tag a recipe.
+                  <button cpButton type="button" variant="text" size="sm" (click)="openTagRecipe($event)">
+                    Tag a recipe
+                  </button>
                 } @else {
                   Every tag in this workspace is already on this picture.
                 }
@@ -247,3 +250,7 @@
     <button type="submit" hidden tabindex="-1"></button>
   </form>
 </ng-template>
+
+@if (tagRecipeMounted()) {
+  <cp-dam-tag-recipe [open]="tagRecipeOpen()" [workspaceSlug]="workspaceSlug()" (closed)="tagRecipeClosed()" />
+}

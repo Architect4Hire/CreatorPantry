@@ -45,6 +45,7 @@ import { decodeEnum } from '../../models/recipe.models';
 import { WorkspaceTag } from '../../models/workspace-tag.models';
 import { DamAssetService } from '../../services/dam-asset.service';
 import { WorkspaceTagService } from '../../services/workspace-tag.service';
+import { DamTagRecipeComponent } from './dam-tag-recipe.component';
 
 type SaveState = 'editing' | 'saving' | 'reloading';
 type TagPhase = 'loading' | 'ready' | 'unavailable';
@@ -108,6 +109,7 @@ const FIELD_IDS: Readonly<Record<DamMetadataField, string>> = {
     CpFormSectionComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
+    DamTagRecipeComponent,
   ],
   templateUrl: './dam-asset-edit.component.html',
   styleUrl: './dam-asset-edit.component.scss',
@@ -321,6 +323,25 @@ export class DamAssetEditComponent {
 
   protected retryTags(): void {
     void this.loadTags();
+  }
+
+  /** The drawer that tags a recipe, where this workspace's tags are made. */
+  protected readonly tagRecipeOpen = signal(false);
+  /** Made the first time it is asked for, so a form nobody tags a recipe from never reads the recipes. */
+  protected readonly tagRecipeMounted = signal(false);
+
+  protected openTagRecipe(event: Event): void {
+    // Focus first, so the drawer gives it back to the button that asked.
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+    this.tagRecipeMounted.set(true);
+    this.tagRecipeOpen.set(true);
+  }
+
+  /** A recipe may have made a tag while the drawer was open: read them again, and carry on from the picker. */
+  protected async tagRecipeClosed(): Promise<void> {
+    this.tagRecipeOpen.set(false);
+    await this.loadTags();
+    if (this.addableTags().length > 0) this.focusField('tagIds');
   }
 
   protected errorFor(field: DamMetadataField): string {
