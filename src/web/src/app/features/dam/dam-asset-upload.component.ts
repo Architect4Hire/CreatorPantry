@@ -391,20 +391,20 @@ export class DamAssetUploadComponent {
     });
   }
 
-  /** Marks what the form still needs and takes the creator to it: the drop zone, then the title. */
+  /**
+   * Takes the creator to what the form still needs: the drop zone, then the title. It only moves focus. A step's
+   * Continue has already said what is missing, once, in the shell's own line above its buttons, so the form does
+   * not say it again beside the field.
+   */
   revealMissing(): void {
     const root = this.host.nativeElement;
 
     if (this.file() === null) {
-      this.fileError.set('Choose the picture to add.');
       root.querySelector<HTMLElement>('cp-uploader button')?.focus();
       return;
     }
 
-    if (this.title().trim() === '') {
-      this.titleError.set('Give the picture a title, so it can be found in the library.');
-      root.querySelector<HTMLElement>('#cp-dam-upload-title-field')?.focus();
-    }
+    if (this.title().trim() === '') root.querySelector<HTMLElement>('#cp-dam-upload-title-field')?.focus();
   }
 
   protected onFilesSelected(files: FileList): void {
