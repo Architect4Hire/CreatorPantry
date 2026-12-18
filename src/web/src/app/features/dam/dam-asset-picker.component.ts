@@ -147,6 +147,7 @@ const SEARCH_ID = 'cp-dam-picker-search';
                     class="choose"
                     [attr.data-choose]="asset.id"
                     [attr.aria-label]="'Choose ' + asset.title"
+                    [attr.title]="asset.title"
                   >
                     {{ asset.title }}
                   </button>
@@ -195,27 +196,41 @@ const SEARCH_ID = 'cp-dam-picker-search';
         align-content: start;
         min-width: 0;
       }
+      /* A card to choose: the sheet, edge and shadow a cp-card has, so a picture reads as one thing to pick rather than a
+         picture floating on the page. */
       .choosable {
         padding: var(--cp-space-2);
-        border: 1px solid transparent;
+        border: 1px solid var(--cp-card-edge);
         border-radius: var(--cp-radius-lg);
+        background: var(--cp-surface);
+        box-shadow: var(--cp-shadow-sm);
         cursor: pointer;
         transition:
           background var(--cp-duration-fast) var(--cp-ease),
-          border-color var(--cp-duration-fast) var(--cp-ease);
+          box-shadow var(--cp-duration-fast) var(--cp-ease);
       }
       .choosable:hover {
-        border-color: var(--cp-card-edge);
         background: var(--cp-surface-subtle);
+        box-shadow: var(--cp-shadow-md);
       }
       .picture {
         border-radius: var(--cp-radius-md);
         overflow: hidden;
       }
+      /* The words under the picture: one left edge, the name first and what to know about it quieter beneath. */
       .tile-title {
         margin: 0;
+        padding-inline: var(--cp-space-1);
+        padding-block-start: var(--cp-space-1);
+        font-size: var(--cp-font-size-md);
         font-weight: 600;
+        line-height: var(--cp-leading-tight);
         overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
       }
       .choose {
         appearance: none;
@@ -227,7 +242,13 @@ const SEARCH_ID = 'cp-dam-picker-search';
         text-align: left;
         cursor: pointer;
       }
-      .tile-facts,
+      .tile-facts {
+        margin: 0;
+        padding-inline: var(--cp-space-1);
+        padding-block-end: var(--cp-space-1);
+        color: var(--cp-text-muted);
+        font-size: var(--cp-font-size-sm);
+      }
       .more {
         display: flex;
         justify-content: center;

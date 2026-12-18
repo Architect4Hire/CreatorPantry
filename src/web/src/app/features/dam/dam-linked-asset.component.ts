@@ -63,9 +63,15 @@ type LinkedAssetState =
       @switch (current.status) {
         @case ('found') {
           @if (current.status === 'found') {
-            <p class="title"
-              ><a [routerLink]="assetLink()">{{ current.asset.title }}</a></p
-            >
+            <p class="title">
+              @if (opensHere()) {
+                <button cpButton type="button" variant="text" (click)="openRequested.emit($event)">{{
+                  current.asset.title
+                }}</button>
+              } @else {
+                <a [routerLink]="assetLink()">{{ current.asset.title }}</a>
+              }
+            </p>
           }
         }
         @case ('gone') {
@@ -148,6 +154,16 @@ export class DamLinkedAssetComponent {
    * the button beside it — and would otherwise have to read the asset a second time to know.
    */
   readonly resolved = output<DamAssetDetail | null>();
+
+  /**
+   * Whether the name opens the picture where the host says (see {@link openRequested}) rather than leaving for its
+   * page. For a host that has somewhere to show it — a workflow's step opens it in a drawer, so the creator keeps
+   * their place.
+   */
+  readonly opensHere = input(false);
+
+  /** The name was chosen and `opensHere` is on: the host shows the picture. Carries the event, to focus its button. */
+  readonly openRequested = output<Event>();
 
   protected readonly state = signal<LinkedAssetState>({ status: 'loading' });
   protected readonly assetLink = computed(() => ['/', this.workspaceSlug(), 'dam', this.assetId()]);

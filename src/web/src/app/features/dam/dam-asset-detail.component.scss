@@ -140,3 +140,12 @@ th[scope='row'] {
 .file-name {
   overflow-wrap: anywhere;
 }
+
+/* An embedded page has no head to hold what kind of picture it is, so the marks sit in a line of their own. */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin: 0;
+}

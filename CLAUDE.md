@@ -199,6 +199,7 @@ Controller → Facade → Business → DataLayer → Repository | Gateway
   `npm run format` / `npm run format:check` run it from `src/web/`. A commit that is only formatter output goes
   in `.git-blame-ignore-revs`.
 - Use the matching skill in `.claude/skills/` before implementing a seam.
+- When asked for a PR description, use the `pr-description` skill.
 - Use `.claude/agents/` as read-only reviewers after implementation.
 - Keep work atomic: one route, entity, integration, job, component, or domain seam per prompt.
 
