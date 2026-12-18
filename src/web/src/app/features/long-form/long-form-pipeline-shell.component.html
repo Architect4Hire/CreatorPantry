@@ -111,7 +111,7 @@
             <cp-overflow-menu
               cpTopicCardMenu
               label="More for this piece"
-              [items]="moreItems"
+              [items]="moreItems()"
               (itemChosen)="onMore($event)"
             />
             <details class="help cp-disclosure">
@@ -120,7 +120,9 @@
             </details>
 
             <!-- Said once per step, above its sections. -->
-            <p class="legend cp-muted" data-testid="legend">{{ shown.legend }}</p>
+            @if (shown.legend !== '') {
+              <p class="legend cp-muted" data-testid="legend">{{ shown.legend }}</p>
+            }
 
             @switch (shown.slug) {
               @case ('about') {
@@ -216,6 +218,36 @@
                   >
                     {{ planning() ? 'Asking for an outline…' : 'Plan the outline' }}
                   </button>
+                } @else if (approvesHere()) {
+                  <!-- The Outline step's way on is approving the plan, so there is one button and not a row of
+                       plan buttons above a Continue that waits for them. Never disabled, as Continue is not. -->
+                  <button
+                    cpButton
+                    [busy]="plan()?.approving() === true"
+                    type="button"
+                    [variant]="plan()?.canApprove() ? 'primary' : 'secondary'"
+                    [attr.aria-disabled]="plan()?.canApprove() ? null : 'true'"
+                    (click)="approvePlan()"
+                  >
+                    {{ plan()?.approving() ? 'Approving…' : 'Approve plan and continue' }}
+                  </button>
+                } @else if (isLast()) {
+                  @if (acceptsHere()) {
+                    <!-- The last step's way on is accepting the piece, and nothing else on the page does it. Never
+                         disabled, as Continue is not: pressed early it stays put and says what is missing. -->
+                    <button
+                      cpButton
+                      [busy]="review()?.isAccepting() === true"
+                      type="button"
+                      [variant]="review()?.canAccept() ? 'primary' : 'secondary'"
+                      [attr.aria-disabled]="review()?.canAccept() ? null : 'true'"
+                      (click)="acceptPiece()"
+                    >
+                      {{ review()?.isAccepting() ? 'Accepting…' : 'Accept this piece' }}
+                    </button>
+                  } @else {
+                    <button cpButton type="button" variant="primary" (click)="finish()">Finish</button>
+                  }
                 } @else if (!isLast()) {
                   <!-- Never disabled, as a workflow run's is not: pressed early it stays put and says what is needed. -->
                   <button

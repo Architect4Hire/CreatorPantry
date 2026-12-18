@@ -32,6 +32,18 @@ class HostComponent {
 })
 class TwoSectionHostComponent {}
 
+@Component({
+  standalone: true,
+  imports: [CpFormSectionComponent],
+  template: `
+    <cp-form-section heading="1 · Opening">
+      <button cpFormSectionActions type="button" aria-label="Move Opening down">Down</button>
+      <p>Body</p>
+    </cp-form-section>
+  `,
+})
+class ActionsHostComponent {}
+
 describe('CpFormSectionComponent', () => {
   async function createFixture() {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
@@ -133,5 +145,26 @@ describe('CpFormSectionComponent', () => {
 
     const section = (fixture.nativeElement as HTMLElement).querySelector('section')!;
     expect(section.querySelector('#title-control')).not.toBeNull();
+  });
+
+  it('puts the controls that act on the part beside its heading, not in its fields', async () => {
+    await TestBed.configureTestingModule({ imports: [ActionsHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(ActionsHostComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const head = root.querySelector('.head')!;
+    expect(head.querySelector('h2')!.textContent).toBe('1 · Opening');
+    expect(head.querySelector('.actions button')!.getAttribute('aria-label')).toBe('Move Opening down');
+    expect(root.querySelector('.fields button')).toBeNull();
+    expect(root.querySelector('.fields')!.textContent).toContain('Body');
+  });
+
+  it('takes no room for actions when there are none', async () => {
+    const fixture = await createFixture();
+    fixture.detectChanges();
+
+    const actions = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.actions')!;
+    expect(getComputedStyle(actions).display).toBe('none');
   });
 });

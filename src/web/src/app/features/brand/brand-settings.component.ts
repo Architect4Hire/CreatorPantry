@@ -6,8 +6,11 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -179,6 +182,7 @@ const BRAND_RULES: FormRules<BrandDraft> = {
   selector: 'cp-brand-settings',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     CpButtonComponent,
@@ -212,6 +216,15 @@ export class BrandSettingsComponent {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+
+  /**
+   * Drawn inside a drawer, beside the page it was opened from: no page head (the page owns the one `h1`) and no
+   * card of its own. The form, its one Save and its dirty state are the same.
+   */
+  readonly embedded = input(false);
+
+  /** A save went through: the brand now says something different from what the host last read. */
+  readonly saved = output<void>();
 
   readonly limits = BRAND_LIMITS;
   readonly linkKinds = BRAND_LINK_KINDS;
@@ -553,6 +566,7 @@ export class BrandSettingsComponent {
         this.load.set({ status: 'ready' });
         this.saveState.set({ status: 'idle' });
         this.toast('Brand settings saved.', 'success');
+        this.saved.emit();
         break;
       case 'validation_failed':
         this.showInvalid(outcome.fieldErrors);

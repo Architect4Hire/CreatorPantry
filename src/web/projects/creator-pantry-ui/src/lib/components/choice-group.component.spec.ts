@@ -180,7 +180,7 @@ describe('CpChoiceGroupComponent', () => {
     expect(el.querySelector('.tiles')!.classList).toContain('fit');
   });
 
-  it('joins short options in one segmented bar when asked: the same radios, the picked one ticked', () => {
+  it('joins short options in one segmented bar when asked: the same radios, the picked one filled and edged', () => {
     mount((h) => {
       h.layout.set('segmented');
       h.options.set([
@@ -194,16 +194,18 @@ describe('CpChoiceGroupComponent', () => {
     const bar = el.querySelector('.tiles')!;
     expect(bar.classList).toContain('segmented');
     expect(bar.getAttribute('role')).toBe('radiogroup');
-    // Side by side, each a full-size target, no radio dot: the picked one says so with a tick, not colour alone.
+    // Side by side, each a full-size target, no radio dot and no tick: the picked one says so with its fill and edge.
     expect(tile('yield').getBoundingClientRect().left).toBeGreaterThan(tile('factor').getBoundingClientRect().left);
     expect(tile('factor').getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
     expect(el.querySelector('.mark')).toBeNull();
-    expect(tile('factor').querySelector('.check')?.getAttribute('aria-hidden')).toBe('true');
-    expect(tile('yield').querySelector('.check')).toBeNull();
+    expect(tile('factor').classList).toContain('picked');
+    expect(tile('yield').classList).not.toContain('picked');
+    expect(el.querySelector('.check')).toBeNull();
 
     click('yield');
     expect(host.value()).toEqual(['yield']);
-    expect(tile('yield').querySelector('.check')).not.toBeNull();
+    expect(tile('yield').classList).toContain('picked');
+    expect(tile('factor').classList).not.toContain('picked');
     el.remove();
   });
 

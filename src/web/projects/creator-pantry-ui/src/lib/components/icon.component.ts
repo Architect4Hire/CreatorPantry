@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** The icons `cp-icon` draws. Grown one at a time, by a control that needs one. */
-export const CP_ICON_NAMES = ['trash', 'warning', 'menu', 'close', 'more', 'zoom'] as const;
+export const CP_ICON_NAMES = ['trash', 'warning', 'menu', 'close', 'more', 'zoom', 'arrow-up', 'arrow-down'] as const;
 export type CpIconName = (typeof CP_ICON_NAMES)[number];
 
 /**
@@ -9,7 +9,8 @@ export type CpIconName = (typeof CP_ICON_NAMES)[number];
  * or a mark beside a line of text that needs a second look — `warning` for a line that carries an open question. `menu`
  * and `close` open and close a navigation panel on a narrow screen. `more` is three dots, the face of a menu
  * button that holds a few extras. `zoom` is a magnifying glass with a plus, the face of the small button over a picture
- * that opens it larger.
+ * that opens it larger. `arrow-up` and `arrow-down` are the faces of a pair of small buttons that move one item of an
+ * ordered list a place up or down.
  * Either way it only repeats what the words beside it say.
  *
  * **A control's picture, not a picture.** `1.25em` square — a line drawing reads at a little above the text it stands in for — in `currentColor`, stroked like the shell's sidebar icons, so

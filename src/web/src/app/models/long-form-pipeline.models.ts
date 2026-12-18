@@ -25,13 +25,14 @@ export const LONG_FORM_PIPELINE_STEPS: readonly LongFormPipelineStepDefinition[]
     slug: 'about',
     label: 'What it is about',
     help: 'Pick the recipe this piece is about, or describe it in your own words. You can do both. An article and a newsletter issue are planned differently, so say which this is. You can change the plan before anything is written.',
-    legend: 'Say what this piece is about. A recipe, a few words of your own, or both.',
+    legend: '',
   },
   {
     slug: 'outline',
     label: 'Outline',
     help: 'This is the plan for your piece: its sections, in order, and what each is for. Rename, reorder, add or remove sections. Writing starts only after you approve it.',
-    legend: 'Nothing is written yet. Change the plan until it is the piece you want, then approve it.',
+    // The plan's own sentence says it, once, under the status: a legend here would be the same thing twice.
+    legend: '',
   },
   {
     slug: 'write',

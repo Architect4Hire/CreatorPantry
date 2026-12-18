@@ -6,6 +6,22 @@
   min-width: 0;
 }
 
+/* The sections, in a column of their own that scrolls. Held to most of the window, never more than a comfortable
+   column, so the rest of the page is still in reach above and below it. The small padding is room for a focused
+   section's ring, which a scrolling box would otherwise cut off; the gutter keeps the scrollbar from moving the
+   cards when it appears. `contain` so the end of the list does not hand its scroll to the page by surprise. */
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-6);
+  min-width: 0;
+  max-block-size: min(75vh, 60rem);
+  padding: var(--cp-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
 /* One section of the piece: the same card a post is reviewed in (AF.6.5), one to a row because a section is
    read, not scanned. min-width: 0 so a long unbroken word cannot hold the column open past the page. */
 .section {

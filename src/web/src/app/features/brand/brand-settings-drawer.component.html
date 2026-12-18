@@ -1,0 +1,12 @@
+<cp-drawer
+  [open]="open()"
+  heading="Brand settings"
+  description="The facts about your brand that every piece of work in this workspace starts from."
+  size="wide"
+  (closeRequested)="requestClose()"
+>
+  <!-- Mounted only while open, so each opening reads the brand again rather than showing what it held last time. -->
+  @if (open()) {
+    <cp-brand-settings [embedded]="true" (saved)="onSaved()" />
+  }
+</cp-drawer>

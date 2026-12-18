@@ -209,6 +209,9 @@ export class LongFormDocumentReviewComponent {
   protected readonly noteMax = LONG_FORM_NOTE_MAX_CHARACTERS;
 
   protected readonly accepting = signal(false);
+
+  /** True while an acceptance is in flight: the shell's button says so. */
+  readonly isAccepting = this.accepting.asReadonly();
   protected readonly writingRest = signal(false);
 
   /** What went wrong with something about the whole document: the rest, an acceptance, a refresh. */
@@ -310,6 +313,15 @@ export class LongFormDocumentReviewComponent {
   /** True while any section's writing request is still queued or running. */
   protected readonly anyWaiting = computed(
     () => this.review()?.requests.some((request) => request.outcome === 'Waiting') ?? false,
+  );
+
+  /**
+   * True while any section is being written: a request queued or running, one being sent, or the rest being
+   * asked for. The shell reads it to hold Continue back — a piece is not read whole while part of it is still
+   * arriving.
+   */
+  readonly isWriting = computed(
+    () => this.anyWaiting() || this.writingRest() || Object.values(this.busy()).some((busy) => busy === 'asking'),
   );
 
   readonly hasUnsavedWork = computed(() => {
@@ -435,7 +447,8 @@ export class LongFormDocumentReviewComponent {
     ).length;
   });
 
-  protected readonly canAccept = computed(
+  /** Whether the piece can be accepted right now. Read by the shell, whose footer holds the button. */
+  readonly canAccept = computed(
     () =>
       this.open() &&
       this.document()?.revisionNumber != null &&
@@ -447,7 +460,7 @@ export class LongFormDocumentReviewComponent {
   );
 
   /** Why the piece cannot be accepted right now, when it cannot. Said beside the button, never left to guess. */
-  protected readonly acceptHint = computed(() => {
+  readonly acceptHint = computed(() => {
     if (!this.open() || this.accepting()) return '';
     if (this.hasUnsavedWork()) return 'Save or discard your changes before accepting.';
     if (this.anyWaiting()) return 'A section is still being written.';
@@ -865,7 +878,7 @@ export class LongFormDocumentReviewComponent {
    * Accepts the document. When the server says something is wrong with it, the creator is told what, by
    * name, and the acceptance is sent only if they say yes — carrying exactly the issues they were shown.
    */
-  protected async accept(): Promise<void> {
+  async accept(): Promise<void> {
     const document = this.document();
     if (document === null || document.revisionNumber === null || !this.canAccept()) return;
 

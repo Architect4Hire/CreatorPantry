@@ -81,10 +81,10 @@
 
       @if (closed()) {
         <cp-notice role="note"> This piece is already being written, so its plan can no longer be changed. </cp-notice>
-      } @else if (isSuggestion()) {
-        <p class="cp-muted">
-          This plan was suggested for you. Change anything you like — nothing is written until you approve it.
-        </p>
+      } @else {
+        <!-- Said once, here, and not under every section: what the plan is, what approving does, and that the
+             second line of each section is for the writing and is never published. -->
+        <p class="cp-muted" data-testid="plan-note">{{ planNote() }}</p>
       }
 
       @if (justApproved()) {
@@ -118,10 +118,59 @@
           [problem]="sectionProblems()[section.key]?.section ?? ''"
           [sectionId]="sectionId(section, 'section')"
         >
+          <!-- Beside the title, so a section is one block and not a block with a row of buttons under it. -->
+          @if (!closed()) {
+            <!-- One container to project: a block holding several elements is not matched to the slot on its own. -->
+            <ng-container ngProjectAs="[cpFormSectionActions]">
+              <button
+                cpButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                [id]="sectionId(section, 'up')"
+                [disabled]="first || readOnly()"
+                [attr.aria-label]="'Move ' + sectionName(section) + ' up'"
+                (click)="move(section, -1)"
+              >
+                <cp-icon name="arrow-up" />
+              </button>
+              <button
+                cpFormSectionActions
+                cpButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                [id]="sectionId(section, 'down')"
+                [disabled]="last || readOnly()"
+                [attr.aria-label]="'Move ' + sectionName(section) + ' down'"
+                (click)="move(section, 1)"
+              >
+                <cp-icon name="arrow-down" />
+              </button>
+              <!-- A recipe's section is the piece's link to that recipe; taking one out belongs to the step
+                 that chooses the recipes, not to this one. So it has no remove button. -->
+              @if (section.role !== 'Item') {
+                <button
+                  cpButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [id]="sectionId(section, 'remove')"
+                  [disabled]="readOnly()"
+                  [attr.aria-label]="'Remove ' + sectionName(section)"
+                  (click)="remove(section)"
+                >
+                  <cp-icon name="trash" />
+                </button>
+              }
+            </ng-container>
+          }
+
           <cp-field
-            label="Heading"
+            label="Heading in the piece"
             [forId]="sectionId(section, 'heading')"
-            [hint]="headingHint"
+            [hint]="lengthNote(section.heading, headingMax)"
+            [warning]="lengthWarning(section.heading, headingMax)"
             [error]="sectionProblems()[section.key]?.heading ?? ''"
             [required]="true"
           >
@@ -136,129 +185,55 @@
             />
           </cp-field>
 
+          <!-- A textarea so the whole sentence can be read, held to one line: Enter does nothing and a pasted
+               line break becomes a space. -->
           <cp-field
             label="What this section is for"
             [forId]="sectionId(section, 'intent')"
-            [hint]="intentHint"
+            [hint]="lengthNote(section.intent, intentMax)"
+            [warning]="lengthWarning(section.intent, intentMax)"
             [error]="sectionProblems()[section.key]?.intent ?? ''"
             [required]="true"
           >
-            <input
-              type="text"
+            <textarea
+              rows="2"
               autocomplete="off"
               [id]="sectionId(section, 'intent')"
               [value]="section.intent"
               [readOnly]="readOnly()"
               [attr.aria-invalid]="sectionProblems()[section.key]?.intent ? 'true' : null"
+              (keydown.enter)="$event.preventDefault()"
               (input)="onIntent(section, $event)"
-            />
+            ></textarea>
           </cp-field>
-
-          @if (!closed()) {
-            <div class="cp-actions">
-              <button
-                cpButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                [id]="sectionId(section, 'up')"
-                [disabled]="first || readOnly()"
-                [attr.aria-label]="'Move ' + sectionName(section) + ' up'"
-                (click)="move(section, -1)"
-              >
-                Move up
-              </button>
-              <button
-                cpButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                [id]="sectionId(section, 'down')"
-                [disabled]="last || readOnly()"
-                [attr.aria-label]="'Move ' + sectionName(section) + ' down'"
-                (click)="move(section, 1)"
-              >
-                Move down
-              </button>
-              <!-- A recipe's section is the piece's link to that recipe; taking one out belongs to the step
-                   that chooses the recipes, not to this one. -->
-              @if (section.role !== 'Item') {
-                <button
-                  cpButton
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  [disabled]="readOnly()"
-                  [attr.aria-label]="'Remove ' + sectionName(section)"
-                  (click)="remove(section)"
-                >
-                  Remove
-                </button>
-              }
-            </div>
-          }
         </cp-form-section>
       }
 
       @if (!closed()) {
         @if (rolesAvailable().length > 0) {
-          <cp-form-section heading="Add a section" intro="It goes at the end. Move it to where you want it.">
-            <cp-field label="Kind of section" [forId]="idPrefix() + '-add-role'">
+          <!-- One row: the kind and the button that adds it. It goes at the end; the announcement says so. -->
+          <div class="add-section" data-testid="add-section">
+            <cp-field label="Add a section" [forId]="idPrefix() + '-add-role'">
               <select [id]="idPrefix() + '-add-role'" [disabled]="readOnly()" (change)="onRoleChosen($event)">
-                <option value="" [selected]="roleToAdd() === ''">Choose one</option>
+                <option value="" [selected]="roleToAdd() === ''">Choose a kind</option>
                 @for (role of rolesAvailable(); track role) {
                   <option [value]="role" [selected]="roleToAdd() === role">{{ roleLabels[role] }}</option>
                 }
               </select>
             </cp-field>
-            <div class="cp-actions">
-              <button
-                cpButton
-                type="button"
-                variant="secondary"
-                [attr.aria-disabled]="roleToAdd() === '' || readOnly() ? 'true' : null"
-                (click)="add()"
-              >
-                Add section
-              </button>
-            </div>
-          </cp-form-section>
+            <button
+              cpButton
+              type="button"
+              variant="secondary"
+              [attr.aria-disabled]="roleToAdd() === '' || readOnly() ? 'true' : null"
+              (click)="add()"
+            >
+              Add section
+            </button>
+          </div>
         } @else {
           <p class="cp-muted">This plan has every section a piece like this can have.</p>
         }
-
-        <!-- aria-disabled rather than disabled on all three: a disabled button drops focus to the body the
-             moment it is pressed and its own action makes it unavailable. Each handler refuses for itself. -->
-        <div class="cp-actions" data-testid="plan-actions">
-          <button
-            cpButton
-            [busy]="busy() === 'approving'"
-            type="button"
-            [attr.aria-disabled]="!canApprove() ? 'true' : null"
-            (click)="approve()"
-          >
-            {{ busy() === 'approving' ? 'Approving…' : 'Approve plan' }}
-          </button>
-          <button
-            cpButton
-            [busy]="busy() === 'saving'"
-            type="button"
-            variant="secondary"
-            [attr.aria-disabled]="!canSave() ? 'true' : null"
-            (click)="save()"
-          >
-            {{ busy() === 'saving' ? 'Saving…' : 'Save for later' }}
-          </button>
-          <button
-            cpButton
-            type="button"
-            variant="text"
-            [attr.aria-disabled]="!canSave() ? 'true' : null"
-            (click)="discard()"
-          >
-            Discard changes
-          </button>
-        </div>
       }
     }
   }
