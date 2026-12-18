@@ -10,7 +10,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { CpButtonComponent, CpFormSectionComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpDrawerComponent,
+  CpFormSectionComponent,
+  CpNoticeComponent,
+  CpSkeletonComponent,
+} from '@creator-pantry/ui';
 import { firstValueFrom } from 'rxjs';
 
 import { keeperReferencesOf } from '../../../models/creative-context.models';
@@ -21,6 +27,7 @@ import { DamAssetService } from '../../../services/dam-asset.service';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { SaveToLibraryDialogComponent } from '../../../shared/save-to-library/save-to-library-dialog.component';
 import { DamAssetPickerComponent } from '../../dam/dam-asset-picker.component';
+import { DamAssetDetailComponent } from '../../dam/dam-asset-detail.component';
 import { DamAssetUploadComponent } from '../../dam/dam-asset-upload.component';
 import { DamAssetVersionUploadComponent } from '../../dam/dam-asset-version-upload.component';
 import { DamLinkedAssetComponent } from '../../dam/dam-linked-asset.component';
@@ -80,8 +87,10 @@ const MISSING_PICTURE: Readonly<Record<Way, string>> = {
   imports: [
     NgTemplateOutlet,
     CpButtonComponent,
+    CpDrawerComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
+    DamAssetDetailComponent,
     DamAssetPickerComponent,
     DamAssetUploadComponent,
     DamAssetVersionUploadComponent,
@@ -114,12 +123,33 @@ const MISSING_PICTURE: Readonly<Record<Way, string>> = {
       @case ('ready') {
         @if (asset(); as shown) {
           <cp-form-section heading="Your picture" [intro]="versionText()">
-            <cp-dam-linked-asset [workspaceSlug]="workspaceSlug()" [assetId]="shown.id" />
+            <cp-dam-linked-asset
+              [workspaceSlug]="workspaceSlug()"
+              [assetId]="shown.id"
+              [opensHere]="true"
+              (openRequested)="openDetails($event)"
+            />
             <div class="cp-actions">
               <button cpButton type="button" variant="secondary" (click)="addVersion($event)">Add a new version</button>
               <button cpButton type="button" variant="text" (click)="chooseAgain()">Choose a different picture</button>
             </div>
           </cp-form-section>
+
+          <!-- The picture in full, beside this step: its details, versions and where it has been used. -->
+          <cp-drawer
+            size="wide"
+            [open]="detailsOpen()"
+            [heading]="shown.title"
+            description="Everything about this picture. Changes here are kept as you make them."
+            (closeRequested)="closeDetails()"
+          >
+            @if (detailsOpen()) {
+              <cp-dam-asset-detail [forAsset]="shown.id" (changed)="detailsChanged = true" />
+            }
+            <div cpDrawerActions class="cp-actions">
+              <button cpButton type="button" variant="primary" (click)="closeDetails()">Done</button>
+            </div>
+          </cp-drawer>
 
           <cp-dam-asset-version-upload
             [open]="versioning()"
@@ -267,6 +297,9 @@ export class AssetsAddStepComponent implements OnInit {
   /** Opens on uploading: the drop zone is the first thing in the step, and the other ways are a button away. */
   protected readonly way = signal<Way>('upload');
   protected readonly versioning = signal(false);
+  protected readonly detailsOpen = signal(false);
+  /** Whether the picture was changed in the drawer, so closing it reads the picture again. */
+  protected detailsChanged = false;
   protected readonly waiting = signal<WaitingRead>({ status: 'idle' });
   protected readonly saving = signal<Waiting | null>(null);
   protected readonly keepFailed = signal(false);
@@ -408,6 +441,22 @@ export class AssetsAddStepComponent implements OnInit {
 
   protected dropWaiting(generatedImageId: string): void {
     this.dropped.update((ids) => new Set([...ids, generatedImageId]));
+  }
+
+  protected openDetails(event: Event): void {
+    this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    // A drawer gives focus back to whatever held it when it opened; a click does not focus a button in every browser.
+    this.opener?.focus();
+    this.detailsChanged = false;
+    this.detailsOpen.set(true);
+  }
+
+  /** Closing asks nothing: the page inside keeps each change as it is made, so there is no entry to lose. */
+  protected closeDetails(): void {
+    this.detailsOpen.set(false);
+    // The step names the picture and its version, so it reads them again if anything changed in there.
+    if (this.detailsChanged) this.reload();
+    this.detailsChanged = false;
   }
 
   protected addVersion(event: Event): void {

@@ -1,6 +1,6 @@
 import { Component, Type, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
 
 import { CreativeContext, CreativeContextReference } from '../../../models/creative-context.models';
@@ -13,6 +13,7 @@ import { DamAssetService } from '../../../services/dam-asset.service';
 import { GeneratedImageService } from '../../../services/generated-image.service';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { SaveToLibraryDialogComponent } from '../../../shared/save-to-library/save-to-library-dialog.component';
+import { DamAssetDetailComponent } from '../../dam/dam-asset-detail.component';
 import { DamAssetEditComponent } from '../../dam/dam-asset-edit.component';
 import { DamAssetLogUseComponent } from '../../dam/dam-asset-log-use.component';
 import { DamAssetPickerComponent } from '../../dam/dam-asset-picker.component';
@@ -75,10 +76,22 @@ class StubVersionUpload {
   readonly closed = output<void>();
 }
 
-@Component({ selector: 'cp-dam-linked-asset', template: `<p class="stub-linked">{{ assetId() }}</p>` })
+@Component({
+  selector: 'cp-dam-linked-asset',
+  template: `<p class="stub-linked">{{ assetId() }}</p>
+    <button type="button" class="stub-linked-name" (click)="openRequested.emit($event)">The picture's name</button>`,
+})
 class StubLinked {
   readonly workspaceSlug = input<string>();
   readonly assetId = input<string>();
+  readonly opensHere = input(false);
+  readonly openRequested = output<Event>();
+}
+
+@Component({ selector: 'cp-dam-asset-detail', template: `<p class="stub-detail">{{ forAsset() }}</p>` })
+class StubDetail {
+  readonly forAsset = input<string | null>(null);
+  readonly changed = output<void>();
 }
 
 @Component({
@@ -277,11 +290,12 @@ function configure(): void {
         DamAssetUploadComponent,
         DamAssetPickerComponent,
         DamAssetVersionUploadComponent,
+        DamAssetDetailComponent,
         DamLinkedAssetComponent,
         SaveToLibraryDialogComponent,
       ],
     },
-    add: { imports: [StubUpload, StubPicker, StubVersionUpload, StubLinked, StubSave] },
+    add: { imports: [StubUpload, StubPicker, StubVersionUpload, StubLinked, StubDetail, StubSave] },
   });
   TestBed.overrideComponent(AssetsDetailStepComponent, {
     remove: { imports: [DamAssetEditComponent] },
@@ -585,6 +599,60 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
       expect(detail.calls.count())
         .withContext('a cancelled upload may have landed')
         .toBe(reads + 1);
+    });
+
+    describe('the picture in full', () => {
+      const nameButton = (fixture: ComponentFixture<unknown>) =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.stub-linked-name')!;
+
+      it('opens in a drawer on the same step, not on a page of its own', async () => {
+        const fixture = await render(AssetsAddStepComponent, { run: withPicture(), workspaceSlug: SLUG });
+        expect(stub(fixture, StubLinked).opensHere()).withContext('the name opens it here').toBeTrue();
+        expect(fixture.debugElement.query((node) => node.componentInstance instanceof StubDetail))
+          .withContext('nothing is mounted until it is asked for')
+          .toBeNull();
+
+        nameButton(fixture).click();
+        await settle(fixture);
+
+        expect(stub(fixture, StubDetail).forAsset()).toBe('asset-1');
+        expect(document.querySelector('[role="dialog"][aria-modal="true"], .panel')).not.toBeNull();
+        expect(TestBed.inject(Router).url).withContext('still on the step').toBe('/');
+      });
+
+      it('closes from Done and leaves the step as it was when nothing changed', async () => {
+        const fixture = await render(AssetsAddStepComponent, { run: withPicture(), workspaceSlug: SLUG });
+        nameButton(fixture).click();
+        await settle(fixture);
+        const reads = detail.calls.count();
+
+        (
+          Array.from(document.querySelectorAll('button')).find(
+            (each) => each.textContent?.trim() === 'Done',
+          ) as HTMLElement
+        ).click();
+        await settle(fixture);
+
+        expect(fixture.debugElement.query((node) => node.componentInstance instanceof StubDetail)).toBeNull();
+        expect(detail.calls.count()).withContext('nothing changed, so nothing is read again').toBe(reads);
+      });
+
+      it('reads the picture again on closing when something was changed in it', async () => {
+        const fixture = await render(AssetsAddStepComponent, { run: withPicture(), workspaceSlug: SLUG });
+        nameButton(fixture).click();
+        await settle(fixture);
+        const reads = detail.calls.count();
+
+        stub(fixture, StubDetail).changed.emit();
+        (
+          Array.from(document.querySelectorAll('button')).find(
+            (each) => each.textContent?.trim() === 'Done',
+          ) as HTMLElement
+        ).click();
+        await settle(fixture);
+
+        expect(detail.calls.count()).toBeGreaterThan(reads);
+      });
     });
 
     it('says the picture the run held is gone, and offers the ways in again', async () => {
