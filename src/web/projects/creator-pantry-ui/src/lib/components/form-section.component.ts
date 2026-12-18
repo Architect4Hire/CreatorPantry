@@ -16,6 +16,10 @@ let cpFormSectionUid = 0;
  * then the reason. `tabindex="-1"` makes that focus possible; it is never in the tab order. A consumer that
  * wants to reach the section by id (to scroll or focus it) supplies {@link sectionId}.
  *
+ * **Actions beside the heading.** A few small controls that act on the whole part — move it up or down, open its
+ * menu — are projected with `cpFormSectionActions` and sit at the end of the heading's line. They are the
+ * consumer's own buttons, named by their own `aria-label` ("Move “Tips” up"), and take no room when there are none.
+ *
  * **What it does not own.** Which control goes in which section, and when a section is showing at all. It also
  * caps only the fields projected directly into it: a nested component's own fields are that component's
  * business, which is why the measure rule below stops at a direct child.
@@ -29,7 +33,10 @@ let cpFormSectionUid = 0;
     [attr.aria-describedby]="problem() ? problemId : null"
     tabindex="-1"
   >
-    <h2 [id]="headingId" class="heading">{{ heading() }}</h2>
+    <div class="head">
+      <h2 [id]="headingId" class="heading">{{ heading() }}</h2>
+      <div class="actions"><ng-content select="[cpFormSectionActions]" /></div>
+    </div>
     @if (problem()) {
       <p class="problem" [id]="problemId" role="alert">{{ problem() }}</p>
     }
@@ -67,6 +74,27 @@ let cpFormSectionUid = 0;
         border-top: 1px solid var(--cp-border);
       }
 
+      /* The heading, and beside it the few small controls that act on this part (move it, open its menu). Nothing is
+         drawn for them when there are none, so a section without any is the heading alone. */
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--cp-space-3);
+        min-width: 0;
+      }
+
+      .actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--cp-space-2);
+      }
+
+      .actions:empty {
+        display: none;
+      }
+
       .heading {
         margin: 0;
         font: 500 var(--cp-font-size-xl) / var(--cp-leading-tight) var(--cp-font-display);
@@ -83,7 +111,7 @@ let cpFormSectionUid = 0;
 
       /* Tightened only when it actually follows the heading — with a problem between them it is a paragraph
          after a bordered box, and pulling it upwards would crowd them. */
-      .heading + .intro {
+      .head + .intro {
         margin-top: calc(var(--cp-space-1) * -1);
       }
 
