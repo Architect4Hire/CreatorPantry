@@ -127,11 +127,14 @@
   <cp-drawer
     [open]="choosing()"
     heading="Write the posts"
-    [description]="wording().chooseIntro"
+    [description]="chooserIntro()"
     size="wide"
     (closeRequested)="closeChooser()"
   >
     @if (choosing()) {
+      <!-- The page's own copy is behind the drawer's scrim, so what asking will spend is said here, where the button is. -->
+      <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
+
       @if (requestProblem(); as problem) {
         <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
       }
@@ -154,8 +157,9 @@
 
       <ng-container [ngTemplateOutlet]="progress" />
 
-      @if (chosen().length === 0 && options().length > 0 && !tracker.busy()) {
-        <p class="cp-muted">Tick at least one channel to carry on.</p>
+      <!-- Always here while the drawer is, so a change in the count is heard when it is made. -->
+      @if (options().length > 0) {
+        <p class="cp-muted" role="status">{{ tracker.busy() ? '' : chosenSummary() }}</p>
       }
     }
 
@@ -174,7 +178,7 @@
       @if (tracker.busy()) {
         {{ tracker.phase().kind === 'submitting' ? 'Asking…' : 'Writing…' }}
       } @else {
-        {{ chosen().length === 1 ? 'Write the post' : 'Write the posts' }}
+        {{ askLabel() }}
       }
     </button>
     <button cpDrawerActions cpButton type="button" variant="ghost" (click)="closeChooser()">Cancel</button>

@@ -365,7 +365,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    expect(button('Write the post')?.getAttribute('aria-disabled')).toBeNull();
+    expect(button('Write 1 post')?.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('holds the ask while the account’s allowance will not cover it', async () => {
@@ -374,7 +374,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    expect(button('Write the post')?.getAttribute('aria-disabled')).toBe('true');
+    expect(button('Write 1 post')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says there is nothing to write about before the work has been filed', async () => {
@@ -404,6 +404,54 @@ describe('ChannelPostRunComponent', () => {
     expect(document.activeElement).withContext('closing gives focus back to the button that opened it').toBe(opener);
   });
 
+  it('says in one line what the drawer is for, naming the usual channels only when there are some', async () => {
+    host.defaults.set(['instagram']);
+    await settle();
+    await openWriter();
+
+    expect(document.querySelector('.panel')?.textContent).toContain(
+      'Your usual channels are already ticked. Add or drop any.',
+    );
+    expect(document.querySelector('.panel')?.textContent).not.toContain('written to that channel’s own length');
+
+    await click('Cancel');
+    host.defaults.set([]);
+    await settle();
+    await openWriter();
+    // Nothing is ticked and none are usual, so it does not claim any are.
+    expect(document.querySelector('.panel')?.textContent).not.toContain('already ticked');
+  });
+
+  it('says how many posts it will write, on the button and in a line that is heard as it changes', async () => {
+    await openWriter();
+
+    expect(button('Write the posts')).withContext('nothing ticked').not.toBeNull();
+    expect(text()).toContain('Tick at least one channel to carry on.');
+
+    tick('instagram');
+    await settle();
+    expect(button('Write 1 post')).not.toBeNull();
+    expect(text()).toContain('1 of 3 channels ticked.');
+
+    tick('pinterest');
+    await settle();
+    expect(button('Write 2 posts')).not.toBeNull();
+    expect(text()).toContain('2 of 3 channels ticked.');
+
+    const status = Array.from(document.querySelectorAll('.panel [role="status"]')).find((node) =>
+      node.textContent?.includes('channels ticked'),
+    );
+    expect(status).withContext('a status line, so the count is announced').toBeDefined();
+  });
+
+  it('shows what asking will spend inside the drawer, where the page’s own notice is behind the scrim', async () => {
+    host.allowance.set(SPENT);
+    await openWriter();
+
+    expect(document.querySelector('.panel cp-ai-allowance-notice')).not.toBeNull();
+    expect(document.querySelector('.panel cp-ai-allowance-notice')?.textContent?.trim()).not.toBe('');
+  });
+
   it('closes the drawer without asking for anything when it is cancelled', async () => {
     await openWriter();
     tick('instagram');
@@ -421,7 +469,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await clickWriting('Write the post');
+    await clickWriting('Write 1 post');
     expect(drawerOpen()).withContext('still writing').toBeTrue();
     expect(button('Writing…')).not.toBeNull();
 
@@ -439,11 +487,11 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await click('Write the post');
+    await click('Write 1 post');
 
     expect(drawerOpen()).toBeTrue();
     expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('not switched on');
-    expect(button('Write the post')?.getAttribute('aria-disabled')).withContext('still ticked').toBeNull();
+    expect(button('Write 1 post')?.getAttribute('aria-disabled')).withContext('still ticked').toBeNull();
   });
 
   it('carries on behind a closed drawer: the page says it is being written', async () => {
@@ -451,7 +499,7 @@ describe('ChannelPostRunComponent', () => {
     await openWriter();
     tick('instagram');
     await settle();
-    await clickWriting('Write the post');
+    await clickWriting('Write 1 post');
 
     await clickWriting('Cancel');
 
@@ -469,7 +517,7 @@ describe('ChannelPostRunComponent', () => {
     tick('pinterest');
     await settle();
 
-    await clickWriting('Write the posts');
+    await clickWriting('Write 2 posts');
 
     expect(service.requests).toEqual([{ creativeContextId: 'ctx-1', channelKeys: ['instagram', 'pinterest'] }]);
     expect(host.state().requestId).toBe('r-1');
@@ -485,9 +533,9 @@ describe('ChannelPostRunComponent', () => {
 
     // Nothing is out yet: no spinner, no shapes.
     expect(document.body.querySelector('.arriving')).toBeNull();
-    expect(button('Write the posts')?.querySelector('cp-spinner')).toBeNull();
+    expect(button('Write 2 posts')?.querySelector('cp-spinner')).toBeNull();
 
-    await clickWriting('Write the posts');
+    await clickWriting('Write 2 posts');
 
     const writing = button('Writing…')!;
     expect(writing).not.toBeNull();
@@ -509,7 +557,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await clickWriting('Write the post');
+    await clickWriting('Write 1 post');
 
     expect(document.body.querySelector('.arriving')!.querySelectorAll('.card').length).toBe(1);
   });
@@ -520,7 +568,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await clickWriting('Write the post');
+    await clickWriting('Write 1 post');
     expect(service.requests.length).toBe(1);
 
     button('Writing…')?.click();
@@ -536,7 +584,7 @@ describe('ChannelPostRunComponent', () => {
     await settle();
 
     service.packageOutcome = { status: 'found', package: pkg([channel('instagram')]) };
-    await click('Write the post');
+    await click('Write 1 post');
 
     expect(document.body.querySelector('.arriving')).toBeNull();
     expect(el.querySelector('form-section cp-spinner, cp-form-section cp-spinner')).toBeNull();
@@ -549,7 +597,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await clickWriting('Write the post');
+    await clickWriting('Write 1 post');
 
     expect(service.requests).toEqual([
       { creativeContextId: 'ctx-1', channelKeys: ['instagram'], applyDayNotes: false },
@@ -563,7 +611,7 @@ describe('ChannelPostRunComponent', () => {
     await settle();
 
     service.packageOutcome = { status: 'found', package: pkg([channel('instagram')]) };
-    await click('Write the post');
+    await click('Write 1 post');
 
     expect(cards().length).toBe(1);
     expect(text()).toContain('Olive oil cake, still warm.');
@@ -579,7 +627,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await click('Write the post');
+    await click('Write 1 post');
 
     expect(text()).toContain('not switched on for this workspace');
     expect(host.state().requestId).toBeNull();
@@ -854,13 +902,13 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    await click('Write the post');
+    await click('Write 1 post');
 
     expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('nothing to write about yet');
     expect(host.said.some((sentence) => sentence.includes('could not be written'))).toBeTrue();
     // Let go of, so a refresh does not pick the same dead request back up.
     expect(host.state().requestId).toBeNull();
-    expect(button('Write the post')).not.toBeNull();
+    expect(button('Write 1 post')).not.toBeNull();
   });
 
   it('reports a post that could not be written again on the page, where the chooser is not showing', async () => {

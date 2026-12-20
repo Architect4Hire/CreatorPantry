@@ -531,7 +531,7 @@ describe('SocialStudioComponent', () => {
     await click('Write the posts');
     document.querySelector<HTMLInputElement>('input[type="checkbox"][value="instagram"]')!.click();
     await settle();
-    button('Write the post', document.body)!.click();
+    button('Write 1 post', document.body)!.click();
     await settle();
 
     expect(posts.requests).toEqual([

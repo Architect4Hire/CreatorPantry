@@ -373,6 +373,31 @@ export class ChannelPostRunComponent {
       .map((channel) => ({ value: channel.key, label: channel.displayName }));
   });
 
+  /**
+   * What the drawer says under its heading: one sentence, because the step already says what a post is. The usual
+   * channels are named as ticked only when some are.
+   */
+  protected readonly chooserIntro = computed(() =>
+    this.channelDefaults().length > 0
+      ? 'Your usual channels are already ticked. Add or drop any.'
+      : 'Tick the channels you want a post for.',
+  );
+
+  /** The count the creator is about to ask for, said in words and heard as it changes. */
+  protected readonly chosenSummary = computed(() => {
+    const count = this.chosen().length;
+    const offered = this.options().length;
+
+    return count === 0 ? 'Tick at least one channel to carry on.' : `${count} of ${offered} channels ticked.`;
+  });
+
+  /** The button names what it will do: how many posts, rather than "the posts". */
+  protected readonly askLabel = computed(() => {
+    const count = this.chosen().length;
+
+    return count === 0 ? 'Write the posts' : count === 1 ? 'Write 1 post' : `Write ${count} posts`;
+  });
+
   protected readonly blocked = computed(() => allowanceBlocksNewRequests(this.allowance()));
 
   /** How many posts are on their way, for the shapes drawn while they are written: one, at the least. */
