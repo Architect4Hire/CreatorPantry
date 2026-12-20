@@ -2,36 +2,39 @@
      reliably announced, so a creator would hear nothing when an autosave landed. -->
 <p class="status" role="status">{{ statusMessage() }}</p>
 
-<!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. -->
-<cp-page-head [heading]="headTitle()">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
-  <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
-  <ng-container ngProjectAs="[cpPageHeadBadges]">
-    @if (guide(); as guide) {
-      <span class="version">Version {{ baseVersion() }}</span>
+<!-- One head for every state, so the page always has exactly one h1 and it is always in the same place. A hosted
+     editor is under its host's own heading and draws none. -->
+@if (!embedded) {
+  <cp-page-head [heading]="headTitle()">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'brand']">Brand settings</a>
+    <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
+    <ng-container ngProjectAs="[cpPageHeadBadges]">
+      @if (guide(); as guide) {
+        <span class="version">Version {{ baseVersion() }}</span>
 
-      @if (isActiveVersion()) {
-        <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
-      }
+        @if (isActiveVersion()) {
+          <cp-status-pill tone="success" icon="●">Writing with this</cp-status-pill>
+        }
 
-      @if (row(); as row) {
-        <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
-          {{ row.status }}
-        </cp-status-pill>
-      }
+        @if (row(); as row) {
+          <cp-status-pill [tone]="statusTone()" [icon]="row.status === 'Approved' ? '✓' : '✎'">
+            {{ row.status }}
+          </cp-status-pill>
+        }
 
-      @if (staleSourceCount() > 0) {
-        <cp-status-pill tone="stale" icon="!">
-          {{
-            staleSourceCount() === 1
-              ? 'An example it used has been replaced'
-              : staleSourceCount() + ' examples it used have been replaced'
-          }}
-        </cp-status-pill>
+        @if (staleSourceCount() > 0) {
+          <cp-status-pill tone="stale" icon="!">
+            {{
+              staleSourceCount() === 1
+                ? 'An example it used has been replaced'
+                : staleSourceCount() + ' examples it used have been replaced'
+            }}
+          </cp-status-pill>
+        }
       }
-    }
-  </ng-container>
-</cp-page-head>
+    </ng-container>
+  </cp-page-head>
+}
 
 @if (workflowRun; as run) {
   <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
@@ -54,7 +57,9 @@
   @case ('forbidden') {
     <cp-notice tone="warning" role="alert">
       Editing this workspace's voice needs the Editor role. You can still read the guide's history.
-      <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">See the history</a>
+      @if (!embedded) {
+        <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">See the history</a>
+      }
     </cp-notice>
   }
   @case ('unavailable') {
@@ -65,11 +70,13 @@
   }
   @case ('ready') {
     @if (guide(); as guide) {
-      <p class="head-links">
-        <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
-          Version history and comparison
-        </a>
-      </p>
+      @if (!embedded) {
+        <p class="head-links">
+          <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
+            Version history and comparison
+          </a>
+        </p>
+      }
 
       @if (guide.workingVersion.isApproved) {
         <!-- Editing an approved version does not change it: the approval stays with the version it was given
@@ -189,290 +196,285 @@
         }
       }
 
-      <cp-card>
-        <form class="editor" (submit)="$event.preventDefault()">
-          <p class="legend">
-            Every part is optional — write what sounds like you and leave the rest. Nothing here is part of the guide
-            until you save a new version.
-          </p>
-
-          <div class="layout" [class.layout--navigable]="anchors().length >= 2">
-            @if (anchors().length >= 2) {
-              <div class="nav">
-                <cp-anchor-nav ariaLabel="Parts of this guide" [items]="anchors()" (activated)="jump($event)" />
-              </div>
-            }
-
-            <div class="parts">
-              @for (part of parts(); track part.anchorId) {
-                <cp-form-section [heading]="part.label" [sectionId]="part.anchorId">
-                  <cp-field
-                    [label]="part.label"
-                    [forId]="part.anchorId + '-body'"
-                    hint="Your own words. Stored exactly as you type them."
-                  >
-                    <textarea
-                      [id]="part.anchorId + '-body'"
-                      rows="5"
-                      [disabled]="isArchived()"
-                      [ngModel]="part.section.body"
-                      (ngModelChange)="setSectionBody(part.section.sectionKey, part.section.channelKey, $event)"
-                      [name]="part.anchorId"
-                    ></textarea>
-                  </cp-field>
-
-                  <p class="part-actions">
-                    <button
-                      cpButton
-                      variant="text"
-                      size="sm"
-                      type="button"
-                      [disabled]="isArchived()"
-                      [attr.aria-label]="'Remove ' + part.label"
-                      (click)="clearSection(part.section.sectionKey, part.section.channelKey)"
-                    >
-                      Remove this part
-                    </button>
-                  </p>
-                </cp-form-section>
-              }
-
-              <cp-form-section
-                heading="Add a part"
-                intro="Pick a part this guide doesn't have yet. A channel part also needs the channel it is for."
-                sectionId="cp-guide-add-part"
-              >
-                <!-- A combobox rather than nineteen tiles: this is a long supplied list, and the library's
-                     own reference for that is a type-ahead composed inside the field. `restricted`, because
-                     only a key the server defines is an answer. -->
-                <cp-field label="Which part" forId="cp-guide-add-part-key">
-                  <cp-combobox
-                    inputId="cp-guide-add-part-key"
-                    placeholder="Choose a part…"
-                    [options]="addableOptions()"
-                    [selected]="selectedPart()"
-                    (selectedChange)="choosePart($event)"
-                    [disabled]="isArchived()"
-                  />
-                </cp-field>
-
-                @if (addingVariant()) {
-                  <cp-field
-                    label="Which channel"
-                    forId="cp-guide-add-part-channel"
-                    hint="Lowercase, like instagram or newsletter."
-                  >
-                    <input
-                      id="cp-guide-add-part-channel"
-                      type="text"
-                      [disabled]="isArchived()"
-                      [ngModel]="channelToAdd()"
-                      (ngModelChange)="channelToAdd.set($event)"
-                      name="channelToAdd"
-                    />
-                  </cp-field>
-                }
-
-                <p class="part-actions">
-                  <button
-                    cpButton
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    [disabled]="isArchived() || partToAdd().length === 0"
-                    (click)="addSection()"
-                  >
-                    Add this part
-                  </button>
-                </p>
-              </cp-form-section>
-
-              <cp-form-section
-                heading="Do and don't rules"
-                intro="Short rules the writing follows. Their order is yours."
-                sectionId="cp-guide-rules"
-              >
-                @if (state().rules.length === 0) {
-                  <p class="empty">No rules yet.</p>
-                }
-
-                <ul class="rules" role="list">
-                  @for (rule of state().rules; track $index) {
-                    <li class="rule">
-                      <cp-field [label]="'Rule ' + ($index + 1)" [forId]="'cp-guide-rule-' + $index">
-                        <input
-                          [id]="'cp-guide-rule-' + $index"
-                          type="text"
-                          [disabled]="isArchived()"
-                          [ngModel]="rule.text"
-                          (ngModelChange)="setRuleText($index, $event)"
-                          [name]="'ruleText' + $index"
-                        />
-                      </cp-field>
-
-                      <!-- Two short answers, so tiles laid out to fit: the shape DESIGN-SYSTEM.md asks for
-                           whenever a form asks the creator to choose rather than to type. -->
-                      <cp-choice-group
-                        [label]="'Is rule ' + ($index + 1) + ' an always or a never?'"
-                        [options]="ruleKindOptions"
-                        layout="fit"
-                        [idPrefix]="'cp-guide-rule-kind-' + $index + '-'"
-                        [value]="[rule.kind]"
-                        (valueChange)="setRuleKind($index, $event[0])"
-                      />
-
-                      <p class="rule-actions">
-                        <button
-                          cpButton
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          [disabled]="isArchived() || $index === 0"
-                          [attr.aria-label]="'Move rule ' + ($index + 1) + ' up'"
-                          (click)="moveRule($index, -1)"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          cpButton
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          [disabled]="isArchived() || $index === state().rules.length - 1"
-                          [attr.aria-label]="'Move rule ' + ($index + 1) + ' down'"
-                          (click)="moveRule($index, 1)"
-                        >
-                          ↓
-                        </button>
-                        <button
-                          cpButton
-                          variant="text"
-                          size="sm"
-                          type="button"
-                          [disabled]="isArchived()"
-                          [attr.aria-label]="'Remove rule ' + ($index + 1)"
-                          (click)="removeRule($index)"
-                        >
-                          Remove
-                        </button>
-                      </p>
-                    </li>
-                  }
-                </ul>
-
-                <p class="part-actions">
-                  <button
-                    cpButton
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    [disabled]="isArchived()"
-                    (click)="addRule()"
-                  >
-                    Add a rule
-                  </button>
-                </p>
-              </cp-form-section>
-
-              <cp-form-section
-                heading="Examples this guide cites"
-                intro="The exact versions of your examples this guide was written from."
-                sectionId="cp-guide-citations"
-              >
-                @if (citationViews().length === 0) {
-                  <p class="empty"> This guide cites none of your examples — it is written from your own answers. </p>
-                }
-
-                <ul class="citations" role="list">
-                  @for (citation of citationViews(); track citation.documentId + ':' + citation.versionNumber) {
-                    <li class="citation">
-                      <span class="citation-title">{{ citation.title }}</span>
-                      <span class="citation-version">version {{ citation.versionNumber }}</span>
-
-                      @if (citation.isStale) {
-                        <cp-status-pill tone="stale" icon="!">Replaced since</cp-status-pill>
-                      }
-
-                      <span class="citation-actions">
-                        @if (citation.isStale && citation.currentVersionNumber !== null) {
-                          <button
-                            cpButton
-                            variant="secondary"
-                            size="sm"
-                            type="button"
-                            [disabled]="isArchived()"
-                            [attr.aria-label]="
-                              'Cite version ' + citation.currentVersionNumber + ' of ' + citation.title + ' instead'
-                            "
-                            (click)="repin(citation)"
-                          >
-                            Use version {{ citation.currentVersionNumber }} instead
-                          </button>
-                        }
-
-                        <button
-                          cpButton
-                          variant="text"
-                          size="sm"
-                          type="button"
-                          [disabled]="isArchived()"
-                          [attr.aria-label]="'Stop citing ' + citation.title"
-                          (click)="uncite(citation)"
-                        >
-                          Stop citing it
-                        </button>
-                      </span>
-                    </li>
-                  }
-                </ul>
-              </cp-form-section>
-
-              <cp-form-section
-                heading="Why this change"
-                intro="A note stored on the version you save, in your own words."
-                sectionId="cp-guide-reason"
-              >
-                <cp-field label="Why this change" forId="cp-guide-reason-text" hint="Optional.">
-                  <textarea
-                    id="cp-guide-reason-text"
-                    rows="2"
-                    [disabled]="isArchived()"
-                    [ngModel]="state().changeReason"
-                    (ngModelChange)="setChangeReason($event)"
-                    name="changeReason"
-                  ></textarea>
-                </cp-field>
-              </cp-form-section>
-            </div>
-          </div>
-
-          <div class="cp-actions save-actions">
-            <button
-              cpButton
-              type="button"
-              [disabled]="isArchived() || saveState().status === 'saving' || !dirty()"
-              [busy]="saveState().status === 'saving'"
-              (click)="save()"
-            >
-              {{ saveState().status === 'saving' ? 'Saving…' : 'Save new version' }}
-            </button>
-
-            <button
-              cpButton
-              variant="secondary"
-              type="button"
-              [disabled]="isArchived() || !dirty()"
-              (click)="keepNow()"
-            >
-              Keep my changes now
-            </button>
-
-            @if (dirty()) {
-              <button cpButton variant="text" type="button" (click)="discardDraft()">Discard my changes</button>
-            }
-          </div>
-        </form>
-      </cp-card>
+      @if (embedded) {
+        <ng-container *ngTemplateOutlet="editorForm" />
+      } @else {
+        <cp-card>
+          <ng-container *ngTemplateOutlet="editorForm" />
+        </cp-card>
+      }
     }
   }
 }
+
+<ng-template #editorForm>
+  <form class="editor" (submit)="$event.preventDefault()">
+    <p class="legend">
+      Every part is optional — write what sounds like you and leave the rest. Nothing here is part of the guide until
+      you save a new version.
+    </p>
+
+    <div class="layout" [class.layout--navigable]="anchors().length >= 2">
+      @if (anchors().length >= 2) {
+        <div class="nav">
+          <cp-anchor-nav ariaLabel="Parts of this guide" [items]="anchors()" (activated)="jump($event)" />
+        </div>
+      }
+
+      <div class="parts">
+        @for (part of parts(); track part.anchorId) {
+          <cp-form-section [heading]="part.label" [sectionId]="part.anchorId">
+            <cp-field
+              [label]="part.label"
+              [forId]="part.anchorId + '-body'"
+              hint="Your own words. Stored exactly as you type them."
+            >
+              <textarea
+                [id]="part.anchorId + '-body'"
+                rows="5"
+                [disabled]="isArchived()"
+                [ngModel]="part.section.body"
+                (ngModelChange)="setSectionBody(part.section.sectionKey, part.section.channelKey, $event)"
+                [name]="part.anchorId"
+              ></textarea>
+            </cp-field>
+
+            <p class="part-actions">
+              <button
+                cpButton
+                variant="text"
+                size="sm"
+                type="button"
+                [disabled]="isArchived()"
+                [attr.aria-label]="'Remove ' + part.label"
+                (click)="clearSection(part.section.sectionKey, part.section.channelKey)"
+              >
+                Remove this part
+              </button>
+            </p>
+          </cp-form-section>
+        }
+
+        <cp-form-section
+          heading="Add a part"
+          intro="Pick a part this guide doesn't have yet. A channel part also needs the channel it is for."
+          sectionId="cp-guide-add-part"
+        >
+          <!-- A combobox rather than nineteen tiles: this is a long supplied list, and the library's
+                     own reference for that is a type-ahead composed inside the field. `restricted`, because
+                     only a key the server defines is an answer. -->
+          <cp-field label="Which part" forId="cp-guide-add-part-key">
+            <cp-combobox
+              inputId="cp-guide-add-part-key"
+              placeholder="Choose a part…"
+              [options]="addableOptions()"
+              [selected]="selectedPart()"
+              (selectedChange)="choosePart($event)"
+              [disabled]="isArchived()"
+            />
+          </cp-field>
+
+          @if (addingVariant()) {
+            <cp-field
+              label="Which channel"
+              forId="cp-guide-add-part-channel"
+              hint="Lowercase, like instagram or newsletter."
+            >
+              <input
+                id="cp-guide-add-part-channel"
+                type="text"
+                [disabled]="isArchived()"
+                [ngModel]="channelToAdd()"
+                (ngModelChange)="channelToAdd.set($event)"
+                name="channelToAdd"
+              />
+            </cp-field>
+          }
+
+          <p class="part-actions">
+            <button
+              cpButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              [disabled]="isArchived() || partToAdd().length === 0"
+              (click)="addSection()"
+            >
+              Add this part
+            </button>
+          </p>
+        </cp-form-section>
+
+        <cp-form-section
+          heading="Do and don't rules"
+          intro="Short rules the writing follows. Their order is yours."
+          sectionId="cp-guide-rules"
+        >
+          @if (state().rules.length === 0) {
+            <p class="empty">No rules yet.</p>
+          }
+
+          <ul class="rules" role="list">
+            @for (rule of state().rules; track $index) {
+              <li class="rule">
+                <cp-field [label]="'Rule ' + ($index + 1)" [forId]="'cp-guide-rule-' + $index">
+                  <input
+                    [id]="'cp-guide-rule-' + $index"
+                    type="text"
+                    [disabled]="isArchived()"
+                    [ngModel]="rule.text"
+                    (ngModelChange)="setRuleText($index, $event)"
+                    [name]="'ruleText' + $index"
+                  />
+                </cp-field>
+
+                <!-- Two short answers, so tiles laid out to fit: the shape DESIGN-SYSTEM.md asks for
+                           whenever a form asks the creator to choose rather than to type. -->
+                <cp-choice-group
+                  [label]="'Is rule ' + ($index + 1) + ' an always or a never?'"
+                  [options]="ruleKindOptions"
+                  layout="fit"
+                  [idPrefix]="'cp-guide-rule-kind-' + $index + '-'"
+                  [value]="[rule.kind]"
+                  (valueChange)="setRuleKind($index, $event[0])"
+                />
+
+                <p class="rule-actions">
+                  <button
+                    cpButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [disabled]="isArchived() || $index === 0"
+                    [attr.aria-label]="'Move rule ' + ($index + 1) + ' up'"
+                    (click)="moveRule($index, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    cpButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [disabled]="isArchived() || $index === state().rules.length - 1"
+                    [attr.aria-label]="'Move rule ' + ($index + 1) + ' down'"
+                    (click)="moveRule($index, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    cpButton
+                    variant="text"
+                    size="sm"
+                    type="button"
+                    [disabled]="isArchived()"
+                    [attr.aria-label]="'Remove rule ' + ($index + 1)"
+                    (click)="removeRule($index)"
+                  >
+                    Remove
+                  </button>
+                </p>
+              </li>
+            }
+          </ul>
+
+          <p class="part-actions">
+            <button cpButton variant="secondary" size="sm" type="button" [disabled]="isArchived()" (click)="addRule()">
+              Add a rule
+            </button>
+          </p>
+        </cp-form-section>
+
+        <cp-form-section
+          heading="Examples this guide cites"
+          intro="The exact versions of your examples this guide was written from."
+          sectionId="cp-guide-citations"
+        >
+          @if (citationViews().length === 0) {
+            <p class="empty"> This guide cites none of your examples — it is written from your own answers. </p>
+          }
+
+          <ul class="citations" role="list">
+            @for (citation of citationViews(); track citation.documentId + ':' + citation.versionNumber) {
+              <li class="citation">
+                <span class="citation-title">{{ citation.title }}</span>
+                <span class="citation-version">version {{ citation.versionNumber }}</span>
+
+                @if (citation.isStale) {
+                  <cp-status-pill tone="stale" icon="!">Replaced since</cp-status-pill>
+                }
+
+                <span class="citation-actions">
+                  @if (citation.isStale && citation.currentVersionNumber !== null) {
+                    <button
+                      cpButton
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      [disabled]="isArchived()"
+                      [attr.aria-label]="
+                        'Cite version ' + citation.currentVersionNumber + ' of ' + citation.title + ' instead'
+                      "
+                      (click)="repin(citation)"
+                    >
+                      Use version {{ citation.currentVersionNumber }} instead
+                    </button>
+                  }
+
+                  <button
+                    cpButton
+                    variant="text"
+                    size="sm"
+                    type="button"
+                    [disabled]="isArchived()"
+                    [attr.aria-label]="'Stop citing ' + citation.title"
+                    (click)="uncite(citation)"
+                  >
+                    Stop citing it
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </cp-form-section>
+
+        <cp-form-section
+          heading="Why this change"
+          intro="A note stored on the version you save, in your own words."
+          sectionId="cp-guide-reason"
+        >
+          <cp-field label="Why this change" forId="cp-guide-reason-text" hint="Optional.">
+            <textarea
+              id="cp-guide-reason-text"
+              rows="2"
+              [disabled]="isArchived()"
+              [ngModel]="state().changeReason"
+              (ngModelChange)="setChangeReason($event)"
+              name="changeReason"
+            ></textarea>
+          </cp-field>
+        </cp-form-section>
+      </div>
+    </div>
+
+    <div class="cp-actions save-actions">
+      <button
+        cpButton
+        type="button"
+        [disabled]="isArchived() || saveState().status === 'saving' || !dirty()"
+        [busy]="saveState().status === 'saving'"
+        (click)="save()"
+      >
+        {{ saveState().status === 'saving' ? 'Saving…' : 'Save new version' }}
+      </button>
+
+      <button cpButton variant="secondary" type="button" [disabled]="isArchived() || !dirty()" (click)="keepNow()">
+        Keep my changes now
+      </button>
+
+      @if (dirty()) {
+        <button cpButton variant="text" type="button" (click)="discardDraft()">Discard my changes</button>
+      }
+    </div>
+  </form>
+</ng-template>

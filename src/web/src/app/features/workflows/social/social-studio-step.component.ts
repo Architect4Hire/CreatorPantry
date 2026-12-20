@@ -10,9 +10,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CpNoticeComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpNoticeComponent } from '@creator-pantry/ui';
 
 import { WorkflowRun } from '../../../models/workflow-run.models';
+import { BrandGuideDrawerComponent } from '../../brand/brand-guide-drawer.component';
 import { BrandStyleGuideActiveReadOutcome, BrandStyleGuideService } from '../../../services/brand-style-guide.service';
 import { HANDOFF_ROUTES } from '../../../shared/use-this-in/handoff-destinations';
 import { workflowRunQuery } from '../../../shared/workflow-shell/workflow-return';
@@ -36,7 +37,7 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
 @Component({
   selector: 'cp-social-studio-step',
   standalone: true,
-  imports: [RouterLink, CpNoticeComponent, SocialStudioComponent],
+  imports: [RouterLink, CpButtonComponent, CpNoticeComponent, BrandGuideDrawerComponent, SocialStudioComponent],
   providers: [SocialStudioHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -53,7 +54,9 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
               <cp-notice role="note">
                 Your posts are written in your brand guide, “{{ voiceName() }}”, version {{ voiceVersion() }}, with its
                 advice for social posts.
-                <a [routerLink]="guideLink()">Change it in your guide</a>
+                <button cpButton type="button" variant="text" size="sm" (click)="openGuide($event)">
+                  Change it in your guide
+                </button>
               </cp-notice>
             }
             @case ('none') {
@@ -68,6 +71,16 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
               </cp-notice>
             }
           }
+        }
+
+        @if (guideId(); as openId) {
+          <cp-brand-guide-drawer
+            [open]="guideOpen()"
+            [workspaceSlug]="workspaceSlug()"
+            [guideId]="openId"
+            [title]="voiceName()"
+            (closed)="closeGuide()"
+          />
         }
 
         <cp-social-studio />
@@ -130,10 +143,13 @@ export class SocialStudioStepComponent implements OnInit {
     return guide.status === 'found' ? guide.voice.versionNumber : 0;
   });
 
-  protected readonly guideLink = computed(() => {
+  protected readonly guideId = computed(() => {
     const guide = this.guide();
-    return guide.status === 'found' ? ['/', this.workspaceSlug(), 'brand', 'style-guide', guide.voice.guideId] : [];
+    return guide.status === 'found' ? guide.voice.guideId : null;
   });
+
+  /** Whether the guide is open in its drawer. */
+  protected readonly guideOpen = signal(false);
 
   private keeping: Promise<boolean> = Promise.resolve(true);
   private gone = false;
@@ -185,6 +201,18 @@ export class SocialStudioStepComponent implements OnInit {
     if (this.part() === 'about') void this.readGuide(this.workspaceSlug());
 
     this.configured.set(true);
+  }
+
+  /** Opens the guide beside the step. The button is focused first, so the drawer gives focus back to it. */
+  protected openGuide(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
+    this.guideOpen.set(true);
+  }
+
+  /** Closed: a version may have been saved, so the note naming the guide is read again. */
+  protected closeGuide(): void {
+    this.guideOpen.set(false);
+    void this.readGuide(this.workspaceSlug());
   }
 
   protected studioLink(contextId: string): readonly string[] {
