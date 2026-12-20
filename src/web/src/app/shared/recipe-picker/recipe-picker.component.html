@@ -95,8 +95,10 @@
 
         <!-- The two things to do with a linked recipe, in one row of the same small buttons. -->
         <div class="cp-actions links">
-          @if (state.status === 'ready' && recipeLink(); as target) {
-            <a cpButton variant="text" size="sm" [routerLink]="target">Open the recipe</a>
+          @if (state.status === 'ready' && reference()?.recipeId) {
+            <button cpButton type="button" variant="text" size="sm" (click)="openRecipe($event)"
+              >Open the recipe</button
+            >
           }
           <button
             cpButton
@@ -152,3 +154,16 @@
     </cp-field>
   }
 </ng-template>
+
+<!-- The linked recipe, opened beside the piece of work rather than as a page change. Outside the sections above so
+     it is drawn once however the picker is laid out. -->
+@if (reference()?.recipeId; as openId) {
+  <cp-recipe-drawer
+    [open]="recipeOpen()"
+    [workspaceSlug]="workspaceSlug()"
+    [recipeId]="openId"
+    [title]="linkedTitle()"
+    (saved)="recipeSaved()"
+    (closed)="recipeOpen.set(false)"
+  />
+}

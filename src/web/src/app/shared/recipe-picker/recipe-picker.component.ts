@@ -30,6 +30,7 @@ import { recipeReferenceOf } from '../../models/creative-context.models';
 import { DEFAULT_RECIPE_SEARCH_QUERY, RecipeStatus, RecipeSummary } from '../../models/recipe.models';
 import { CreativeContextReferenceOutcome, CreativeContextSession } from '../../services/creative-context-session';
 import { RecipeService } from '../../services/recipe.service';
+import { RecipeDrawerComponent } from './recipe-drawer.component';
 
 /** Every status a recipe can be linked in. Archived is the one left out: an archived recipe is not offered. */
 const LINKABLE_STATUSES: readonly RecipeStatus[] = ['Draft', 'InDevelopment', 'Testing', 'ReadyForReview', 'Approved'];
@@ -112,6 +113,7 @@ const FAILURES: Readonly<Record<Exclude<CreativeContextReferenceOutcome, 'saved'
     CpFormSectionComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
+    RecipeDrawerComponent,
   ],
   host: { '[class.bare]': 'bare()' },
   templateUrl: './recipe-picker.component.html',
@@ -168,10 +170,15 @@ export class RecipePickerComponent {
   protected readonly reference = computed(() => recipeReferenceOf(this.session().context()));
 
   protected readonly libraryLink = computed(() => ['/', this.workspaceSlug(), 'recipes']);
-  protected readonly recipeLink = computed(() => {
-    const reference = this.reference();
 
-    return reference?.recipeId ? ['/', this.workspaceSlug(), 'recipes', reference.recipeId] : null;
+  /** Whether the linked recipe is open in its drawer. */
+  protected readonly recipeOpen = signal(false);
+
+  /** The linked recipe's name, once it has been read, for the drawer's heading. */
+  protected readonly linkedTitle = computed(() => {
+    const state = this.linked();
+
+    return state.status === 'ready' ? state.title : '';
   });
 
   protected readonly options = computed<readonly CpComboboxOption[]>(() => {
@@ -318,6 +325,18 @@ export class RecipePickerComponent {
     if (reference?.recipeId == null || state.status !== 'ready' || this.busy()) return;
 
     void this.link(reference.recipeId, state.title);
+  }
+
+  /** Opens the linked recipe beside the work. The button is focused first, so the drawer gives focus back to it. */
+  protected openRecipe(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
+    this.recipeOpen.set(true);
+  }
+
+  /** The recipe was changed in its drawer: its name, and whether it has moved on, are read again. */
+  protected recipeSaved(): void {
+    this.retryLinked();
+    this.announced.emit('The recipe is saved.');
   }
 
   /** Unlink. The recipe itself is untouched, which is why this does not ask. */

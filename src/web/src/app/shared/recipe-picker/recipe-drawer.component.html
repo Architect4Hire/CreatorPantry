@@ -1,0 +1,16 @@
+<cp-drawer
+  [open]="open()"
+  [heading]="heading()"
+  description="Changes you save here are saved to the recipe itself. The version linked to this piece stays as it was."
+  size="wide"
+  (closeRequested)="requestClose()"
+>
+  <!-- Mounted only while open, so each opening reads the recipe again rather than showing what it held last time. -->
+  @if (ready()) {
+    <cp-recipe-editor />
+  }
+
+  <button cpDrawerActions cpButton type="button" variant="primary" [busy]="saving()" (click)="save()">
+    {{ saving() ? 'Saving…' : 'Save recipe' }}
+  </button>
+</cp-drawer>

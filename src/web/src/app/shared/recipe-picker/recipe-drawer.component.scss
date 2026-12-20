@@ -1,0 +1,7 @@
+/* The editor's toolbars (the ingredients' and the method's) and its group navs stay on screen while a long list
+   scrolls on the recipe's own page, where the whole page is the scroll area. In a drawer the recipe is one document
+   that scrolls as a whole, so nothing in it is pinned: each reads `--cp-sticky-position`, sticky unless told
+   otherwise, and here it is told. */
+cp-recipe-editor {
+  --cp-sticky-position: static;
+}
