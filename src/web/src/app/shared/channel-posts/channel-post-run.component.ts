@@ -369,6 +369,9 @@ export class ChannelPostRunComponent {
 
   protected readonly blocked = computed(() => allowanceBlocksNewRequests(this.allowance()));
 
+  /** How many posts are on their way, for the shapes drawn while they are written: one, at the least. */
+  protected readonly arriving = computed(() => Math.max(1, this.writing().length));
+
   protected readonly canAsk = computed(
     () => this.creativeContextId() !== null && this.chosen().length > 0 && !this.blocked() && !this.tracker.busy(),
   );
@@ -386,7 +389,8 @@ export class ChannelPostRunComponent {
   /** Ask for a post on each ticked channel. */
   protected async ask(): Promise<void> {
     const keys = this.chosen();
-    if (keys.length === 0) return;
+    // The button is aria-disabled, not disabled, so a press that the form cannot honour reaches here and does nothing.
+    if (keys.length === 0 || !this.canAsk()) return;
 
     await this.send(keys);
     if (!this.gone) {

@@ -87,16 +87,38 @@
       }
 
       <div class="cp-actions">
-        <button cpButton type="button" variant="primary" [disabled]="!canAsk()" (click)="ask()">
-          {{ chosen().length === 1 ? 'Write the post' : 'Write the posts' }}
+        <!-- aria-disabled rather than disabled: a disabled button drops focus to the body the moment it is pressed, and
+             the creator who pressed it is the one who most needs to hear what happens next. Busy for as long as the
+             request is out or being written, so the button itself shows that something is under way. -->
+        <button
+          cpButton
+          type="button"
+          variant="primary"
+          [attr.aria-disabled]="canAsk() ? null : 'true'"
+          [busy]="tracker.busy()"
+          (click)="ask()"
+        >
+          @if (tracker.busy()) {
+            {{ tracker.phase().kind === 'submitting' ? 'Asking…' : 'Writing…' }}
+          } @else {
+            {{ chosen().length === 1 ? 'Write the post' : 'Write the posts' }}
+          }
         </button>
         @if (hasPosts()) {
           <button cpButton type="button" variant="text" (click)="closeChooser()">Not now</button>
         }
       </div>
 
-      @if (chosen().length === 0 && options().length > 0) {
+      @if (chosen().length === 0 && options().length > 0 && !tracker.busy()) {
         <p class="cp-muted">Tick at least one channel to carry on.</p>
+      }
+
+      <!-- The posts as they will arrive, one card for each channel being written, under the status that says so. The
+           status line is what is read; the shapes are aria-hidden. -->
+      @if (tracker.busy()) {
+        <div class="arriving" aria-hidden="true">
+          <cp-skeleton shape="card" [count]="arriving()" />
+        </div>
       }
     </cp-form-section>
   }

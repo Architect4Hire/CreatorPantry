@@ -342,13 +342,13 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('holds the ask until a channel is ticked, and says what is missing', async () => {
-    expect(button('Write the posts')?.disabled).toBeTrue();
+    expect(button('Write the posts')?.getAttribute('aria-disabled')).toBe('true');
     expect(text()).toContain('Tick at least one channel');
 
     tick('instagram');
     await settle();
 
-    expect(button('Write the post')?.disabled).toBeFalse();
+    expect(button('Write the post')?.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('holds the ask while the account’s allowance will not cover it', async () => {
@@ -356,7 +356,7 @@ describe('ChannelPostRunComponent', () => {
     tick('instagram');
     await settle();
 
-    expect(button('Write the post')?.disabled).toBeTrue();
+    expect(button('Write the post')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says there is nothing to write about before the work has been filed', async () => {
@@ -380,6 +380,68 @@ describe('ChannelPostRunComponent', () => {
     expect(service.requests).toEqual([{ creativeContextId: 'ctx-1', channelKeys: ['instagram', 'pinterest'] }]);
     expect(host.state().requestId).toBe('r-1');
     expect(host.state().requestedChannelKeys).toEqual(['instagram', 'pinterest']);
+  });
+
+  it('shows the button busy and a card’s shape for each channel while the posts are being written', async () => {
+    service.watchOutcome = { status: 'found', operation: operation('Running') };
+    tick('instagram');
+    tick('pinterest');
+    await settle();
+
+    // Nothing is out yet: no spinner, no shapes.
+    expect(el.querySelector('.arriving')).toBeNull();
+    expect(button('Write the posts')?.querySelector('cp-spinner')).toBeNull();
+
+    await clickWriting('Write the posts');
+
+    const writing = button('Writing…')!;
+    expect(writing).not.toBeNull();
+    expect(writing.querySelector('cp-spinner')).withContext('the one spinner, before the label').not.toBeNull();
+    expect(writing.getAttribute('aria-disabled')).toBe('true');
+    expect(writing.disabled).withContext('never disabled: it keeps focus').toBeFalse();
+    expect(text()).toContain('Writing them now.');
+
+    // What is coming, drawn and not read: the status line above is what is said.
+    const arriving = el.querySelector('.arriving')!;
+    expect(arriving.getAttribute('aria-hidden')).toBe('true');
+    expect(arriving.querySelectorAll('.card').length).withContext('one card for each channel').toBe(2);
+    expect(text()).not.toContain('Tick at least one channel');
+  });
+
+  it('draws one card’s shape for one channel', async () => {
+    service.watchOutcome = { status: 'found', operation: operation('Running') };
+    tick('instagram');
+    await settle();
+
+    await clickWriting('Write the post');
+
+    expect(el.querySelector('.arriving')!.querySelectorAll('.card').length).toBe(1);
+  });
+
+  it('does nothing when the held button is pressed, and asks for nothing twice while a request is out', async () => {
+    service.watchOutcome = { status: 'found', operation: operation('Running') };
+    tick('instagram');
+    await settle();
+
+    await clickWriting('Write the post');
+    expect(service.requests.length).toBe(1);
+
+    button('Writing…')?.click();
+    await settleWriting();
+
+    expect(service.requests.length).toBe(1);
+  });
+
+  it('draws no shapes and no spinner once the posts have arrived', async () => {
+    service.packageOutcome = { status: 'found', package: null };
+    tick('instagram');
+    await settle();
+
+    service.packageOutcome = { status: 'found', package: pkg([channel('instagram')]) };
+    await click('Write the post');
+
+    expect(el.querySelector('.arriving')).toBeNull();
+    expect(el.querySelector('form-section cp-spinner, cp-form-section cp-spinner')).toBeNull();
   });
 
   it('says so on the request when the day’s notes are switched off for this run, and only then', async () => {

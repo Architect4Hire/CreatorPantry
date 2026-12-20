@@ -10,3 +10,9 @@
   display: grid;
   gap: var(--cp-space-4);
 }
+
+/* The shapes of the posts being written, under the status line, so the chooser does not jump when they land. */
+.arriving {
+  display: grid;
+  gap: var(--cp-space-4);
+}
