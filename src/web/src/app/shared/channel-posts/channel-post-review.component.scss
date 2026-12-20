@@ -59,3 +59,9 @@
   resize: vertical;
   font: inherit;
 }
+
+/* The shape of the words being written, under the status line. */
+.arriving {
+  display: grid;
+  gap: var(--cp-space-2);
+}

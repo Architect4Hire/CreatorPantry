@@ -822,7 +822,9 @@ describe('SocialStudioComponent', () => {
       await settle();
 
       expect(root().querySelector('cp-ai-allowance-notice')?.textContent?.trim()).not.toBe('');
-      expect(button('Write it again', root().querySelector('cp-channel-post-review')!)!.disabled).toBeTrue();
+      expect(
+        button('Write it again', root().querySelector('cp-channel-post-review')!)!.getAttribute('aria-disabled'),
+      ).toBe('true');
     });
   });
 

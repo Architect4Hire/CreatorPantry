@@ -649,6 +649,15 @@ describe('ChannelPostRunComponent', () => {
 
       expect(instagram?.textContent).toContain('Writing this one again…');
       expect(pinterest?.textContent).not.toContain('Writing this one again…');
+
+      // The card shows it too: its button busy, and the shape of the words coming — and only that card.
+      expect(instagram?.querySelector('cp-spinner')).not.toBeNull();
+      expect(instagram?.querySelector('.arriving')).not.toBeNull();
+      expect(
+        Array.from(instagram!.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Writing…'),
+      ).toBeTrue();
+      expect(pinterest?.querySelector('cp-spinner')).toBeNull();
+      expect(pinterest?.querySelector('.arriving')).toBeNull();
     });
 
     // ---- copying -----------------------------------------------------------------------------------
