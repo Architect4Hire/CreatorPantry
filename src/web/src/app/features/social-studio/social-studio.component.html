@@ -268,7 +268,9 @@
             @if (themeOptions().length === 0) {
               <p class="cp-muted">
                 You have no themed days yet.
-                <a [routerLink]="themedDaysLink()">Set them up in themed days</a>
+                <button cpButton type="button" variant="text" size="sm" (click)="openThemedDays($event)">
+                  Set them up in themed days
+                </button>
               </p>
             } @else {
               <cp-field label="Themed day" forId="cp-social-theme">
@@ -285,6 +287,20 @@
           }
         }
       </cp-form-section>
+
+        <!-- Said where the creator is looking: the drawer has closed on a save, and the days now offered above are
+             the only other sign. Always here, holding words only once there is something to say. -->
+        <cp-notice tone="success" role="status" [quiet]="!themedDaysSaved()">
+          @if (themedDaysSaved()) {
+            Your themed days are saved.
+          }
+        </cp-notice>
+
+        <cp-themed-days-drawer
+          [open]="themedDaysOpen()"
+          (saved)="onThemedDaysSaved()"
+          (closed)="themedDaysOpen.set(false)"
+        />
     }
 
     <cp-creative-context-save-notice [session]="session" />

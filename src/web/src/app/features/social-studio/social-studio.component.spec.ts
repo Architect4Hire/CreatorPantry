@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
@@ -34,6 +34,7 @@ import { RecipeService } from '../../services/recipe.service';
 import { ReferenceImageService } from '../../services/reference-image.service';
 import { SocialStudioDraftOwner, SocialStudioDraftService } from '../../services/social-studio-draft.service';
 import { WeeklyThemesService } from '../../services/weekly-themes.service';
+import { ThemedDaysDrawerComponent } from '../workspace-settings/themed-days-drawer.component';
 import { MyMembershipsState, WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import { ChannelPostRunState, emptyChannelPostRunState } from '../../shared/channel-posts/channel-post-run.component';
 import { SocialStudioComponent } from './social-studio.component';
@@ -68,6 +69,17 @@ const SPENT: AiAllowanceState = {
     packRemaining: 0,
   },
 };
+
+/** The themed days, which a spec that wants none sets to empty and back. */
+let themesNow: readonly WeeklyTheme[];
+
+/** The themed days' drawer, which mounts the whole themed days form: what the studio tells it is what is checked here. */
+@Component({ selector: 'cp-themed-days-drawer', template: '' })
+class StubThemedDaysDrawer {
+  readonly open = input(false);
+  readonly closed = output<void>();
+  readonly saved = output<void>();
+}
 
 const THEMES: readonly WeeklyTheme[] = [
   {
@@ -266,6 +278,7 @@ async function create(
   confirmAnswer = true;
   copied = [];
   assets = [asset('a-loaf', 'The loaf, torn open')];
+  themesNow = THEMES;
   options.setup?.();
 
   const neverAnswers = (): Observable<AiWatchOperationOutcome> => of<AiWatchOperationOutcome>();
@@ -330,7 +343,7 @@ async function create(
       },
       {
         provide: WeeklyThemesService,
-        useValue: { getWeek: () => Promise.resolve({ status: 'found' as const, themes: THEMES }) },
+        useValue: { getWeek: () => Promise.resolve({ status: 'found' as const, themes: themesNow }) },
       },
       {
         provide: DamAssetService,
@@ -370,7 +383,12 @@ async function create(
       },
       { provide: TextDownloadService, useValue: { save: () => true } },
     ],
-  }).compileComponents();
+  });
+  TestBed.overrideComponent(SocialStudioComponent, {
+    remove: { imports: [ThemedDaysDrawerComponent] },
+    add: { imports: [StubThemedDaysDrawer] },
+  });
+  await TestBed.compileComponents();
 
   harness = await RouterTestingHarness.create();
   if (options.url?.includes('/workflows/runs/')) await harness.navigateByUrl(options.url);
@@ -604,6 +622,49 @@ describe('SocialStudioComponent', () => {
     });
 
     it('opens on its posts, says it picked up where it was left, and names the step in the address', async () => {
+  it('opens the themed days in a drawer when there are none yet, not on a page of their own', async () => {
+    await create({ setup: () => (themesNow = []) });
+    const drawer = (): StubThemedDaysDrawer =>
+      harness.routeDebugElement!.query(By.directive(StubThemedDaysDrawer)).componentInstance;
+
+    expect(text()).toContain('You have no themed days yet.');
+    expect(root().querySelector('#cp-social-theme')).toBeNull();
+    expect(drawer().open()).toBeFalse();
+
+    const open = button('Set them up in themed days')!;
+    expect(open).not.toBeNull();
+    expect(root().querySelector('a[href*="themed-days"]')).withContext('not a page change').toBeNull();
+
+    open.click();
+    await settle();
+    expect(drawer().open()).toBeTrue();
+    expect(document.activeElement).toBe(open);
+
+    drawer().closed.emit();
+    await settle();
+    expect(drawer().open()).toBeFalse();
+  });
+
+  it('reads the themed days again and says so when they were saved in the drawer', async () => {
+    await create({ setup: () => (themesNow = []) });
+    const drawer = (): StubThemedDaysDrawer =>
+      harness.routeDebugElement!.query(By.directive(StubThemedDaysDrawer)).componentInstance;
+    expect(text()).not.toContain('Your themed days are saved.');
+
+    await click('Set them up in themed days');
+    themesNow = THEMES;
+    drawer().saved.emit();
+    drawer().closed.emit();
+    await settle();
+
+    expect(text()).toContain('Your themed days are saved.');
+    const offered = Array.from(root().querySelector<HTMLSelectElement>('#cp-social-theme')!.options).map((option) =>
+      option.textContent?.trim(),
+    );
+    expect(offered).toEqual(['No themed day', 'Monday — Meat-free Monday']);
+    expect(root().querySelector('[data-testid="announcement"], .cp-sr-only[role="status"]')).not.toBeNull();
+  });
+
       await open();
 
       expect(stepHeading()?.textContent).toContain('Write and choose your posts');
