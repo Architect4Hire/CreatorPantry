@@ -513,7 +513,13 @@ describe('SocialStudioComponent', () => {
     // The address is now the one that finds this work again — on this step — and the channels are offered.
     expect(TestBed.inject(Location).path()).toBe(`/${SLUG}/social-studio/context/ctx-1?step=about`);
     await next(2);
-    expect(root().querySelectorAll('input[type="checkbox"]').length).toBe(2);
+    expect(document.querySelector('input[type="checkbox"][value="instagram"]'))
+      .withContext('not on the page')
+      .toBeNull();
+
+    // One button on the step opens the channels in a drawer beside it.
+    await click('Write the posts');
+    expect(document.querySelectorAll('input[type="checkbox"]').length).toBe(2);
   });
 
   it('asks for posts about that piece of work, in this workspace, on the channels ticked', async () => {
@@ -522,9 +528,11 @@ describe('SocialStudioComponent', () => {
     await saved();
     await next(2);
 
-    root().querySelector<HTMLInputElement>('input[type="checkbox"][value="instagram"]')!.click();
+    await click('Write the posts');
+    document.querySelector<HTMLInputElement>('input[type="checkbox"][value="instagram"]')!.click();
     await settle();
-    await click('Write the post');
+    button('Write the post', document.body)!.click();
+    await settle();
 
     expect(posts.requests).toEqual([
       { slug: SLUG, request: { creativeContextId: 'ctx-1', channelKeys: ['instagram'] } },

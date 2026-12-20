@@ -251,15 +251,29 @@ async function clickInWriting(channelKey: string, label: string): Promise<void> 
   await settleWriting();
 }
 
+/**
+ * The run and its drawer. The drawer moves what it holds to the page's body while it is open, so what is said and
+ * pressed there is looked for in the document, and the last match wins: the drawer's own button comes after the page's.
+ */
 function text(): string {
-  return el.textContent ?? '';
+  return document.body.textContent ?? '';
 }
 
 function button(label: string): HTMLButtonElement | null {
   return (
-    Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((node) => node.textContent?.trim() === label) ??
-    null
+    Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
+      .filter((node) => node.textContent?.trim() === label)
+      .at(-1) ?? null
   );
+}
+
+/** The page's "Write the posts" opens the chooser in its drawer. */
+async function openWriter(label = 'Write the posts'): Promise<void> {
+  await click(label);
+}
+
+function drawerOpen(): boolean {
+  return document.querySelector('button.close') !== null;
 }
 
 async function click(label: string): Promise<void> {
@@ -292,7 +306,7 @@ async function clickIn(channelKey: string, label: string): Promise<void> {
 }
 
 function tick(key: string): void {
-  const input = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(
+  const input = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(
     (node) => node.value === key,
   );
   input?.click();
@@ -322,7 +336,8 @@ describe('ChannelPostRunComponent', () => {
   // ---- choosing channels -----------------------------------------------------------------------------
 
   it('offers every active channel and never a retired one', async () => {
-    const offered = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(
+    await openWriter();
+    const offered = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(
       (node) => node.value,
     );
 
@@ -333,8 +348,9 @@ describe('ChannelPostRunComponent', () => {
   it('starts at the workspace’s usual channels, so a creator need not say it again', async () => {
     host.defaults.set(['instagram', 'pinterest']);
     await settle();
+    await openWriter();
 
-    const ticked = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+    const ticked = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
       .filter((node) => node.checked)
       .map((node) => node.value);
 
@@ -342,6 +358,7 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('holds the ask until a channel is ticked, and says what is missing', async () => {
+    await openWriter();
     expect(button('Write the posts')?.getAttribute('aria-disabled')).toBe('true');
     expect(text()).toContain('Tick at least one channel');
 
@@ -352,6 +369,7 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('holds the ask while the account’s allowance will not cover it', async () => {
+    await openWriter();
     host.allowance.set(SPENT);
     tick('instagram');
     await settle();
@@ -364,12 +382,88 @@ describe('ChannelPostRunComponent', () => {
     await settle();
 
     expect(text()).toContain('There is nothing to write about yet');
-    expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
+  });
+
+  // ---- the drawer ------------------------------------------------------------------------------------
+
+  it('opens the chooser in a drawer from the page’s own button, and not before', async () => {
+    expect(drawerOpen()).toBeFalse();
+    expect(document.body.querySelector('input[type="checkbox"]')).withContext('no channels on the page').toBeNull();
+    expect(el.textContent).toContain('Choose where they go');
+
+    const opener = button('Write the posts')!;
+    opener.click();
+    await settle();
+
+    expect(drawerOpen()).toBeTrue();
+    expect(document.body.querySelectorAll('input[type="checkbox"]').length).toBe(3);
+
+    await click('Cancel');
+
+    expect(document.activeElement).withContext('closing gives focus back to the button that opened it').toBe(opener);
+  });
+
+  it('closes the drawer without asking for anything when it is cancelled', async () => {
+    await openWriter();
+    tick('instagram');
+    await settle();
+
+    await click('Cancel');
+
+    expect(drawerOpen()).toBeFalse();
+    expect(service.requests.length).toBe(0);
+  });
+
+  it('keeps the drawer open while the posts are written, and closes it when they arrive', async () => {
+    service.watchOutcome = { status: 'found', operation: operation('Running') };
+    await openWriter();
+    tick('instagram');
+    await settle();
+
+    await clickWriting('Write the post');
+    expect(drawerOpen()).withContext('still writing').toBeTrue();
+    expect(button('Writing…')).not.toBeNull();
+
+    service.watchOutcome = { status: 'found', operation: operation('Proposed') };
+    service.packageOutcome = { status: 'found', package: pkg([channel('instagram')]) };
+    await settle();
+
+    expect(drawerOpen()).toBeFalse();
+    expect(cards().length).toBe(1);
+  });
+
+  it('keeps the drawer, and the ticks, when the request is refused', async () => {
+    service.requestOutcome = { status: 'task_not_enabled' };
+    await openWriter();
+    tick('instagram');
+    await settle();
+
+    await click('Write the post');
+
+    expect(drawerOpen()).toBeTrue();
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('not switched on');
+    expect(button('Write the post')?.getAttribute('aria-disabled')).withContext('still ticked').toBeNull();
+  });
+
+  it('carries on behind a closed drawer: the page says it is being written', async () => {
+    service.watchOutcome = { status: 'found', operation: operation('Running') };
+    await openWriter();
+    tick('instagram');
+    await settle();
+    await clickWriting('Write the post');
+
+    await clickWriting('Cancel');
+
+    expect(drawerOpen()).toBeFalse();
+    expect(text()).toContain('Writing them now.');
+    expect(document.body.querySelector('.arriving')).not.toBeNull();
   });
 
   // ---- asking ----------------------------------------------------------------------------------------
 
   it('asks for the ticked channels and keeps the request so a refresh finds it', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: operation('Running') };
     tick('instagram');
     tick('pinterest');
@@ -383,13 +477,14 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('shows the button busy and a card’s shape for each channel while the posts are being written', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: operation('Running') };
     tick('instagram');
     tick('pinterest');
     await settle();
 
     // Nothing is out yet: no spinner, no shapes.
-    expect(el.querySelector('.arriving')).toBeNull();
+    expect(document.body.querySelector('.arriving')).toBeNull();
     expect(button('Write the posts')?.querySelector('cp-spinner')).toBeNull();
 
     await clickWriting('Write the posts');
@@ -402,23 +497,25 @@ describe('ChannelPostRunComponent', () => {
     expect(text()).toContain('Writing them now.');
 
     // What is coming, drawn and not read: the status line above is what is said.
-    const arriving = el.querySelector('.arriving')!;
+    const arriving = document.body.querySelector('.arriving')!;
     expect(arriving.getAttribute('aria-hidden')).toBe('true');
     expect(arriving.querySelectorAll('.card').length).withContext('one card for each channel').toBe(2);
     expect(text()).not.toContain('Tick at least one channel');
   });
 
   it('draws one card’s shape for one channel', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: operation('Running') };
     tick('instagram');
     await settle();
 
     await clickWriting('Write the post');
 
-    expect(el.querySelector('.arriving')!.querySelectorAll('.card').length).toBe(1);
+    expect(document.body.querySelector('.arriving')!.querySelectorAll('.card').length).toBe(1);
   });
 
   it('does nothing when the held button is pressed, and asks for nothing twice while a request is out', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: operation('Running') };
     tick('instagram');
     await settle();
@@ -433,6 +530,7 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('draws no shapes and no spinner once the posts have arrived', async () => {
+    await openWriter();
     service.packageOutcome = { status: 'found', package: null };
     tick('instagram');
     await settle();
@@ -440,11 +538,12 @@ describe('ChannelPostRunComponent', () => {
     service.packageOutcome = { status: 'found', package: pkg([channel('instagram')]) };
     await click('Write the post');
 
-    expect(el.querySelector('.arriving')).toBeNull();
+    expect(document.body.querySelector('.arriving')).toBeNull();
     expect(el.querySelector('form-section cp-spinner, cp-form-section cp-spinner')).toBeNull();
   });
 
   it('says so on the request when the day’s notes are switched off for this run, and only then', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: operation('Running') };
     host.applyDayNotes.set(false);
     tick('instagram');
@@ -458,6 +557,7 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('reads the posts back from the work once the request has answered, and says they are ready', async () => {
+    await openWriter();
     service.packageOutcome = { status: 'found', package: null };
     tick('instagram');
     await settle();
@@ -474,6 +574,7 @@ describe('ChannelPostRunComponent', () => {
   });
 
   it('reports a refused request in the creator’s terms and keeps nothing to follow', async () => {
+    await openWriter();
     service.requestOutcome = { status: 'task_not_enabled' };
     tick('instagram');
     await settle();
@@ -504,8 +605,9 @@ describe('ChannelPostRunComponent', () => {
 
     it('offers only the channels with no post yet, and nothing for the ones that have one', async () => {
       await click('Write another channel');
+      expect(drawerOpen()).toBeTrue();
 
-      const offered = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(
+      const offered = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(
         (node) => node.value,
       );
 
@@ -740,12 +842,13 @@ describe('ChannelPostRunComponent', () => {
     await settle();
 
     expect(cards().length).toBe(0);
-    expect(el.querySelector('input[type="checkbox"]')).not.toBeNull();
+    expect(button('Write the posts')).not.toBeNull();
   });
 
   // ---- a request that wrote nothing ------------------------------------------------------------------
 
   it('says why when a request ran and wrote nothing, and stops following it', async () => {
+    await openWriter();
     service.watchOutcome = { status: 'found', operation: { ...operation('Failed'), failureCategory: 'DomainInvalid' } };
     service.requestOutcome = { status: 'accepted', operation: operation('Requested'), replayed: false };
     tick('instagram');
@@ -753,7 +856,7 @@ describe('ChannelPostRunComponent', () => {
 
     await click('Write the post');
 
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('nothing to write about yet');
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('nothing to write about yet');
     expect(host.said.some((sentence) => sentence.includes('could not be written'))).toBeTrue();
     // Let go of, so a refresh does not pick the same dead request back up.
     expect(host.state().requestId).toBeNull();
@@ -880,7 +983,7 @@ describe('ChannelPostRunComponent', () => {
 
     it('says once what they may do, and offers no way to ask, edit or decide', () => {
       expect(text()).toContain('do not have permission to write posts');
-      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
 
       for (const label of [
         'Write the posts',
@@ -916,7 +1019,7 @@ describe('ChannelPostRunComponent', () => {
 
       expect(text()).toContain('No posts have been written for this yet.');
       expect(el.querySelector('cp-empty-state cp-illustration')?.getAttribute('data-name')).toBe('post');
-      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
     });
   });
 });
