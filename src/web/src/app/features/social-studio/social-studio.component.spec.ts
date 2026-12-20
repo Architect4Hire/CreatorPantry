@@ -543,7 +543,8 @@ describe('SocialStudioComponent', () => {
     expect(status?.textContent?.trim()).toBe('');
 
     await click('Choose a picture');
-    root().querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
+    // The drawer is moved to the page's body while it is open, so the library is looked for there.
+    document.querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
     await settle();
 
     expect(server.added.at(-1)?.source).toEqual({ kind: 'DamAsset', mediaAssetId: 'a-loaf' });
@@ -556,6 +557,32 @@ describe('SocialStudioComponent', () => {
     expect(button('Choose a picture')).not.toBeNull();
   });
 
+  it('opens the library in a drawer beside the step, not in a dialog, and gives focus back when it is closed', async () => {
+    await create();
+    await type('#cp-social-title', 'Loaf');
+    await saved();
+    await next();
+
+    expect(document.querySelector('[data-choose]')).toBeNull();
+
+    const open = button('Choose a picture')!;
+    open.click();
+    await settle();
+
+    const panel = document.querySelector('[role="dialog"][aria-modal="true"]')!;
+    expect(panel.querySelector('h2')?.textContent).toContain('Choose a picture');
+    expect(panel.querySelector('[data-choose="a-loaf"]')).not.toBeNull();
+    expect(root().querySelector('cp-dialog')).toBeNull();
+
+    Array.from(panel.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Cancel')!
+      .click();
+    await settle();
+
+    expect(document.activeElement).toBe(open);
+    expect(server.added.length).toBe(0);
+  });
+
   it('says so when a picture cannot be added, and leaves the work as it was', async () => {
     await create();
     await type('#cp-social-title', 'Loaf');
@@ -564,7 +591,8 @@ describe('SocialStudioComponent', () => {
     await next();
 
     await click('Choose a picture');
-    root().querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
+    // The drawer is moved to the page's body while it is open, so the library is looked for there.
+    document.querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
     await settle();
 
     expect(root().querySelector('[role="alert"]')?.textContent).toContain('can no longer be used');
@@ -594,34 +622,6 @@ describe('SocialStudioComponent', () => {
     expect(text()).toContain('standing notes are in effect');
   });
 
-  // ---- reopened --------------------------------------------------------------------------------------
-
-  describe('opened on an existing piece of work', () => {
-    const open = (role: WorkspaceRole = 'Editor', setup: () => void = () => undefined, query = ''): Promise<void> =>
-      create({
-        role,
-        url: `/${SLUG}/social-studio/context/ctx-have${query}`,
-        setup: () => {
-          server.seed(SLUG, 'ctx-have', { workingTitle: 'Olive oil cake', workingBrief: 'Warm, with coffee.' });
-          posts.packages[`${SLUG}/ctx-have`] = pkg('ctx-have', [channel('instagram'), channel('pinterest')]);
-          setup();
-        },
-      });
-
-    it('reads what the posts are about and the posts themselves, and creates nothing', async () => {
-      await open();
-
-      expect(root().querySelectorAll('cp-channel-post-review').length).toBe(2);
-      expect(text()).toContain('Drafted by AI');
-
-      await click('Back');
-      await click('Back');
-      expect(root().querySelector<HTMLInputElement>('#cp-social-title')!.value).toBe('Olive oil cake');
-      expect(root().querySelector<HTMLTextAreaElement>('#cp-social-brief')!.value).toBe('Warm, with coffee.');
-      expect(server.creates.length).toBe(0);
-    });
-
-    it('opens on its posts, says it picked up where it was left, and names the step in the address', async () => {
   it('opens the themed days in a drawer when there are none yet, not on a page of their own', async () => {
     await create({ setup: () => (themesNow = []) });
     const drawer = (): StubThemedDaysDrawer =>
@@ -665,6 +665,34 @@ describe('SocialStudioComponent', () => {
     expect(root().querySelector('[data-testid="announcement"], .cp-sr-only[role="status"]')).not.toBeNull();
   });
 
+  // ---- reopened --------------------------------------------------------------------------------------
+
+  describe('opened on an existing piece of work', () => {
+    const open = (role: WorkspaceRole = 'Editor', setup: () => void = () => undefined, query = ''): Promise<void> =>
+      create({
+        role,
+        url: `/${SLUG}/social-studio/context/ctx-have${query}`,
+        setup: () => {
+          server.seed(SLUG, 'ctx-have', { workingTitle: 'Olive oil cake', workingBrief: 'Warm, with coffee.' });
+          posts.packages[`${SLUG}/ctx-have`] = pkg('ctx-have', [channel('instagram'), channel('pinterest')]);
+          setup();
+        },
+      });
+
+    it('reads what the posts are about and the posts themselves, and creates nothing', async () => {
+      await open();
+
+      expect(root().querySelectorAll('cp-channel-post-review').length).toBe(2);
+      expect(text()).toContain('Drafted by AI');
+
+      await click('Back');
+      await click('Back');
+      expect(root().querySelector<HTMLInputElement>('#cp-social-title')!.value).toBe('Olive oil cake');
+      expect(root().querySelector<HTMLTextAreaElement>('#cp-social-brief')!.value).toBe('Warm, with coffee.');
+      expect(server.creates.length).toBe(0);
+    });
+
+    it('opens on its posts, says it picked up where it was left, and names the step in the address', async () => {
       await open();
 
       expect(stepHeading()?.textContent).toContain('Write and choose your posts');

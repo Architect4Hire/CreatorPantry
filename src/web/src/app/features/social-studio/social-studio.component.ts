@@ -18,7 +18,7 @@ import { combineLatest, map } from 'rxjs';
 import {
   CpButtonComponent,
   CpCardComponent,
-  CpDialogComponent,
+  CpDrawerComponent,
   CpFieldComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
@@ -209,7 +209,7 @@ function memoryFiling(): CreativeContextFilingStore {
     RouterLink,
     CpButtonComponent,
     CpCardComponent,
-    CpDialogComponent,
+    CpDrawerComponent,
     CpFieldComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
@@ -748,7 +748,9 @@ export class SocialStudioComponent {
     this.namedRecipe.set(recipe);
   }
 
-  protected openPicker(): void {
+  /** The button is focused first, so the drawer gives focus back to it when it closes. */
+  protected openPicker(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
     this.pictureAction.set({ status: 'idle' });
     this.picking.set(true);
   }
