@@ -16,3 +16,13 @@
   display: grid;
   gap: var(--cp-space-4);
 }
+
+/* What the drawer holds, one part of the task under another a step apart: its body leaves that to the feature. */
+.chooser {
+  display: grid;
+  gap: var(--cp-space-4);
+}
+
+.chooser > p {
+  margin: 0;
+}

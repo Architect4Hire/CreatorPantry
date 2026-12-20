@@ -132,35 +132,38 @@
     (closeRequested)="closeChooser()"
   >
     @if (choosing()) {
-      <!-- The page's own copy is behind the drawer's scrim, so what asking will spend is said here, where the button is. -->
-      <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
+      <!-- The drawer's body does not space what it holds, so the parts of the task are stacked here. -->
+      <div class="chooser">
+        <!-- The page's own copy is behind the drawer's scrim, so what asking will spend is said here, where the button is. -->
+        <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
 
-      @if (requestProblem(); as problem) {
-        <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
-      }
+        @if (requestProblem(); as problem) {
+          <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
+        }
 
-      @if (options().length === 0) {
-        <cp-notice role="note">
-          Every channel you write for already has a post here. Writing one again is on the post itself.
-        </cp-notice>
-      } @else {
-        <cp-choice-group
-          label="Channels"
-          [options]="options()"
-          [multiple]="true"
-          layout="fit"
-          [value]="chosen()"
-          (valueChange)="onChosen($event)"
-          [idPrefix]="sectionIdPrefix() + '-channel'"
-        />
-      }
+        @if (options().length === 0) {
+          <cp-notice role="note">
+            Every channel you write for already has a post here. Writing one again is on the post itself.
+          </cp-notice>
+        } @else {
+          <cp-choice-group
+            label="Channels"
+            [options]="options()"
+            [multiple]="true"
+            layout="fit"
+            [value]="chosen()"
+            (valueChange)="onChosen($event)"
+            [idPrefix]="sectionIdPrefix() + '-channel'"
+          />
+        }
 
-      <ng-container [ngTemplateOutlet]="progress" />
+        <ng-container [ngTemplateOutlet]="progress" />
 
-      <!-- Always here while the drawer is, so a change in the count is heard when it is made. -->
-      @if (options().length > 0) {
-        <p class="cp-muted" role="status">{{ tracker.busy() ? '' : chosenSummary() }}</p>
-      }
+        <!-- Always here while the drawer is, so a change in the count is heard when it is made. -->
+        @if (options().length > 0) {
+          <p class="cp-muted" role="status">{{ tracker.busy() ? '' : chosenSummary() }}</p>
+        }
+      </div>
     }
 
     <!-- aria-disabled rather than disabled: a disabled button drops focus to the body the moment it is pressed, and
