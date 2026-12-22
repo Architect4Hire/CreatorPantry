@@ -6,6 +6,49 @@ cp-list-shell {
   margin-top: var(--cp-space-6);
 }
 
+/* Under a heading of the host's own, not a page head: nothing above the toolbar to be spaced from. */
+:host(.embedded) {
+  display: grid;
+  gap: var(--cp-space-4);
+}
+
+:host(.embedded) cp-list-shell {
+  margin-top: 0;
+}
+
+/* A wrapper only so a template can be placed in one of the toolbar's slots: the toolbar lays out what is inside it. */
+.slot {
+  display: contents;
+}
+
+/* In a drawer: the search the full width of the panel, and the status pills on a line of their own beneath it. */
+.drawer-filters {
+  display: grid;
+  gap: var(--cp-space-3);
+}
+
+.drawer-filters cp-search-field input {
+  width: 100%;
+  max-width: 100%;
+}
+
+.drawer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2) var(--cp-space-3);
+}
+
+/* In a drawer: the same four filters in a field row that fills the width, behind one line. */
+.more-filters cp-field-row {
+  display: block;
+  padding-top: var(--cp-space-3);
+}
+
+.more-filters select {
+  width: 100%;
+}
+
 .pager {
   display: flex;
   flex-wrap: wrap;

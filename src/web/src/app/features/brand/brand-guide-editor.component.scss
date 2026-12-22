@@ -67,8 +67,7 @@ cp-notice {
   min-width: 0;
 }
 
-.part-actions,
-.rule-actions {
+.part-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--cp-space-2);
@@ -81,7 +80,6 @@ cp-notice {
   font-size: var(--cp-font-size-sm);
 }
 
-.rules,
 .citations {
   display: flex;
   flex-direction: column;
@@ -91,17 +89,106 @@ cp-notice {
   list-style: none;
 }
 
-.rule {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cp-space-2);
-  padding-bottom: var(--cp-space-3);
-  border-bottom: 1px solid var(--cp-border);
+/* Rules are the recipe editor's lines: ruled one under another, each a handle, its words and its icons on one line. The dot,
+   the dashed rule and the row's padding are the library's (`cpRuledList`); what is set here is what an editable row
+   holds that a read-only one does not. */
+.rules {
+  display: grid;
+  margin: 0;
 }
 
-.rule:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+.rule {
+  display: grid;
+  gap: var(--cp-space-3);
+}
+
+/* The dot sits level with the row's buttons, which set its height, rather than with the top of a row that is
+   taller than a line of words. */
+.rules > .rule::before {
+  inset-block-start: calc(var(--cp-space-2) + 1.25rem - 0.25rem);
+}
+
+/* The rule being edited takes more room than a rule does: its fields are the thing being worked on. */
+.rules > .rule--open {
+  padding-block: var(--cp-space-3);
+}
+
+.rules > .rule--open::before {
+  inset-block-start: calc(var(--cp-space-3) + 1.25rem - 0.25rem);
+}
+
+/* The rule's words and its buttons on one line: the words at the start, the buttons pushed to the far end, and the
+   buttons under the words when there is no room beside them. */
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-1);
+}
+
+/* The rule as the guide will read it, at reading size: closed, it is what the list is made of. */
+.line-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--cp-text);
+  overflow-wrap: anywhere;
+}
+
+.rule-kind {
+  margin-inline-end: var(--cp-space-1);
+}
+
+/* A rule with nothing written yet says so, quieter than one that has words. */
+.line-text--empty {
+  color: var(--cp-text-muted);
+  font-style: italic;
+}
+
+/* Its fields, one to a line at the field measure, as in any form. */
+.row-body {
+  display: grid;
+  gap: var(--cp-space-3);
+  max-width: var(--cp-measure-field);
+}
+
+/* The handle a rule is moved by: quiet, at the start of its line, and the cursor says it can be picked up. */
+.move-handle {
+  flex: none;
+  color: var(--cp-text-muted);
+  cursor: grab;
+}
+
+/* Where the rule will land, shown as the rule itself, faded — the board's placeholder. */
+.rule.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+/* The rule in hand, lifted out of its list: on the surface it came from, with the board's floating shadow. */
+.rule.cdk-drag-preview {
+  list-style: none;
+  padding-inline: var(--cp-space-3);
+  border: 1px solid var(--cp-border-control);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-surface);
+  box-shadow: var(--cp-shadow-lg);
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The rule settling into place, and its neighbours making room. Nothing moves on its own otherwise. */
+  .rule.cdk-drag-animating,
+  .cdk-drop-list-dragging .rule:not(.cdk-drag-placeholder) {
+    transition: transform var(--cp-duration-normal) var(--cp-ease);
+  }
 }
 
 .citation {
@@ -149,4 +236,13 @@ cp-notice {
     top: var(--cp-space-4);
     --cp-anchor-nav-direction: column;
   }
+}
+
+/* In a drawer the version and where it stands are one plain row above the form, where the page head's badges would be. */
+.embedded-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin-bottom: var(--cp-space-4);
 }

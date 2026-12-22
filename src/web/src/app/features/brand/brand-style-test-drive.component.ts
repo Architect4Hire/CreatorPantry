@@ -23,6 +23,7 @@ import {
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { BRAND_TEST_DRIVE_EMBED } from './brand-test-drive-embed';
 import { injectRouteTitle } from '../../core/route-title';
 import { WorkspaceRole } from '../../models/auth.models';
 import { AiQuotaRefusal } from '../../models/ai-quota.models';
@@ -118,11 +119,17 @@ export class BrandStyleTestDriveComponent {
    * The guided run that deep-linked here, from `?workflowRun=` (13A.17): the back link returns to it. Read once, used
    * for that link alone, and only when it is a well-formed id.
    */
-  readonly workflowRun = workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
+  /** Set when a host shows this in its drawer: the ids come from it, and no page is drawn around the form. */
+  private readonly embed = inject(BRAND_TEST_DRIVE_EMBED, { optional: true });
+  protected readonly embedded = this.embed !== null;
+
+  readonly workflowRun = this.embedded
+    ? null
+    : workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly workspaceSlug = this.routeParam('workspaceSlug');
-  readonly guideId = this.routeParam('guideId');
+  readonly workspaceSlug = this.embed?.workspaceSlug ?? this.routeParam('workspaceSlug');
+  readonly guideId = this.embed?.guideId ?? this.routeParam('guideId');
 
   /**
    * Which version to try, from `?version=`.
@@ -130,7 +137,8 @@ export class BrandStyleTestDriveComponent {
    * A query parameter rather than a path segment because it is the one thing a creator changes without
    * leaving: the history links here per row, and a creator comparing two versions runs this twice.
    */
-  readonly versionNumber = Number.parseInt(this.route.snapshot.queryParamMap.get('version') ?? '', 10);
+  readonly versionNumber =
+    this.embed?.versionNumber ?? Number.parseInt(this.route.snapshot.queryParamMap.get('version') ?? '', 10);
 
   readonly subjectMax = STYLE_TEST_DRIVE_SUBJECT_MAX;
   readonly subject = signal('');
@@ -192,6 +200,11 @@ export class BrandStyleTestDriveComponent {
       ? `See what version ${this.versionNumber} of your guide does to writing, next to the same writing with no guidance at all.`
       : 'This page needs to know which version of your guide to try.',
   );
+
+  /** A pair of samples is being written: closing a drawer now would leave the creator without them. */
+  isWorking(): boolean {
+    return this.working();
+  }
 
   readonly canSubmit = computed(
     () => this.hasVersion() && this.canRequest() && !this.submitting() && !allowanceBlocksNewRequests(this.allowance()),

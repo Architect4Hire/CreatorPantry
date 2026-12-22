@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,6 +21,7 @@ import {
   CpEmptyStateComponent,
   CpFactComponent,
   CpFactsComponent,
+  CpFieldRowComponent,
   CpListShellComponent,
   CpListShellState,
   CpMediaCardComponent,
@@ -54,6 +55,7 @@ import {
 } from '../../models/brand-source-extraction.models';
 import { BrandProfileService } from '../../services/brand-profile.service';
 import { BrandLibraryOutcome, BrandSourceDocumentService } from '../../services/brand-source-document.service';
+import { BRAND_EXAMPLES_PICKER } from './brand-examples-picker';
 import { DOCUMENT_TYPE_LABELS, EXTRACTION_STATE_LABELS, PURPOSE_LABELS } from './brand-library-labels';
 import { BrandLibraryUploadComponent } from './brand-library-upload.component';
 
@@ -123,6 +125,7 @@ const COULD_NOT_REFRESH =
   standalone: true,
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     BrandLibraryUploadComponent,
     CpBadgeComponent,
@@ -133,6 +136,7 @@ const COULD_NOT_REFRESH =
     CpEmptyStateComponent,
     CpFactComponent,
     CpFactsComponent,
+    CpFieldRowComponent,
     CpListShellComponent,
     CpMediaCardComponent,
     CpNoticeComponent,
@@ -145,6 +149,7 @@ const COULD_NOT_REFRESH =
   templateUrl: './brand-library.component.html',
   styleUrl: './brand-library.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.embedded]': 'embedded' },
 })
 export class BrandLibraryComponent {
   /** The page's name, from its own route: what `cp-page-head` prints as the one `h1`. */
@@ -155,8 +160,11 @@ export class BrandLibraryComponent {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  /** Set when the library is shown in a host's drawer rather than on its own page. */
+  private readonly picker = inject(BRAND_EXAMPLES_PICKER, { optional: true });
+  protected readonly embedded = this.picker !== null;
 
-  readonly workspaceSlug = this.resolveWorkspaceSlug();
+  readonly workspaceSlug = this.picker?.workspaceSlug() ?? this.resolveWorkspaceSlug();
 
   protected readonly phase = signal<Phase>('loading');
   protected readonly errorMessage = signal(COULD_NOT_LOAD);
@@ -235,7 +243,8 @@ export class BrandLibraryComponent {
   });
 
   constructor() {
-    this.restoreFromUrl();
+    // The query string is the library page's own. A host's drawer sits on someone else's URL and leaves it alone.
+    if (!this.embedded) this.restoreFromUrl();
 
     merge(
       this.typed$.pipe(
@@ -304,6 +313,13 @@ export class BrandLibraryComponent {
     this.onFilterChanged();
   }
 
+  /** How many of the narrower filters are on: what the drawer's "More filters" says is behind it. */
+  protected narrowingCount(): number {
+    return [this.documentType(), this.purpose(), this.channelKey(), this.extractionState()].filter(
+      (value) => value !== '',
+    ).length;
+  }
+
   hasActiveFilters(): boolean {
     return (
       this.searchText().trim().length > 0 ||
@@ -361,6 +377,12 @@ export class BrandLibraryComponent {
 
   // ---- Cards ----
 
+  /** In a host's drawer a title does not navigate: it hands the example to the host. */
+  protected choose(event: Event, documentId: string): void {
+    event.preventDefault();
+    this.picker?.choose(documentId);
+  }
+
   extractionTone(state: BrandSourceExtractionState): CpStatusPillTone {
     return EXTRACTION_TONE[state];
   }
@@ -414,7 +436,7 @@ export class BrandLibraryComponent {
    */
   private onFilterChanged(options: { debounced?: boolean } = {}): void {
     this.resetPaging();
-    this.writeUrl();
+    if (!this.embedded) this.writeUrl();
 
     if (options.debounced) {
       this.typed$.next();

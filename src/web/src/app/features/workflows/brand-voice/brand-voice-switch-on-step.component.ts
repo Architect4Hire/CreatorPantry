@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +13,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CpButtonComponent, CpNoticeComponent, CpSkeletonComponent } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpFactComponent,
+  CpFactsComponent,
+  CpNoticeComponent,
+  CpSkeletonComponent,
+  CpStatusPillComponent,
+} from '@creator-pantry/ui';
 
 import { BrandStyleGuideDetail, BrandStyleGuideVersionRow } from '../../../models/brand-style-guide.models';
 import { WorkflowRun } from '../../../models/workflow-run.models';
@@ -53,7 +61,16 @@ type Read =
 @Component({
   selector: 'cp-brand-voice-switch-on-step',
   standalone: true,
-  imports: [CpButtonComponent, CpNoticeComponent, BrandGuideActivateComponent, CpSkeletonComponent],
+  imports: [
+    BrandGuideActivateComponent,
+    NgTemplateOutlet,
+    CpButtonComponent,
+    CpFactComponent,
+    CpFactsComponent,
+    CpNoticeComponent,
+    CpSkeletonComponent,
+    CpStatusPillComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Always present, and outside the busy lines (APP-003): the one place this step says it is still loading. -->
@@ -64,6 +81,16 @@ type Read =
           ? 'Checking who can switch it on…'
           : ''
     }}</p>
+    <!-- What switching on changes, side by side: what the workspace writes with now, and what it will. -->
+    <ng-template #change let-guide="guide" let-current="current" let-version="version">
+      <div class="strip">
+        <dl cpFacts layout="across">
+          <div cpFact label="Writes with now">{{ current ? current.displayName : 'No voice yet' }}</div>
+          <div cpFact label="After switching on">{{ guide.displayName }}, version {{ version.versionNumber }}</div>
+        </dl>
+      </div>
+    </ng-template>
+
     @switch (read().status) {
       @case ('loading') {
         <!-- The guide arriving, as a few lines. -->
@@ -80,7 +107,24 @@ type Read =
       }
       @case ('ready') {
         @if (ready(); as state) {
+          <!-- Where it stands, said in a pill first: the rest of the step is about getting from one to the other. -->
+          @if (role() !== 'loading' || isOn()) {
+            <div class="standing">
+              <cp-status-pill [tone]="isOn() ? 'success' : 'neutral'">{{
+                isOn() ? 'Switched on' : 'Not switched on yet'
+              }}</cp-status-pill>
+            </div>
+          }
+
           @if (isOn()) {
+            <div class="strip">
+              <dl cpFacts layout="across">
+                <div cpFact label="This workspace writes with">{{ state.guide.displayName }}</div>
+                @if (state.guide.activeVersionNumber; as number) {
+                  <div cpFact label="Version">{{ number }}</div>
+                }
+              </dl>
+            </div>
             <cp-notice tone="success" role="status"
               >“{{ state.guide.displayName }}” is switched on. Continue to finish.</cp-notice
             >
@@ -101,6 +145,9 @@ type Read =
               >“{{ state.guide.displayName }}” is archived, so it can’t be switched on.</cp-notice
             >
           } @else if (state.target; as version) {
+            <ng-container
+              *ngTemplateOutlet="change; context: { guide: state.guide, current: state.current, version: version }"
+            />
             <p class="plain">
               Switching on makes version {{ version.versionNumber }} of “{{ state.guide.displayName }}” this workspace’s
               voice.
@@ -117,6 +164,9 @@ type Read =
             </div>
           } @else if (state.pending; as version) {
             <!-- Approving is part of switching on, so it is one button and one confirmation, not two. -->
+            <ng-container
+              *ngTemplateOutlet="change; context: { guide: state.guide, current: state.current, version: version }"
+            />
             <p class="plain">
               Version {{ version.versionNumber }} of “{{ state.guide.displayName }}” hasn’t been approved yet. Switching
               on approves it, then makes it this workspace’s voice.
@@ -161,6 +211,32 @@ type Read =
 
     .plain {
       margin: 0;
+    }
+
+    .standing {
+      display: flex;
+      align-items: center;
+    }
+
+    /* What the workspace writes with, and what it will, as one strip between two hairlines, from the card's own left
+       edge — the shape the example's header gives its facts. */
+    .strip {
+      padding-block: var(--cp-space-3);
+      border-block: 1px solid var(--cp-border);
+    }
+
+    .strip dl {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: var(--cp-space-4);
+    }
+
+    @media (max-width: 30rem) {
+      .strip dl {
+        grid-auto-flow: row;
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   `,
 })
