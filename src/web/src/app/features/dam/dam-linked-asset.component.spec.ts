@@ -17,7 +17,9 @@ import { DamLinkedAssetComponent } from './dam-linked-asset.component';
       [workspaceSlug]="slug()"
       [assetId]="assetId()"
       [versionNumber]="version()"
+      [opensHere]="opensHere()"
       (resolved)="resolved.push($event)"
+      (openRequested)="opened = opened + 1"
     >
       <p class="projected">Said by the host.</p>
     </cp-dam-linked-asset>
@@ -27,6 +29,8 @@ class HostComponent {
   readonly slug = signal('cozy-fall');
   readonly assetId = signal('a1');
   readonly version = signal<number | null>(null);
+  readonly opensHere = signal(false);
+  opened = 0;
   readonly resolved: (DamAssetDetail | null)[] = [];
 }
 
@@ -110,6 +114,21 @@ describe('DamLinkedAssetComponent', () => {
     // The same region, kept and emptied.
     expect(status.isConnected).toBeTrue();
     expect(status.textContent).toBe('');
+  });
+
+  it('links the name to the picture’s page by default', async () => {
+    await create();
+    expect(root().querySelector('.title a')?.getAttribute('href')).toBe('/cozy-fall/dam/a1');
+  });
+
+  it('hands the choice of the name to the host instead of leaving, when it opens here', async () => {
+    await create((each) => each.opensHere.set(true));
+
+    expect(root().querySelector('.title a')).withContext('no link to a page').toBeNull();
+    const name = root().querySelector<HTMLButtonElement>('.title button')!;
+    expect(name.textContent?.trim()).toBe('Soda bread hero');
+    name.click();
+    expect(host.opened).toBe(1);
   });
 
   it('shows the current picture by default and one kept version when asked', async () => {

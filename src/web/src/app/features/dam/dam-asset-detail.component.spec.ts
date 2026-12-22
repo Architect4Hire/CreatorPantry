@@ -29,6 +29,16 @@ import { damAssetDetailCanDeactivateGuard } from './dam-asset-detail.guard';
 @Component({ selector: 'cp-test-stub', template: '<p>elsewhere</p>' })
 class StubComponent {}
 
+/** A page that is not the picture's own, showing it the way a workflow's drawer does: told its asset, with no `:assetId`. */
+@Component({
+  standalone: true,
+  imports: [DamAssetDetailComponent],
+  template: `<cp-dam-asset-detail forAsset="a1" (changed)="changes = changes + 1" />`,
+})
+class EmbeddingPage {
+  changes = 0;
+}
+
 const SLUG = 'cozy-fall';
 const OTHER_SLUG = 'other-kitchen';
 const GATEWAY = 'https://gateway.example';
@@ -254,6 +264,7 @@ describe('DamAssetDetailComponent', () => {
             component: DamAssetDetailComponent,
             canDeactivate: [damAssetDetailCanDeactivateGuard],
           },
+          { path: ':workspaceSlug/run', component: EmbeddingPage },
           { path: ':workspaceSlug/recipes/:recipeId', component: StubComponent },
           { path: ':workspaceSlug/prompt-library/:promptRecordId', component: StubComponent },
         ]),
@@ -302,13 +313,48 @@ describe('DamAssetDetailComponent', () => {
     }).compileComponents();
 
     harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(options.url ?? `/${SLUG}/dam/a1`, DamAssetDetailComponent);
+    // A page that embeds the picture is not the picture's own component, so it is not held to that type.
+    if (options.url === undefined) await harness.navigateByUrl(`/${SLUG}/dam/a1`, DamAssetDetailComponent);
+    else await harness.navigateByUrl(options.url);
     await settle();
   }
 
   afterEach(() => {
     contentSpy = undefined as unknown as typeof contentSpy;
     usageSpy = undefined as unknown as typeof usageSpy;
+  });
+
+  // ---- Embedded in another page ----
+
+  describe('embedded in a drawer on a page of its own', () => {
+    beforeEach(async () => {
+      detailSpy = jasmine.createSpy('detail').and.returnValue(foundAsset(asset()));
+      await create({ url: `/${SLUG}/run` });
+    });
+
+    it('reads the asset it is told, though the address names none', () => {
+      expect(detailSpy).toHaveBeenCalledWith(SLUG, 'a1');
+      expect(root().textContent).toContain('About this picture');
+    });
+
+    it('draws no page head and no way back to the library, which the host has already named', () => {
+      expect(root().querySelector('h1')).toBeNull();
+      expect(root().querySelector('a[href$="/dam"]')).toBeNull();
+      expect(root().querySelector('.marks')).not.toBeNull();
+    });
+
+    it('tells the host when it changed the asset, and not before', async () => {
+      const page = harness.routeDebugElement!.componentInstance as EmbeddingPage;
+      expect(page.changes).toBe(0);
+
+      detailSpy.and.returnValue(foundAsset(asset({ title: 'Renamed' })));
+      const detail = harness.routeDebugElement!.query(By.directive(DamAssetDetailComponent))
+        .componentInstance as DamAssetDetailComponent;
+      await (detail as unknown as { refresh(): Promise<void> }).refresh();
+      await settle();
+
+      expect(page.changes).toBe(1);
+    });
   });
 
   // ---- Loading, not found, error ----

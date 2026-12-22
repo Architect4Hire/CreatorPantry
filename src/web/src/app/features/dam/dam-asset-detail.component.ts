@@ -1,5 +1,16 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BehaviorSubject, combineLatest, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -101,6 +112,7 @@ interface Fact {
   standalone: true,
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     DamAssetLineageComponent,
     RouterLink,
     CpBackLinkComponent,
@@ -124,7 +136,7 @@ interface Fact {
   styleUrl: './dam-asset-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DamAssetDetailComponent {
+export class DamAssetDetailComponent implements OnInit {
   private readonly assets = inject(DamAssetService);
   private readonly brand = inject(BrandProfileService);
   private readonly memberships = inject(WorkspaceMembershipService);
@@ -133,6 +145,18 @@ export class DamAssetDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly workspaceSlug = signal('');
+
+  /**
+   * The asset to show, for a host that opens this page's content somewhere other than its own route — a drawer
+   * on a workflow's step. Without it the asset is the route's `:assetId`, and the page is the page.
+   */
+  readonly forAsset = input<string | null>(null);
+
+  /** Shown inside a host rather than as a page: no page head, and nothing that leaves for the library. */
+  protected readonly embedded = computed(() => this.forAsset() !== null);
+
+  /** The asset was changed — details saved, a version added, a use logged, or it was removed. A host re-reads. */
+  readonly changed = output<void>();
   private readonly assetId = signal('');
 
   protected readonly state = signal<DetailState>({ status: 'loading' });
@@ -343,10 +367,11 @@ export class DamAssetDetailComponent {
         takeUntilDestroyed(),
       )
       .subscribe(({ slug, id }) => {
-        if (!slug || !id) throw new Error('DamAssetDetailComponent route is missing a workspaceSlug or assetId.');
+        if (!slug) throw new Error('DamAssetDetailComponent route is missing a workspaceSlug.');
 
         this.workspaceSlug.set(slug);
-        this.assetId.set(id);
+        // An embedded page is told its asset; the route has none to give. `ngOnInit` says so if there is neither.
+        if (id) this.assetId.set(id);
       });
 
     combineLatest([toObservable(this.target), this.retry$])
@@ -382,6 +407,12 @@ export class DamAssetDetailComponent {
             this.state.set({ status: 'error' });
         }
       });
+  }
+
+  ngOnInit(): void {
+    const given = this.forAsset();
+    if (given !== null) this.assetId.set(given);
+    if (this.assetId() === '') throw new Error('DamAssetDetailComponent route is missing an assetId.');
   }
 
   protected retry(): void {
@@ -476,6 +507,7 @@ export class DamAssetDetailComponent {
       case 'removed':
         this.dialog.set(null);
         this.state.set({ status: 'removed', removal: outcome.removal });
+        this.changed.emit();
         // The button that was pressed is gone with the page it was on, so focus goes to what replaced it.
         setTimeout(() => this.pageHead()?.focusHeading());
         return;
@@ -596,6 +628,7 @@ export class DamAssetDetailComponent {
     if (asset.id !== this.asset()?.id) return;
 
     this.state.set({ status: 'ready', asset });
+    this.changed.emit();
   }
 
   /**

@@ -355,16 +355,17 @@ describe('DamAssetUploadComponent, inline', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('marks what is missing and goes to it', async () => {
+  it('goes to what is missing without saying it a second time beside the field', async () => {
     form().revealMissing();
     await settle();
-    expect(root().textContent).toContain('Choose the picture to add');
+    expect(root().textContent).not.toContain('Choose the picture to add');
+    expect(document.activeElement).toBe(root().querySelector('cp-uploader button'));
 
     chooseFile();
     await settle();
     form().revealMissing();
     await settle();
-    expect(root().textContent).toContain('Give the picture a title');
+    expect(root().textContent).not.toContain('Give the picture a title');
     expect(document.activeElement).toBe(root().querySelector('#cp-dam-upload-title-field'));
   });
 

@@ -1,5 +1,6 @@
 import { By } from '@angular/platform-browser';
 import { Component, signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 
@@ -8,6 +9,7 @@ import { ContentChannel } from '../../models/brand-profile.models';
 import { DamAssetDetail } from '../../models/dam-asset.models';
 import { WorkspaceTag } from '../../models/workspace-tag.models';
 import { DamAssetDetailOutcome, DamAssetPatchOutcome, DamAssetService } from '../../services/dam-asset.service';
+import { RecipeSearchOutcome, RecipeService } from '../../services/recipe.service';
 import { WorkspaceTagService, WorkspaceTagsOutcome } from '../../services/workspace-tag.service';
 import { DamAssetEditComponent } from './dam-asset-edit.component';
 
@@ -80,6 +82,23 @@ class HostComponent {
     this.closes += 1;
     this.open.set(false);
   }
+}
+
+/** The form as a workflow's "Tag it" step shows it: in place, with only the tags part, whether or not there are any. */
+@Component({
+  standalone: true,
+  imports: [DamAssetEditComponent],
+  template: `<cp-dam-asset-edit
+    [inline]="true"
+    sections="tags"
+    workspaceSlug="cozy-fall"
+    [asset]="asset"
+    [channels]="channels"
+  />`,
+})
+class TagStepHostComponent {
+  readonly asset = asset({ tags: [] });
+  readonly channels = CHANNELS;
 }
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -194,6 +213,7 @@ describe('DamAssetEditComponent', () => {
     await TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [
+        provideRouter([]),
         { provide: DamAssetService, useValue: { patchMetadata: patchSpy, detail: detailSpy } },
         { provide: WorkspaceTagService, useValue: { list: tagsSpy } },
         { provide: ConfirmService, useValue: { confirm: confirmSpy } },
@@ -627,6 +647,50 @@ describe('DamAssetEditComponent', () => {
     await settle();
 
     expect(root().querySelector('[id="cp-dam-edit-add-tag"]')).toBeTruthy();
+  });
+
+  it('offers a workflow’s Tag it step a drawer to tag a recipe in when the workspace has no tags', async () => {
+    tagsSpy = jasmine.createSpy('list').and.resolveTo({ status: 'found', tags: [] } as WorkspaceTagsOutcome);
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [TagStepHostComponent],
+      providers: [
+        provideRouter([]),
+        { provide: DamAssetService, useValue: { patchMetadata: patchSpy, detail: detailSpy } },
+        { provide: WorkspaceTagService, useValue: { list: tagsSpy } },
+        { provide: ConfirmService, useValue: { confirm: jasmine.createSpy('confirm').and.resolveTo(true) } },
+        {
+          provide: RecipeService,
+          useValue: {
+            searchRecipes: () =>
+              of({ status: 'found', page: { items: [], nextCursor: null, totalCount: 0 } } as RecipeSearchOutcome),
+          },
+        },
+      ],
+    }).compileComponents();
+    const tagStep = TestBed.createComponent(TagStepHostComponent);
+    for (let i = 0; i < 3; i += 1) {
+      await delay(0);
+      tagStep.detectChanges();
+    }
+
+    const element = tagStep.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('This workspace has no tags yet.');
+    expect(element.querySelector('a')).toBeNull();
+    expect(tagStep.debugElement.query(By.css('[role="dialog"]'))).toBeNull();
+
+    const opener = Array.from(element.querySelectorAll('button')).find((each) =>
+      each.textContent?.includes('Tag a recipe'),
+    );
+    expect(opener).toBeTruthy();
+    opener?.click();
+    for (let i = 0; i < 3; i += 1) {
+      await delay(0);
+      tagStep.detectChanges();
+    }
+
+    const dialog = tagStep.debugElement.query(By.css('[role="dialog"]'))?.nativeElement as HTMLElement | undefined;
+    expect(dialog?.textContent).toContain('Tag a recipe');
   });
 
   it('leaves the Tags part out when the picture has no tag and the workspace has none', async () => {
