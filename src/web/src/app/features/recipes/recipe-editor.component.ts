@@ -458,7 +458,12 @@ export class RecipeEditorComponent {
   private readonly saveStateSignal = signal<RecipeEditorSaveState>({ status: 'idle' });
   readonly saveState = this.saveStateSignal.asReadonly();
 
-  /** True while a save is in flight, for a host to say so. */
+  /**
+   * True while a save is in flight: said by a host, and the reason the fields cannot be typed into meanwhile. The
+   * request is built from the form as it stood when Save was pressed, and the answer then re-seeds every field from
+   * the server's copy — so a word typed in between is in neither, and would vanish with the form still reading as
+   * saved. It lasts only as long as the round trip, and the Save button already says "Saving…".
+   */
   readonly saving = computed(() => this.saveStateSignal().status === 'saving');
 
   /** When the form was last kept, as an ISO 8601 time, for a host to say so. Null until a save lands. */

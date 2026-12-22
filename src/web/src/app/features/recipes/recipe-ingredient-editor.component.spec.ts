@@ -9,6 +9,7 @@ import {
   EditableIngredientGroup,
   INGREDIENT_SEARCH_DEBOUNCE_MS,
   composeDisplayText,
+  isPlainNumberText,
   RecipeIngredientEditorComponent,
 } from './recipe-ingredient-editor.component';
 
@@ -128,7 +129,7 @@ describe('RecipeIngredientEditorComponent', () => {
       expect(list).withContext('the lines are on a sheet, ruled like a recipe’s ingredients').toBeTruthy();
       // Tokens are not loaded under test, and a rule drawn with an unset one is dropped whole.
       element(fixture).style.setProperty('--cp-border-strong', '#888888');
-      const row = list!.querySelector<HTMLElement>('.row')!;
+      const row = list!.querySelector<HTMLElement>('li.row')!;
       expect(getComputedStyle(row).borderBlockEndStyle).withContext('a dashed rule under the line').toBe('dashed');
       expect(getComputedStyle(row).backgroundColor).withContext('no card behind a line').toBe('rgba(0, 0, 0, 0)');
     });
@@ -136,7 +137,7 @@ describe('RecipeIngredientEditorComponent', () => {
     it('opens with every line closed to its words, its buttons beside them and no fields', async () => {
       const fixture = await loaded();
 
-      const lines = element(fixture).querySelectorAll('.row');
+      const lines = element(fixture).querySelectorAll('li.row');
       expect(lines.length).toBe(2);
       expect(lines[0].querySelector('.line-text')?.textContent?.trim()).toBe('2 cups flour');
       expect(lines[1].querySelector('.line-text')?.textContent?.trim()).toBe('1 tsp salt');
@@ -184,7 +185,7 @@ describe('RecipeIngredientEditorComponent', () => {
       expect(editButton(fixture, 3).getAttribute('aria-expanded')).toBe('true');
       const newKey = fixture.componentInstance.groups()[0].ingredients[2].key;
       expect(element(fixture).querySelector(`#row-quantity-${newKey}`)).not.toBeNull();
-      expect(element(fixture).querySelectorAll('.row')[2].querySelector('.line-text')?.textContent).toContain(
+      expect(element(fixture).querySelectorAll('li.row')[2].querySelector('.line-text')?.textContent).toContain(
         'not filled in yet',
       );
     });
@@ -202,10 +203,150 @@ describe('RecipeIngredientEditorComponent', () => {
 
     it('keeps saying on a closed line what still needs settling, and nothing about a line that is fine', async () => {
       const fixture = await loaded();
-      const lines = element(fixture).querySelectorAll('.row');
+      const lines = element(fixture).querySelectorAll('li.row');
 
       expect(lines[0].querySelector('.row-attention')).toBeNull();
       expect(lines[1].querySelector('.row-attention')?.textContent).toContain('No match — review needed');
+    });
+  });
+
+  describe('open lines when the recipe is saved', () => {
+    const lineWith = (id: string, text: string): RecipeIngredientGroup['ingredients'][number] => ({
+      ...SEEDED_GROUP.ingredients[1],
+      id,
+      displayText: text,
+      ingredientNameText: text,
+    });
+    const groupOf = (...ids: string[]): RecipeIngredientGroup => ({
+      id: 'g1',
+      title: '',
+      sortOrder: 0,
+      ingredients: ids.map((id) => lineWith(id, id)),
+    });
+    const expandedStates = (fixture: ComponentFixture<RecipeIngredientEditorComponent>) =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('button[aria-label^="Edit ingredient"]'),
+        (button) => button.getAttribute('aria-expanded'),
+      );
+    async function seeded(...ids: string[]): Promise<ComponentFixture<RecipeIngredientEditorComponent>> {
+      const fixture = await createFixture();
+      fixture.componentRef.setInput('initialGroups', [groupOf(...ids)]);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('keeps a line the creator added open when the save gives it its own id', async () => {
+      const fixture = await seeded('a', 'b');
+      fixture.componentInstance.addRow(fixture.componentInstance.groups()[0].key);
+      fixture.detectChanges();
+      expect(expandedStates(fixture)).toEqual(['false', 'false', 'true']);
+
+      fixture.componentRef.setInput('initialGroups', [groupOf('a', 'b', 'from-the-server')]);
+      fixture.detectChanges();
+
+      expect(expandedStates(fixture)).toEqual(['false', 'false', 'true']);
+    });
+
+    it('keeps an existing open line open, and the others closed', async () => {
+      const fixture = await seeded('a', 'b');
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('button[aria-label="Edit ingredient 1"]')!
+        .click();
+      fixture.detectChanges();
+
+      fixture.componentRef.setInput('initialGroups', [groupOf('a', 'b')]);
+      fixture.detectChanges();
+
+      expect(expandedStates(fixture)).toEqual(['true', 'false']);
+    });
+
+    it('does not guess when the answer has a different shape, such as a blank line the save dropped', async () => {
+      const fixture = await seeded('a', 'b');
+      fixture.componentInstance.addRow(fixture.componentInstance.groups()[0].key);
+      fixture.detectChanges();
+
+      fixture.componentRef.setInput('initialGroups', [groupOf('a', 'b')]);
+      fixture.detectChanges();
+
+      expect(expandedStates(fixture)).toEqual(['false', 'false']);
+    });
+  });
+
+  describe('the quantity field', () => {
+    async function loaded(): Promise<ComponentFixture<RecipeIngredientEditorComponent>> {
+      const fixture = await createFixture();
+      fixture.componentRef.setInput('initialGroups', [SEEDED_GROUP]);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const element = (fixture: ComponentFixture<RecipeIngredientEditorComponent>) =>
+      fixture.nativeElement as HTMLElement;
+
+    function quantityField(fixture: ComponentFixture<RecipeIngredientEditorComponent>): HTMLInputElement {
+      fixture.componentInstance.addRow(fixture.componentInstance.groups()[0].key);
+      fixture.detectChanges();
+      const key = fixture.componentInstance.groups()[0].ingredients.at(-1)!.key;
+      return element(fixture).querySelector<HTMLInputElement>(`#row-quantity-${key}`)!;
+    }
+
+    /** Fires the event the browser fires before it changes a field; true when the change would go ahead. */
+    function type(field: HTMLInputElement, data: string, inputType = 'insertText'): boolean {
+      const event = new InputEvent('beforeinput', { data, inputType, cancelable: true, bubbles: true });
+      field.dispatchEvent(event);
+      if (!event.defaultPrevented) {
+        field.value =
+          field.value.slice(0, field.selectionStart ?? 0) + data + field.value.slice(field.selectionEnd ?? 0);
+      }
+      return !event.defaultPrevented;
+    }
+
+    it('offers a decimal keypad and an example that is a plain number', async () => {
+      const field = quantityField(await loaded());
+      expect(field.getAttribute('inputmode')).toBe('decimal');
+      expect(field.placeholder).toBe('e.g. 1.5');
+    });
+
+    it('lets whole numbers and decimals be typed', async () => {
+      const field = quantityField(await loaded());
+      for (const character of '12.5') {
+        expect(type(field, character)).withContext(character).toBeTrue();
+      }
+      expect(field.value).toBe('12.5');
+    });
+
+    it('refuses letters, signs, a second point, a space and a slash', async () => {
+      const field = quantityField(await loaded());
+      type(field, '1');
+      for (const character of ['a', 'e', '-', '+', ' ', '/', ',']) {
+        expect(type(field, character)).withContext(character).toBeFalse();
+      }
+      type(field, '.');
+      expect(type(field, '.')).withContext('second point').toBeFalse();
+      expect(field.value).toBe('1.');
+    });
+
+    it('refuses pasted text that is not a plain number', async () => {
+      const field = quantityField(await loaded());
+      expect(type(field, '1 1/2', 'insertFromPaste')).toBeFalse();
+      expect(type(field, 'two', 'insertFromPaste')).toBeFalse();
+      expect(type(field, '0.75', 'insertFromPaste')).toBeTrue();
+      expect(field.value).toBe('0.75');
+    });
+
+    it('always lets the creator delete, so an older line such as 1 1/2 can be cleared', async () => {
+      const field = quantityField(await loaded());
+      field.value = '1 1/2';
+      expect(type(field, '', 'deleteContentBackward')).toBeTrue();
+    });
+
+    it('says what counts as a plain number', () => {
+      for (const ok of ['', '3', '0.5', '.5', '12.', '100.25']) {
+        expect(isPlainNumberText(ok)).withContext(ok).toBeTrue();
+      }
+      for (const bad of ['a', '1 1/2', '1.2.3', '-1', '1e3', '½', '1,5']) {
+        expect(isPlainNumberText(bad)).withContext(bad).toBeFalse();
+      }
     });
   });
 
@@ -257,7 +398,7 @@ describe('RecipeIngredientEditorComponent', () => {
       fixture.componentRef.setInput('initialGroups', [UNRECOGNISED_GROUP]);
       fixture.detectChanges();
 
-      const lines = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.row'));
+      const lines = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li.row'));
       const butter = lines.find((line) => line.textContent?.includes('1 knob butter'))!;
       const eggs = lines.find((line) => line.textContent?.includes('3 eggs'))!;
       expect(butter.querySelector('#row-unit-ing3')).toBeNull();
@@ -903,25 +1044,19 @@ describe('RecipeIngredientEditorComponent', () => {
       // less than "all four of these are on one line".
       // One row's fields, not every row's: a seeded group has several lines, and each of those legitimately
       // sits on a line of its own.
-      const fieldTops = (root: HTMLElement) =>
-        Array.from(root.querySelector('.row-fields')!.querySelectorAll<HTMLElement>(':scope > cp-field')).map((field) =>
-          Math.round(field.getBoundingClientRect().top),
-        );
-      // Quantity, unit and ingredient are one above the other, and the preparation note is in the column beside them.
-      const stackOf = (tops: number[]) => ({
-        distinct: new Set(tops).size,
-        inOrder: tops.every((top, index) => index === 0 || top > tops[index - 1]),
-      });
-      const noteBeside = (root: HTMLElement) => {
-        const fields = root.querySelector('.row-fields')!.getBoundingClientRect();
-        const note = root.querySelector('.row-side cp-field')!.getBoundingClientRect();
-        return note.left >= fields.right - 1 && Math.abs(note.top - fields.top) < 40;
+      // Quantity and unit share a line; the ingredient is beneath them and the preparation note beneath that.
+      const lineOf = (root: HTMLElement) => {
+        const top = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().top;
+        const quantity = root.querySelector('.row-amount > cp-field:nth-child(1)')!.getBoundingClientRect();
+        const unit = root.querySelector('.row-amount > cp-field:nth-child(2)')!.getBoundingClientRect();
+        return {
+          amountSharesALine: Math.abs(quantity.top - unit.top) < 1.5 && unit.left >= quantity.right - 1,
+          ingredientBelow: top('.row-ingredient') >= Math.max(quantity.bottom, unit.bottom) - 1,
+          noteBelow: top('.row-note') > top('.row-ingredient'),
+        };
       };
-      expect(fieldTops(element).length).withContext('quantity, unit and ingredient').toBe(3);
-      expect(stackOf(fieldTops(element)))
-        .withContext('quantity, unit and ingredient one above the other')
-        .toEqual({ distinct: 3, inOrder: true });
-      expect(noteBeside(element)).withContext('the note in the second column').toBeTrue();
+      const expected = { amountSharesALine: true, ingredientBelow: true, noteBelow: true };
+      expect(lineOf(element)).withContext('quantity and unit, then ingredient, then the note').toEqual(expected);
 
       // Same for a single titled group: still no nav, still the full width.
       fixture.componentRef.setInput('initialGroups', [SEEDED_GROUP]);
@@ -931,13 +1066,10 @@ describe('RecipeIngredientEditorComponent', () => {
       expect(trackCount(element.querySelector('.grouped-layout')!))
         .withContext('columns for one group')
         .toBe(1);
-      expect(stackOf(fieldTops(element)))
-        .withContext('the same for one group')
-        .toEqual({ distinct: 3, inOrder: true });
-      expect(noteBeside(element)).withContext('and the note beside them for one group').toBeTrue();
+      expect(lineOf(element)).withContext('the same for one group').toEqual(expected);
     });
 
-    it('lays a line out in two columns when the row is wide, with the note, scaling and Optional on the right', async () => {
+    it('lays a line out as one column the full width of the row: every field shares a left and a right edge', async () => {
       const fixture = await createFixture();
       const element = host(fixture);
       buttonLabelled(fixture, 'Add ingredient')!.click();
@@ -948,36 +1080,43 @@ describe('RecipeIngredientEditorComponent', () => {
       fixture.detectChanges();
 
       const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
-      const fields = box('.row-fields');
-      const note = element.querySelector('.row-side textarea')!.getBoundingClientRect();
-      expect(element.querySelector('.row-side textarea')).withContext('the note is a text area').toBeTruthy();
-      expect(note.left)
-        .withContext('the note is in the right-hand column')
-        .toBeGreaterThanOrEqual(fields.right - 1);
-      // The first column is a vertical stack: three fields, one left edge, each beneath the one before.
-      const stacked = Array.from(element.querySelectorAll('.row-fields > cp-field')).map((field) =>
-        field.getBoundingClientRect(),
-      );
-      expect(stacked.length).toBe(3);
-      expect(stacked.every((box) => Math.abs(box.left - stacked[0].left) < 1.5))
-        .withContext('one left edge')
-        .toBeTrue();
-      expect(stacked[1].top).toBeGreaterThanOrEqual(stacked[0].bottom - 1);
-      expect(stacked[2].top).toBeGreaterThanOrEqual(stacked[1].bottom - 1);
+      const grid = box('.row-grid');
+      const ingredient = box('.row-ingredient');
+      const note = box('.row-note');
+      const scaling = box('.row-toggles cp-field');
+      const optional = box('.row-toggles cp-checkbox');
+      expect(element.querySelector('.row-note textarea')).withContext('the note is a text area').toBeTruthy();
 
-      // Scaling under the note, its label at the column's left edge; Optional at the right end of the same line.
-      const scaling = element.querySelector('.row-toggles cp-field')!.getBoundingClientRect();
-      const optional = element.querySelector('.row-toggles cp-checkbox')!.getBoundingClientRect();
-      expect(scaling.top).toBeGreaterThanOrEqual(note.bottom - 1);
-      expect(Math.abs(scaling.left - note.left))
-        .withContext('Scaling is left-aligned with the note')
+      // Ingredient, note and scaling run the whole width of the line, so their edges line up down the row.
+      for (const [name, field] of Object.entries({ ingredient, note, scaling })) {
+        expect(Math.abs(field.left - grid.left))
+          .withContext(name + ' starts at the left edge')
+          .toBeLessThan(1.5);
+        expect(Math.abs(field.right - grid.right))
+          .withContext(name + ' ends at the right edge')
+          .toBeLessThan(1.5);
+      }
+
+      // Quantity and unit are two equal halves of the line above them.
+      const quantity = box('.row-amount > cp-field:nth-child(1)');
+      const unit = box('.row-amount > cp-field:nth-child(2)');
+      expect(Math.abs(quantity.left - grid.left))
+        .withContext('quantity at the left edge')
         .toBeLessThan(1.5);
-      // Optional is to the right of Scaling, on the same line: after the select, not in front of its label.
-      expect(optional.left)
-        .withContext('Optional is to the right of Scaling')
-        .toBeGreaterThanOrEqual(scaling.right - 1);
-      expect(optional.bottom).withContext('on the same line').toBeGreaterThan(scaling.top);
-      expect(optional.top).withContext('on the same line').toBeLessThan(scaling.bottom);
+      expect(Math.abs(unit.right - grid.right))
+        .withContext('unit at the right edge')
+        .toBeLessThan(1.5);
+      expect(Math.abs(quantity.width - unit.width))
+        .withContext('equal halves')
+        .toBeLessThan(1.5);
+
+      // Then the order the line is read in, and Optional on the line below Scaling.
+      expect(ingredient.top).toBeGreaterThanOrEqual(quantity.bottom - 1);
+      expect(note.top).toBeGreaterThanOrEqual(ingredient.bottom - 1);
+      expect(scaling.top).toBeGreaterThanOrEqual(note.bottom - 1);
+      expect(optional.top)
+        .withContext('Optional is below Scaling')
+        .toBeGreaterThanOrEqual(scaling.bottom - 1);
     });
 
     it('keeps the toolbar on screen under the topbar while a long list scrolls, on a wide editor only', async () => {
@@ -1042,7 +1181,7 @@ describe('RecipeIngredientEditorComponent', () => {
       fixture.detectChanges();
       expect(adds().length).withContext('a plain list: just the one').toBe(1);
       expect(toolbar().contains(adds()[0])).withContext('no longer in the toolbar').toBeFalse();
-      const rows = element.querySelectorAll('.row');
+      const rows = element.querySelectorAll('li.row');
       expect(rows.length).toBe(2);
       expect(follows(rows[rows.length - 1], adds()[0]))
         .withContext('beneath the last line')
@@ -1109,7 +1248,7 @@ describe('RecipeIngredientEditorComponent', () => {
       const words = element.querySelector('.line-text')!.getBoundingClientRect();
       const status = element.querySelector('.row-status')!.getBoundingClientRect();
       const actions = element.querySelector('.row-actions')!.getBoundingClientRect();
-      const fields = element.querySelector('.row-fields')!.getBoundingClientRect();
+      const fields = element.querySelector('.row-grid')!.getBoundingClientRect();
 
       // On the words' line, at the far right of the row, and above the line's status and its fields.
       expect(actions.top).toBeLessThan(words.bottom);
@@ -1166,8 +1305,8 @@ describe('RecipeIngredientEditorComponent', () => {
       element.style.width = '30rem';
       fixture.detectChanges();
 
-      const fields = element.querySelector('.row-fields')!.getBoundingClientRect();
-      const note = element.querySelector('.row-side textarea')!.getBoundingClientRect();
+      const fields = element.querySelector('.row-ingredient')!.getBoundingClientRect();
+      const note = element.querySelector('.row-note textarea')!.getBoundingClientRect();
       const scaling = element.querySelector('.row-toggles cp-field')!.getBoundingClientRect();
       expect(note.top).toBeGreaterThanOrEqual(fields.bottom - 1);
       expect(scaling.top).toBeGreaterThanOrEqual(note.bottom - 1);

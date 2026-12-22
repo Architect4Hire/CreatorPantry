@@ -268,7 +268,7 @@
 
       <ng-container *ngTemplateOutlet="saveNotices" />
 
-      <cp-card class="editor-card">
+      <cp-card class="editor-card" [attr.inert]="saving() ? '' : null">
         <!-- Said in words, above the tabs, because in create mode the tabs it names are not on screen at all:
              there is no tablist to put it under. Plain text rather than a tooltip, and not a live region — see
              lockedAreaNotice. The Tools control in the page head is described by it too. Create mode only; the
@@ -474,28 +474,30 @@
     <!-- No "Fields marked with * are required" here: a hosted step asks for one or two fields, and the one it
          needs carries its own asterisk, announced as required. The full editor, three required fields across three
          tabs, says it once. -->
-    @for (section of hostedSections; track section) {
-      @switch (section) {
-        @case ('section-details') {
-          <cp-recipe-details-section />
-        }
-        @case ('section-notes') {
-          <cp-recipe-notes-section />
-        }
-        @case ('section-timing') {
-          <cp-recipe-timing-section />
-        }
-        @case ('section-yield') {
-          <cp-recipe-yield-section />
-        }
-        @case ('section-ingredients') {
-          <ng-container *ngTemplateOutlet="ingredientsSection" />
-        }
-        @case ('section-instructions') {
-          <cp-recipe-instructions-section />
+    <div class="hosted-sections" [attr.inert]="saving() ? '' : null">
+      @for (section of hostedSections; track section) {
+        @switch (section) {
+          @case ('section-details') {
+            <cp-recipe-details-section />
+          }
+          @case ('section-notes') {
+            <cp-recipe-notes-section />
+          }
+          @case ('section-timing') {
+            <cp-recipe-timing-section />
+          }
+          @case ('section-yield') {
+            <cp-recipe-yield-section />
+          }
+          @case ('section-ingredients') {
+            <ng-container *ngTemplateOutlet="ingredientsSection" />
+          }
+          @case ('section-instructions') {
+            <cp-recipe-instructions-section />
+          }
         }
       }
-    }
+    </div>
   </div>
 </ng-template>
 
