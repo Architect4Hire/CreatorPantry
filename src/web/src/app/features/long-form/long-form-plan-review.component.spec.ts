@@ -238,9 +238,45 @@ async function click(label: string, within: ParentNode = el): Promise<void> {
 }
 
 function sections(): HTMLElement[] {
-  return Array.from(el.querySelectorAll<HTMLElement>('cp-form-section')).filter(
-    (node) => node.querySelector('h2')?.textContent?.startsWith('Section ') === true,
+  return Array.from(el.querySelectorAll<HTMLElement>('cp-form-section')).filter((node) =>
+    /^\d+ · /.test(node.querySelector('h2')?.textContent ?? ''),
   );
+}
+
+/** A section's move control: an icon button, named by its `aria-label` and found by what it is for. */
+function moveButton(section: HTMLElement, direction: 'up' | 'down'): HTMLButtonElement | null {
+  return section.querySelector<HTMLButtonElement>(`button[id$="-${direction}"]`);
+}
+
+async function clickMove(section: HTMLElement, direction: 'up' | 'down'): Promise<void> {
+  moveButton(section, direction)?.click();
+  await settle();
+}
+
+/** The section's trash button, which is there only for a section that can be removed. */
+function removeButton(section: HTMLElement): HTMLButtonElement | null {
+  return section.querySelector<HTMLButtonElement>('button[id$="-remove"]');
+}
+
+async function removeSection(section: HTMLElement): Promise<void> {
+  removeButton(section)!.click();
+  await settle();
+}
+
+/** What the shell's footer and menu do with the surface: it approves, saves and discards when asked. */
+async function approveIt(): Promise<void> {
+  await host.review().approve();
+  await settle();
+}
+
+async function saveIt(): Promise<void> {
+  await host.review().save();
+  await settle();
+}
+
+async function discardIt(): Promise<void> {
+  await host.review().discard();
+  await settle();
 }
 
 function headings(): string[] {
@@ -296,14 +332,20 @@ describe('LongFormPlanReviewComponent', () => {
     expect(service.patches.length + service.approvals.length).toBe(0);
   });
 
-  it('names each section by its place and its kind', async () => {
+  it('names each section by its place and its kind, in a line of its own with its controls beside it', async () => {
     await create();
 
     expect(sections().map((node) => node.querySelector('h2')?.textContent)).toEqual([
-      'Section 1 of 3: Opening',
-      'Section 2 of 3: Tips',
-      'Section 3 of 3: Closing',
+      '1 · Opening',
+      '2 · Tips',
+      '3 · Closing',
     ]);
+    // Beside the title, not under the fields.
+    for (const node of sections()) {
+      expect(node.querySelector('.head button[id$="-up"]')).not.toBeNull();
+      expect(node.querySelector('.head button[id$="-down"]')).not.toBeNull();
+      expect(node.querySelector('.fields button')).toBeNull();
+    }
   });
 
   it('says a draft that is missing — or another workspace’s — is not here, with no plan shown', async () => {
@@ -341,8 +383,8 @@ describe('LongFormPlanReviewComponent', () => {
 
     expect(text()).toContain('can no longer be changed');
     expect(headingInput(0).readOnly).toBeTrue();
-    expect(button('Move up')).toBeNull();
-    expect(button('Approve plan')).toBeNull();
+    expect(el.querySelector('button[id$="-up"], button[id$="-down"], button[id$="-remove"]')).toBeNull();
+    expect(host.review().canApprove()).toBeFalse();
   });
 
   // ---- asking for a plan -----------------------------------------------------------------------------
@@ -453,7 +495,7 @@ describe('LongFormPlanReviewComponent', () => {
   it('moves a section down from the keyboard, announces it, and keeps focus on the section that moved', async () => {
     await create();
 
-    const down = button('Move down', sections()[0]!)!;
+    const down = moveButton(sections()[0]!, 'down')!;
     expect(down.tabIndex).toBe(0);
     down.focus();
     down.click();
@@ -461,40 +503,47 @@ describe('LongFormPlanReviewComponent', () => {
 
     expect(headings()).toEqual(['Three tips', 'Why this cake', 'Until next time']);
     expect(announcement()).toBe('Moved “Why this cake” to position 2 of 3.');
-    expect(document.activeElement).toBe(button('Move down', sections()[1]!));
+    expect(document.activeElement).toBe(moveButton(sections()[1]!, 'down'));
     expect(host.review().hasUnsavedWork()).toBeTrue();
   });
 
   it('hands focus to the other move button when a section reaches an end', async () => {
     await create();
 
-    const up = button('Move up', sections()[1]!)!;
+    const up = moveButton(sections()[1]!, 'up')!;
     up.focus();
     up.click();
     await settle();
 
     expect(headings()[0]).toBe('Three tips');
-    expect(button('Move up', sections()[0]!)?.disabled).toBeTrue();
-    expect(document.activeElement).toBe(button('Move down', sections()[0]!));
+    expect(moveButton(sections()[0]!, 'up')?.disabled).toBeTrue();
+    expect(document.activeElement).toBe(moveButton(sections()[0]!, 'down'));
   });
 
   it('cannot move the first section up or the last one down', async () => {
     await create();
 
-    expect(button('Move up', sections()[0]!)?.disabled).toBeTrue();
-    expect(button('Move down', sections()[2]!)?.disabled).toBeTrue();
+    expect(moveButton(sections()[0]!, 'up')?.disabled).toBeTrue();
+    expect(moveButton(sections()[2]!, 'down')?.disabled).toBeTrue();
   });
 
-  it('names the section in each move and remove control, so three "Move up" buttons are not alike', async () => {
+  it('names the section in each move and remove control, so nine arrows are not alike', async () => {
     await create();
 
-    expect(button('Move up', sections()[1]!)?.getAttribute('aria-label')).toBe('Move “Three tips” up');
-    expect(button('Remove', sections()[1]!)?.getAttribute('aria-label')).toBe('Remove “Three tips”');
+    expect(moveButton(sections()[1]!, 'up')?.getAttribute('aria-label')).toBe('Move “Three tips” up');
+    expect(moveButton(sections()[1]!, 'down')?.getAttribute('aria-label')).toBe('Move “Three tips” down');
+    expect(removeButton(sections()[1]!)?.getAttribute('aria-label')).toBe('Remove “Three tips”');
+    expect(removeButton(sections()[1]!)?.querySelector('cp-icon[data-name="trash"]')).not.toBeNull();
+    // No menu to open for one action: the trash is the action.
+    expect(el.querySelector('cp-overflow-menu')).toBeNull();
+    // An icon, not words: the button's name is the label, and the arrow is drawn for the eye.
+    expect(moveButton(sections()[1]!, 'up')?.querySelector('cp-icon[data-name="arrow-up"]')).not.toBeNull();
+    expect(moveButton(sections()[1]!, 'down')?.querySelector('cp-icon[data-name="arrow-down"]')).not.toBeNull();
   });
 
   it('removes a section without saving, says so, and moves focus to the one that took its place', async () => {
     await create();
-    await click('Remove', sections()[1]!);
+    await removeSection(sections()[1]!);
 
     expect(headings()).toEqual(['Why this cake', 'Until next time']);
     expect(announcement()).toContain('not gone until you save');
@@ -517,7 +566,7 @@ describe('LongFormPlanReviewComponent', () => {
     await click('Add section');
 
     expect(sections().length).toBe(4);
-    expect(sections()[3]!.querySelector('h2')?.textContent).toBe('Section 4 of 4: Your own section');
+    expect(sections()[3]!.querySelector('h2')?.textContent).toBe('4 · Your own section');
     expect(document.activeElement).toBe(headingInput(3));
   });
 
@@ -533,14 +582,14 @@ describe('LongFormPlanReviewComponent', () => {
     ];
     await create();
 
-    expect(button('Remove', sections()[1]!)).toBeNull();
-    expect(button('Move up', sections()[1]!)).not.toBeNull();
+    expect(removeButton(sections()[1]!)).toBeNull();
+    expect(moveButton(sections()[1]!, 'up')).not.toBeNull();
     expect(Array.from(el.querySelector<HTMLSelectElement>('select')!.options).map((o) => o.value)).not.toContain(
       'Item',
     );
 
-    await click('Move up', sections()[1]!);
-    await click('Save for later');
+    await clickMove(sections()[1]!, 'up');
+    await saveIt();
 
     expect(service.patches[0]!.sections[0]).toEqual(
       jasmine.objectContaining({ id: 'i', role: 'Item', sourceReferenceId: 'ref-1' }),
@@ -551,9 +600,9 @@ describe('LongFormPlanReviewComponent', () => {
 
   it('saves the whole plan in the order on screen, with the token it was read with', async () => {
     await create();
-    await click('Move down', sections()[0]!);
+    await clickMove(sections()[0]!, 'down');
     await type(headingInput(0), 'Three tips for a tender crumb');
-    await click('Save for later');
+    await saveIt();
 
     expect(service.patches.length).toBe(1);
     expect(service.patches[0]!.expectedConcurrencyToken).toBe('token-1');
@@ -571,7 +620,7 @@ describe('LongFormPlanReviewComponent', () => {
     service.patchOutcome = () => ({ status: 'unavailable' });
     await create();
     await type(headingInput(0), 'A heading I do not want to lose');
-    await click('Save for later');
+    await saveIt();
 
     expect(el.querySelector('[data-testid="write-problem"]')?.textContent).toContain('still here');
     expect(headingInput(0).value).toBe('A heading I do not want to lose');
@@ -582,7 +631,7 @@ describe('LongFormPlanReviewComponent', () => {
     service.patchOutcome = () => ({ status: 'stale' });
     await create();
     await type(headingInput(0), 'Mine');
-    await click('Save for later');
+    await saveIt();
 
     expect(el.querySelector('[data-testid="write-problem"]')?.textContent).toContain('changed somewhere else');
     expect(headingInput(0).value).toBe('Mine');
@@ -605,11 +654,11 @@ describe('LongFormPlanReviewComponent', () => {
     await type(headingInput(0), 'Changed');
 
     confirmService.answer = false;
-    await click('Discard changes');
+    await discardIt();
     expect(headingInput(0).value).toBe('Changed');
 
     confirmService.answer = true;
-    await click('Discard changes');
+    await discardIt();
     expect(headingInput(0).value).toBe('Why this cake');
     expect(host.review().hasUnsavedWork()).toBeFalse();
     expect(confirmService.calls.every((call) => call.tone === 'danger')).toBeTrue();
@@ -619,20 +668,21 @@ describe('LongFormPlanReviewComponent', () => {
 
   it('approves the plan as read when nothing was changed, and emits the approved draft', async () => {
     await create();
-    await click('Approve plan');
+    await approveIt();
 
     expect(service.patches.length).toBe(0);
     expect(service.approvals).toEqual([{ expectedConcurrencyToken: 'token-1', revisionNumber: 1 }]);
     expect(host.approved.length).toBe(1);
     expect(host.approved[0]!.status).toBe('Outlined');
     expect(text()).toContain('Plan approved');
-    expect(button('Approve plan')?.getAttribute('aria-disabled')).toBe('true');
+    // Nothing left to approve: the shell's button reads this and goes quiet.
+    expect(host.review().canApprove()).toBeFalse();
   });
 
   it('saves pending edits first, then approves the revision that save produced', async () => {
     await create();
     await type(headingInput(0), 'Renamed');
-    await click('Approve plan');
+    await approveIt();
 
     expect(service.patches.length).toBe(1);
     expect(service.approvals).toEqual([{ expectedConcurrencyToken: 'token-2', revisionNumber: 1 }]);
@@ -643,7 +693,7 @@ describe('LongFormPlanReviewComponent', () => {
     service.patchOutcome = () => ({ status: 'unavailable' });
     await create();
     await type(headingInput(0), 'Renamed');
-    await click('Approve plan');
+    await approveIt();
 
     expect(service.approvals.length).toBe(0);
     expect(host.approved.length).toBe(0);
@@ -657,7 +707,7 @@ describe('LongFormPlanReviewComponent', () => {
       fieldErrors: { 'sections[1]': ['Give this section a heading.'], sections: ['A piece needs an opening.'] },
     });
     await create();
-    await click('Approve plan');
+    await approveIt();
 
     expect(host.approved.length).toBe(0);
     expect(el.querySelector('[data-testid="write-problem"]')?.textContent).toContain('A piece needs an opening.');
@@ -676,8 +726,8 @@ describe('LongFormPlanReviewComponent', () => {
       fieldErrors: { 'sections[1]': ['Give this section a heading.'] },
     });
     await create();
-    await click('Approve plan');
-    await click('Move up', sections()[1]!);
+    await approveIt();
+    await clickMove(sections()[1]!, 'up');
 
     expect(sections()[0]!.querySelector('[role="alert"]')?.textContent).toContain('Give this section a heading.');
 
@@ -717,7 +767,7 @@ describe('LongFormPlanReviewComponent', () => {
     service.patchOutcome = () => ({ status: 'locked', message: 'This draft’s sections are already being written.' });
     await create();
     await type(headingInput(0), 'Too late');
-    await click('Save for later');
+    await saveIt();
 
     expect(el.querySelector('[data-testid="write-problem"]')?.textContent).toContain('already being written');
     expect(headingInput(0).value).toBe('Too late');
@@ -748,7 +798,7 @@ describe('LongFormPlanReviewComponent', () => {
   it('stops asking once the edits are saved', async () => {
     await create();
     await type(headingInput(0), 'Saved soon');
-    await click('Save for later');
+    await saveIt();
 
     expect(await host.review().confirmDiscardIfDirty()).toBeTrue();
     expect(confirmService.calls.length).toBe(0);
@@ -792,12 +842,108 @@ describe('LongFormPlanReviewComponent', () => {
     expect(service.reads.length).toBe(1);
   });
 
+  // ---- what is said once, and how much room it takes -----------------------------------------------------
+
+  it('says what the plan is once at the top, and repeats no hint under every field', async () => {
+    await create();
+
+    const note = el.querySelector('[data-testid="plan-note"]')?.textContent ?? '';
+    expect(note).toContain('suggested for you');
+    expect(note).toContain('nothing is written until you approve it');
+    expect(note).toContain('is not published');
+
+    // Nine sections would have said it eighteen times.
+    expect(text()).not.toContain('Up to 120 characters');
+    expect(text()).not.toContain('It guides the writing and is not published.');
+    expect(el.querySelectorAll('cp-field .hint').length).toBe(0);
+  });
+
+  it('drops the suggestion sentence but keeps the rest once the creator has edited the plan', async () => {
+    await create();
+    await type(headingInput(0), 'Mine');
+
+    const note = el.querySelector('[data-testid="plan-note"]')?.textContent ?? '';
+    expect(note).not.toContain('suggested for you');
+    expect(note).toContain('Nothing is written until you approve the plan.');
+  });
+
+  it('has no Approve, Save or Discard buttons of its own: the shell’s footer and menu hold them', async () => {
+    await create();
+    await type(headingInput(0), 'Edited');
+
+    for (const label of ['Approve plan', 'Save for later', 'Discard changes']) {
+      expect(button(label)).withContext(label).toBeNull();
+    }
+    expect(el.querySelector('[data-testid="plan-actions"]')).toBeNull();
+    expect(host.review().canSave()).toBeTrue();
+    expect(host.review().canApprove()).toBeTrue();
+  });
+
+  it('says how long a field is only when it is near its limit, and warns once it is over', async () => {
+    await create();
+    const field = (index: number) => sections()[index]!.querySelector('cp-field')!;
+
+    expect(field(0).textContent).not.toMatch(/of 120 characters/);
+
+    await type(headingInput(0), 'x'.repeat(100));
+    expect(field(0).textContent).toContain('100 of 120 characters.');
+
+    await type(headingInput(0), 'x'.repeat(125));
+    expect(field(0).textContent).toContain('Too long: 125 of 120 characters.');
+    // Advice only: nothing is marked invalid until the server says so.
+    expect(headingInput(0).getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('draws what a section is for as a textarea that holds one line: Enter does nothing and a pasted break is a space', async () => {
+    await create();
+
+    const intent = sections()[0]!.querySelector<HTMLTextAreaElement>('textarea')!;
+    expect(intent).not.toBeNull();
+    expect(el.querySelector('label[for="' + intent.id + '"]')?.textContent).toContain('What this section is for');
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });
+    intent.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBeTrue();
+
+    intent.value = 'First part\nsecond part\r\n\r\nthird';
+    intent.dispatchEvent(new Event('input'));
+    await settle();
+
+    expect(intent.value).toBe('First part second part third');
+    expect(host.review().hasUnsavedWork()).toBeTrue();
+  });
+
+  it('adds a section from one row: a kind and the button that adds it, with no heading or intro of its own', async () => {
+    await create();
+
+    const row = el.querySelector('[data-testid="add-section"]')!;
+    expect(row.querySelector('select')).not.toBeNull();
+    expect(row.querySelector('button')?.textContent?.trim()).toBe('Add section');
+    // Not a form section: nothing to head and nothing to introduce.
+    expect(row.closest('cp-form-section')).toBeNull();
+    expect(text()).not.toContain('It goes at the end. Move it to where you want it.');
+  });
+
+  it('says where an added section went, since the row no longer does', async () => {
+    await create();
+
+    const select = el.querySelector<HTMLSelectElement>('select')!;
+    select.value = 'Body';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    await click('Add section');
+
+    expect(announcement()).toContain('at the end');
+  });
+
   // ---- accessibility ---------------------------------------------------------------------------------
 
   it('labels every field, marks both as required, and has its live region before anything is said', async () => {
     await create();
 
-    for (const input of Array.from(el.querySelectorAll<HTMLInputElement>('cp-form-section input'))) {
+    for (const input of Array.from(
+      el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('cp-form-section input, cp-form-section textarea'),
+    )) {
       expect(el.querySelector(`label[for="${input.id}"]`))
         .withContext(input.id)
         .not.toBeNull();
@@ -816,7 +962,7 @@ describe('LongFormPlanReviewComponent', () => {
     expect(new Set(ids).size).toBe(ids.length);
 
     const before = headingInput(0).id;
-    await click('Move down', sections()[0]!);
+    await clickMove(sections()[0]!, 'down');
     expect(headingInput(1).id).toBe(before);
   });
 

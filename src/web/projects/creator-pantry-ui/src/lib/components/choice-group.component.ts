@@ -14,7 +14,7 @@ export interface CpChoiceOption {
 
 /**
  * `stack`: one tile to a line. `fit`: as many short tiles across as fit. `segmented`: two or three short answers
- * joined in one bar, the picked one filled and ticked — a mode a form switches between ("Factor" or "Yield"). The
+ * joined in one bar, the picked one filled and edged — a mode a form switches between ("Factor" or "Yield"). The
  * same radios underneath, so arrow keys and announcements are unchanged; give its options a label and no hint.
  */
 export type CpChoiceLayout = 'stack' | 'fit' | 'segmented';
@@ -69,12 +69,7 @@ let cpChoiceGroupUid = 0;
           [disabled]="blocked"
           (change)="onChange(option.value, $event)"
         />
-        @if (layout() === 'segmented') {
-          <!-- A segment says it is picked by its fill, its edge and this tick, so never by colour alone. -->
-          @if (picked) {
-            <span class="check" aria-hidden="true">✓</span>
-          }
-        } @else {
+        @if (layout() !== 'segmented') {
           <span class="mark" [class.round]="!multiple()" aria-hidden="true">
             @if (picked) {
               <span class="glyph">{{ multiple() ? '✓' : '●' }}</span>
@@ -213,7 +208,7 @@ let cpChoiceGroupUid = 0;
         background: var(--cp-surface-subtle);
       }
       /* Segmented: the answers joined in one bar with an edge a creator can find, each a 40px segment. The picked
-         one takes the tile's picked fill and edge, and a tick. Wraps rather than overflow at a narrow width. */
+         one takes the tile's picked fill and edge. Wraps rather than overflow at a narrow width. */
       .tiles.segmented {
         display: inline-flex;
         flex-wrap: wrap;
@@ -247,10 +242,6 @@ let cpChoiceGroupUid = 0;
       .segmented .tile:has(input:disabled) {
         border-color: transparent;
         background: transparent;
-      }
-      .check {
-        color: var(--cp-primary-text);
-        font-weight: 700;
       }
     `,
   ],

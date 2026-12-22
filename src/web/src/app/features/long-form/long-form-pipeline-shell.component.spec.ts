@@ -52,6 +52,33 @@ class StubPlanReview {
   readonly allowance = input.required<AiAllowanceState>();
   readonly approved = output<LongFormDraft>();
 
+  // What the shell reads to draw its footer and its menu, and what it asks of the surface when they are used.
+  readonly canApprove = signal(true);
+  readonly canSave = signal(false);
+  readonly approving = signal(false);
+  readonly hasUnsavedWork = signal(false);
+  approvals = 0;
+  saves = 0;
+  discards = 0;
+
+  approve(): Promise<void> {
+    this.approvals += 1;
+
+    return Promise.resolve();
+  }
+
+  save(): Promise<void> {
+    this.saves += 1;
+
+    return Promise.resolve();
+  }
+
+  discard(): Promise<void> {
+    this.discards += 1;
+
+    return Promise.resolve();
+  }
+
   confirmDiscardIfDirty(): Promise<boolean> {
     leaveAsked += 1;
 
@@ -72,6 +99,21 @@ class StubDocumentReview {
   readonly accepted = output<LongFormAssembledDocument>();
   readonly documentRead = output<LongFormAssembledDocument>();
 
+  /** True while a section is being written: the shell holds Continue back for it. */
+  readonly isWriting = signal(false);
+
+  /** What the footer's Accept reads: whether the piece may be accepted, why not, and whether it is under way. */
+  readonly canAccept = signal(true);
+  readonly acceptHint = signal('');
+  readonly isAccepting = signal(false);
+  accepts = 0;
+
+  accept(): Promise<void> {
+    this.accepts += 1;
+
+    return Promise.resolve();
+  }
+
   confirmDiscardIfDirty(): Promise<boolean> {
     leaveAsked += 1;
 
@@ -91,6 +133,8 @@ const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 let leaveAnswer = true;
 let leaveAsked = 0;
 let confirmAnswer = true;
+/** What the brand profile reads as now: a save in the brand settings drawer changes it. */
+let brandNow: BrandProfileOutcome = { status: 'first_use' };
 
 function draftOf(
   id: string,
@@ -242,6 +286,7 @@ async function create(
   leaveAnswer = true;
   leaveAsked = 0;
   confirmAnswer = true;
+  brandNow = options.brand ?? { status: 'first_use' };
   options.setup?.();
 
   TestBed.resetTestingModule();
@@ -281,7 +326,15 @@ async function create(
               status: 'found',
               channels: [{ key: 'instagram', displayName: 'Instagram', isActive: true }],
             }),
-          getBrandProfile: () => Promise.resolve(options.brand ?? { status: 'first_use' }),
+          getBrandProfile: () => Promise.resolve(brandNow),
+          updateBrandProfile: (_slug: string, body: { defaultAudience?: string }) => {
+            brandNow = {
+              status: 'found',
+              profile: { ...(brandNow.status === 'found' ? brandNow.profile : {}), ...body } as BrandProfile,
+            };
+
+            return Promise.resolve({ status: 'saved', profile: (brandNow as { profile: BrandProfile }).profile });
+          },
         },
       },
       {
@@ -448,7 +501,7 @@ describe('LongFormPipelineShellComponent', () => {
     await create();
 
     expect(root().querySelectorAll('h1').length).toBe(1);
-    expect(root().querySelector('h1')?.textContent).toContain('Long-form');
+    expect(root().querySelector('h1')?.textContent).toContain('Write a blog post or newsletter');
     expect(text(root().querySelector('a[cpBackLink]')!)).toContain('Workflows');
 
     // All four steps, in order, each with its state said in a word.
@@ -461,9 +514,8 @@ describe('LongFormPipelineShellComponent', () => {
 
     expect(root().querySelectorAll('cp-topic-card').length).toBe(1);
     expect(text(root().querySelector(`#${LONG_FORM_PIPELINE_HEADING_ID}`)!)).toBe('What it is about');
-    expect(text(root().querySelector('[data-testid="legend"]')!)).toBe(
-      'Say what this piece is about. A recipe, a few words of your own, or both.',
-    );
+    // The step's own heading and fields say it; a legend that repeated them is not drawn.
+    expect(root().querySelector('[data-testid="legend"]')).toBeNull();
     expect(text(root().querySelector('details.help')!)).toContain(
       'An article and a newsletter issue are planned differently',
     );
@@ -480,26 +532,99 @@ describe('LongFormPipelineShellComponent', () => {
 
     const footer = root().querySelector('cp-topic-card .footer') as HTMLElement;
     const moves = Array.from(footer.querySelectorAll('cp-flow-moves button')).map((each) => text(each));
-    expect(moves).toEqual(['Back', 'Continue']);
+    // The outline's way on is approving the plan, so that is the one button: no row of plan buttons above it.
+    expect(moves).toEqual(['Back', 'Approve plan and continue']);
     expect(footer.querySelectorAll('button').length).toBe(2);
     expect(footer.querySelector('details.more')).toBeNull();
     expect(await menuLabels()).toEqual(['Save and exit', 'Start a new piece']);
-    // What stands in the way sits above the buttons it is about.
-    const needed = footer.querySelector('[data-testid="needed"]') as HTMLElement;
-    expect(needed.compareDocumentPosition(button('Continue')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The button says what to do, so the line that said it is not drawn while the plan can be approved.
+    expect(footer.querySelector('[data-testid="needed"]')).toBeNull();
+  });
+
+  it("puts keeping and putting down the plan's edits in the card's menu, and only while there are edits", async () => {
+    await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
+
+    expect(await menuLabels()).toEqual(['Save and exit', 'Start a new piece']);
+
+    plan().canSave.set(true);
+    await settle();
+    expect(await menuLabels()).toEqual(['Save for later', 'Discard changes', 'Save and exit', 'Start a new piece']);
+
+    await choose('Save for later');
+    expect(plan().saves).toBe(1);
+
+    await choose('Discard changes');
+    expect(plan().discards).toBe(1);
+  });
+
+  it('approves the plan from the footer button, which is the surface approving and nothing else', async () => {
+    await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
+
+    const approve = button('Approve plan and continue')!;
+    expect(approve.getAttribute('aria-disabled')).toBeNull();
+    expect(approve.classList).toContain('cp-button--primary');
+
+    await click('Approve plan and continue');
+
+    expect(plan().approvals).toBe(1);
+    // Moving on is the surface's report that it approved, not the button's guess.
+    expect(router.url).toBe(`${PIECE}/outline`);
+  });
+
+  it('says it is approving while the surface is, and says what is missing when there is nothing to approve', async () => {
+    await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
+
+    plan().approving.set(true);
+    await settle();
+    expect(button('Approving…')?.getAttribute('aria-busy')).toBe('true');
+
+    plan().approving.set(false);
+    plan().canApprove.set(false);
+    await settle();
+
+    const stuck = button('Approve plan and continue')!;
+    expect(stuck.getAttribute('aria-disabled')).toBe('true');
+    expect(stuck.classList).toContain('cp-button--secondary');
+    expect(text(root().querySelector('[data-testid="needed"]')!)).toBe('Approve the plan to start writing.');
+
+    await click('Approve plan and continue');
+    expect(plan().approvals).toBe(0);
+    expect(text(root().querySelector('[aria-live="polite"]')!)).toBe('Approve the plan to start writing.');
+  });
+
+  it('offers Continue again once the plan is approved and has not been changed since', async () => {
+    await create({ url: `${PIECE}/outline`, setup: () => piece('Outlined') });
+
+    expect(button('Approve plan and continue')).toBeNull();
+    expect(button('Continue')).not.toBeNull();
+
+    // Edited after approval: there is something to approve again, so that is the way on.
+    plan().hasUnsavedWork.set(true);
+    await settle();
+    expect(button('Approve plan and continue')).not.toBeNull();
+    expect(button('Continue')).toBeNull();
+  });
+
+  it('has no legend on the outline step: the plan says it once, under its own status', async () => {
+    await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
+
+    expect(root().querySelector('[data-testid="legend"]')).toBeNull();
   });
 
   it('keeps Continue focusable before the next step opens, and says what is missing when it is pressed', async () => {
     await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
 
-    const continueButton = button('Continue')!;
+    plan().canApprove.set(false);
+    await settle();
+
+    const continueButton = button('Approve plan and continue')!;
     expect(continueButton.disabled).toBeFalse();
     continueButton.focus();
 
-    await click('Continue');
+    await click('Approve plan and continue');
 
     expect(router.url).withContext('it stays on the step').toBe(`${PIECE}/outline`);
-    expect(document.activeElement).toBe(button('Continue'));
+    expect(document.activeElement).toBe(button('Approve plan and continue'));
     expect(text(root().querySelector('[aria-live="polite"]')!)).toBe('Approve the plan to start writing.');
   });
 
@@ -544,6 +669,55 @@ describe('LongFormPipelineShellComponent', () => {
     expect(labels.some((label) => label.includes('What it is called'))).toBeTrue();
     expect(labels.some((label) => label.includes('What this piece should say'))).toBeTrue();
     expect(labels.some((label) => /voice|audience|channel/i.test(label))).toBeFalse();
+  });
+
+  it('opens the brand settings in a drawer beside the step, without leaving it', async () => {
+    await create();
+    const before = router.url;
+
+    expect(root().querySelector('a[href*="/brand"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    await click('Change brand settings');
+
+    const drawer = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(drawer).not.toBeNull();
+    expect(text(drawer!)).toContain('Brand settings');
+    expect(drawer!.querySelector('#brand-name')).not.toBeNull();
+    // The writer is still where it was, with what was typed in it.
+    expect(router.url).toBe(before);
+    expect(root().querySelector('cp-long-form-about-step')).not.toBeNull();
+  });
+
+  it('closes the drawer on a save, says so on the step, and shows the audience just saved', async () => {
+    await create({
+      brand: {
+        status: 'found',
+        profile: {
+          brandName: 'Sam',
+          defaultAudience: 'busy weeknight cooks',
+          channelDefaults: [],
+          links: [],
+          assets: [],
+          concurrencyToken: 'tok-1',
+        } as unknown as BrandProfile,
+      },
+    });
+    expect(text(root().querySelector('[data-testid="brand-saved"]')!)).toBe('');
+
+    await click('Change brand settings');
+    const audience = document.getElementById('brand-default-audience') as HTMLTextAreaElement;
+    audience.value = 'Parents short on time';
+    audience.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'))
+      .find((each) => text(each) === 'Save changes')!
+      .click();
+    await settle();
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(text(root().querySelector('[data-testid="brand-saved"]')!)).toContain('Brand settings saved.');
+    expect(text(root().querySelector('[data-testid="brand-read"]')!)).toContain('Written for Parents short on time.');
   });
 
   it('says so, and stops nothing, when the brand has no guide and no audience or cannot be read', async () => {
@@ -709,8 +883,7 @@ describe('LongFormPipelineShellComponent', () => {
     await create({ url: `${PIECE}/outline`, setup: () => piece('Draft') });
 
     expect(plan().workspaceSlug()).toBe(SLUG);
-    expect(button('Continue')?.getAttribute('aria-disabled')).toBe('true');
-    expect(text(root().querySelector('[data-testid="needed"]')!)).toBe('Approve the plan to start writing.');
+    expect(button('Approve plan and continue')?.getAttribute('aria-disabled')).toBeNull();
 
     plan().approved.emit(draftOf('d-piece', 'ctx-piece', 'Outlined'));
     await settle();
@@ -739,9 +912,96 @@ describe('LongFormPipelineShellComponent', () => {
     expect(router.url).toBe(`${PIECE}/review`);
     expect(documentSurface().show()).toBe('accept');
     expect(button('Continue')).toBeNull();
+    expect(button('Accept this piece')).not.toBeNull();
     expect(text(root().querySelector('[data-testid="legend"]')!)).toBe(
       'Nothing is accepted until you say so, and accepting does not publish anything.',
     );
+  });
+
+  it('accepts from the footer on the last step, and says why when it cannot', async () => {
+    await create({ url: `${PIECE}/review`, setup: () => piece('Writing') });
+
+    expect(button('Finish')).toBeNull();
+    await click('Accept this piece');
+    expect(documentSurface().accepts).toBe(1);
+
+    documentSurface().canAccept.set(false);
+    documentSurface().acceptHint.set('Save or discard your changes first.');
+    await settle();
+
+    const held = button('Accept this piece')!;
+    expect(held.getAttribute('aria-disabled')).toBe('true');
+    expect(held.disabled).withContext('never disabled: it keeps focus and says why').toBeFalse();
+    expect(text(root().querySelector('[data-testid="needed"]')!)).toBe('Save or discard your changes first.');
+
+    await click('Accept this piece');
+    expect(documentSurface().accepts).toBe(1);
+  });
+
+  it('shows Accepting… while the acceptance is under way', async () => {
+    await create({ url: `${PIECE}/review`, setup: () => piece('Writing') });
+
+    documentSurface().isAccepting.set(true);
+    await settle();
+
+    expect(button('Accepting…')).not.toBeNull();
+    expect(button('Accept this piece')).toBeNull();
+  });
+
+  it('turns into Finish once the piece is accepted, and Finish puts the place down and returns to the workflows', async () => {
+    await create({ url: `${PIECE}/review`, setup: () => piece('Writing') });
+    localStorage.setItem(PLACE_KEY, '{"v":1,"contextId":"ctx-piece","draftId":"d-piece","step":"review"}');
+
+    documentSurface().accepted.emit(documentAt('Accepted'));
+    await settle();
+
+    expect(button('Accept this piece')).toBeNull();
+    expect(text(root().querySelector('[data-testid="needed"]') ?? root())).not.toContain('Save or discard');
+
+    await click('Finish');
+
+    expect(router.url).toBe(`/${SLUG}/workflows`);
+    expect(localStorage.getItem(PLACE_KEY)).toBeNull();
+  });
+
+  it('offers Finish at once for a piece that was accepted earlier', async () => {
+    await create({ url: `${PIECE}/review`, setup: () => piece('Accepted') });
+
+    expect(button('Accept this piece')).toBeNull();
+    expect(button('Finish')).not.toBeNull();
+  });
+
+  it('holds Continue back while a section is still being written, and opens it when the last one lands', async () => {
+    await create({ url: `${PIECE}/write`, setup: () => piece('Outlined') });
+    documentSurface().documentRead.emit(documentAt('Writing'));
+    await settle();
+
+    // Writing has begun, so reading the piece is open — until something is being written.
+    expect(button('Continue')?.getAttribute('aria-disabled')).toBeNull();
+
+    documentSurface().isWriting.set(true);
+    await settle();
+
+    const held = button('Continue')!;
+    expect(held.getAttribute('aria-disabled')).toBe('true');
+    expect(held.classList).toContain('cp-button--secondary');
+    expect(held.disabled).withContext('never disabled: it keeps focus and says why').toBeFalse();
+    expect(text(root().querySelector('[data-testid="needed"]')!)).toBe(
+      'Wait for the sections being written to finish.',
+    );
+
+    // Pressed while held, it stays put and says why.
+    await click('Continue');
+    expect(router.url).toBe(`${PIECE}/write`);
+    expect(text(root().querySelector('[aria-live="polite"]')!)).toBe('Wait for the sections being written to finish.');
+
+    documentSurface().isWriting.set(false);
+    await settle();
+    expect(button('Continue')?.getAttribute('aria-disabled')).toBeNull();
+    expect(root().querySelector('[data-testid="needed"]')).toBeNull();
+
+    await click('Continue');
+    expect(router.url).toBe(`${PIECE}/review`);
   });
 
   // ---- only the step reached is the device's -------------------------------------------------------------

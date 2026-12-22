@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { CpFactComponent, CpFactsComponent, CpFormSectionComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpNoticeComponent } from '@creator-pantry/ui';
 
+import { BrandSettingsDrawerComponent } from '../brand/brand-settings-drawer.component';
 import { BrandProfileService } from '../../services/brand-profile.service';
 import { BrandVisualGuideService } from '../../services/brand-visual-guide.service';
 
@@ -28,55 +28,64 @@ interface Voice {
 @Component({
   selector: 'cp-long-form-brand-read',
   standalone: true,
-  imports: [RouterLink, CpFactComponent, CpFactsComponent, CpFormSectionComponent],
+  imports: [CpButtonComponent, CpNoticeComponent, BrandSettingsDrawerComponent],
   template: `
-    <cp-form-section
-      heading="From your brand"
-      intro="These come from your brand and are not asked again here. Change them where your brand is kept."
-      [sectionId]="sectionId()"
-    >
-      <dl cpFacts data-testid="brand-read">
-        <div cpFact label="Voice">
-          @switch (voice().state) {
-            @case ('loading') {
-              Reading your style guide…
-            }
-            @case ('unavailable') {
-              Your style guide could not be read just now. The piece will still be written in it.
-            }
-            @case ('read') {
-              @if (voiceValue(); as guide) {
-                Written in the voice of {{ guide.name }}, version {{ guide.versionNumber }}.
-              } @else {
-                No style guide is active, so no brand voice is applied.
-              }
+    <div class="brand" data-testid="brand-read">
+      <p class="cp-muted">
+        @switch (voice().state) {
+          @case ('loading') {
+            Reading your style guide…
+          }
+          @case ('unavailable') {
+            Your style guide could not be read just now. The piece will still be written in it.
+          }
+          @case ('read') {
+            @if (voiceValue(); as guide) {
+              Written in the voice of {{ guide.name }}, version {{ guide.versionNumber }}.
+            } @else {
+              No style guide is active, so no brand voice is applied.
             }
           }
-          <a [routerLink]="['/', workspaceSlug(), 'brand']">Your brand</a>
-        </div>
+        }
+      </p>
 
-        <div cpFact label="Audience">
-          @switch (audience().state) {
-            @case ('loading') {
-              Reading your brand profile…
-            }
-            @case ('unavailable') {
-              Your brand profile could not be read just now.
-            }
-            @case ('read') {
-              @if (audienceValue(); as readers) {
-                Written for {{ readers }}.
-              } @else {
-                No audience is set in your brand profile.
-              }
+      <p class="cp-muted">
+        @switch (audience().state) {
+          @case ('loading') {
+            Reading your brand profile…
+          }
+          @case ('unavailable') {
+            Your brand profile could not be read just now.
+          }
+          @case ('read') {
+            @if (audienceValue(); as readers) {
+              Written for {{ readers }}.
+            } @else {
+              No audience is set in your brand profile.
             }
           }
-          <a [routerLink]="['/', workspaceSlug(), 'brand']">Brand profile</a>
-        </div>
-      </dl>
-    </cp-form-section>
+        }
+      </p>
+    </div>
+
+    <!-- Beside the lines it changes, and outside them: they are read, never asked, and this is not one of them. -->
+    <div>
+      <button cpButton type="button" variant="secondary" size="sm" (click)="openSettings($event)">
+        Change brand settings
+      </button>
+    </div>
+
+    <cp-brand-settings-drawer [open]="settingsOpen()" (closed)="settingsOpen.set(false)" (saved)="reread()" />
+
+    <!-- The drawer's own toast goes with it, so the save is said here, where the creator is back. Always in the
+         page, so it is announced when it gets its words. -->
+    <cp-notice tone="success" role="status" data-testid="brand-saved" [quiet]="savedNote() === ''">{{
+      savedNote()
+    }}</cp-notice>
   `,
-  styles: [':host { display: block; } a { display: block; }'],
+  styles: [
+    ':host { display: grid; gap: var(--cp-space-3); } .brand { display: grid; gap: var(--cp-space-2); } p { margin: 0; }',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LongFormBrandReadComponent {
@@ -84,10 +93,25 @@ export class LongFormBrandReadComponent {
   private readonly guides = inject(BrandVisualGuideService);
 
   readonly workspaceSlug = input.required<string>();
-  readonly sectionId = input('cp-long-form-brand');
+
+  protected readonly settingsOpen = signal(false);
+  protected readonly savedNote = signal('');
 
   protected readonly voice = signal<Read<Voice | null>>({ state: 'loading' });
   protected readonly audience = signal<Read<string | null>>({ state: 'loading' });
+
+  /** Focus goes to the button first, so closing the drawer returns the creator to where they were. */
+  protected openSettings(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
+    this.savedNote.set('');
+    this.settingsOpen.set(true);
+  }
+
+  /** The brand was saved in the drawer: the voice and audience shown are read again. */
+  protected reread(): void {
+    this.savedNote.set('Brand settings saved.');
+    void this.read(this.workspaceSlug());
+  }
 
   protected voiceValue(): Voice | null {
     const voice = this.voice();

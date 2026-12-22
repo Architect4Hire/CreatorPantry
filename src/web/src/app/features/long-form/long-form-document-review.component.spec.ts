@@ -327,6 +327,12 @@ function button(label: string, within: ParentNode = el): HTMLButtonElement | nul
   );
 }
 
+/** Accepting is the flow footer's button; the surface offers the same action through its public API. */
+async function accept(): Promise<void> {
+  await host.review().accept();
+  await settle();
+}
+
 async function click(label: string, within: ParentNode = el): Promise<void> {
   const target = button(label, within);
   expect(target).withContext(`a "${label}" button`).not.toBeNull();
@@ -378,6 +384,74 @@ describe('LongFormDocumentReviewComponent', () => {
   });
 
   afterEach(() => fixture?.destroy());
+
+  // ---- the sections scroll on their own --------------------------------------------------------------
+
+  it('says it is writing while any section is queued or running, and only then', async () => {
+    service.reads = [{ status: 'found', review: reviewOf() }];
+    await create();
+    expect(host.review().isWriting()).toBeFalse();
+
+    fixture.destroy();
+    service.reads = [{ status: 'found', review: reviewOf(documentOf(), [], [request('b', 'Waiting')]) }];
+    await create();
+    expect(host.review().isWriting()).toBeTrue();
+
+    // A request that has finished, or failed, is not being written.
+    fixture.destroy();
+    service.reads = [
+      {
+        status: 'found',
+        review: reviewOf(
+          documentOf(),
+          [],
+          [request('b', 'Failed'), request('c', 'Written'), request('d', 'Superseded')],
+        ),
+      },
+    ];
+    await create();
+    expect(host.review().isWriting()).toBeFalse();
+  });
+
+  it('keeps the sections in a column that scrolls by itself, with the summary above and the accept area outside it', async () => {
+    service.reads = [{ status: 'found', review: reviewOf() }];
+    await create();
+
+    const list = el.querySelector<HTMLElement>('[data-testid="section-list"]')!;
+    expect(list).not.toBeNull();
+    expect(list.querySelectorAll('article.section').length).toBe(el.querySelectorAll('article.section').length);
+    expect(list.querySelectorAll('article.section').length).toBeGreaterThan(0);
+
+    // Scrolls on its own, held to a height, and never hands its scroll to the page at the end.
+    const style = getComputedStyle(list);
+    expect(style.overflowY).toBe('auto');
+    expect(style.maxHeight).not.toBe('none');
+    expect(style.overscrollBehaviorY).toBe('contain');
+
+    // A scrollable region is reached and read by keyboard and screen reader alike: focusable, and named.
+    expect(list.getAttribute('role')).toBe('region');
+    expect(list.getAttribute('tabindex')).toBe('0');
+    expect(list.getAttribute('aria-label')).toBeTruthy();
+
+    // The rest of the page is not in it.
+    expect(list.querySelector('[data-testid="length"]')).toBeNull();
+    expect(list.querySelector('cp-anchor-nav')).toBeNull();
+    expect(el.querySelector('[data-testid="length"]')).not.toBeNull();
+  });
+
+  it('really scrolls when the sections are taller than it is', async () => {
+    service.reads = [{ status: 'found', review: reviewOf() }];
+    await create();
+
+    const list = el.querySelector<HTMLElement>('[data-testid="section-list"]')!;
+    document.body.appendChild(el);
+    list.style.maxHeight = '120px';
+
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    list.scrollTop = 60;
+    expect(list.scrollTop).toBeGreaterThan(0);
+    el.remove();
+  });
 
   // ---- a newsletter issue: its subject, its note and its items (LF.4.2) ------------------------------
 
@@ -701,7 +775,7 @@ describe('LongFormDocumentReviewComponent', () => {
     // Their own text, with cautions on it, is still theirs to keep, settle and accept.
     expect(text(card(2))).not.toContain('Drafted by AI');
     expect(button('Mark as settled', card(2))).not.toBeNull();
-    expect(button('Accept this piece')?.getAttribute('aria-disabled')).toBeNull();
+    expect(host.review().canAccept()).toBeTrue();
   });
 
   it('says a draft that is missing — or another workspace’s — is not here, with none of it shown', async () => {
@@ -1120,7 +1194,7 @@ describe('LongFormDocumentReviewComponent', () => {
 
     // Nothing is left to ask for, and nothing can be accepted while it is under way.
     expect(button('Write the 2 sections left')).toBeNull();
-    expect(button('Accept this piece')?.getAttribute('aria-disabled')).toBe('true');
+    expect(host.review().canAccept()).toBeFalse();
     fixture.destroy();
   });
 
@@ -1202,7 +1276,7 @@ describe('LongFormDocumentReviewComponent', () => {
     service.reads = [
       { status: 'found', review: reviewOf(documentOf(THREE, { status: 'Accepted', acceptedRevisionNumber: 4 })) },
     ];
-    await click('Accept this piece');
+    await accept();
 
     expect(confirmService.calls.length).toBe(0);
     expect(service.acceptances).toEqual([{ expectedConcurrencyToken: 'token-4', revisionNumber: 4, confirmed: [] }]);
@@ -1215,7 +1289,16 @@ describe('LongFormDocumentReviewComponent', () => {
 
     // Accepted is read-only: nothing to edit, write, settle or accept.
     expect(button('Edit')).toBeNull();
+    expect(button('Accept this piece')).withContext('accepting is the flow footer\u2019s').toBeNull();
+  });
+
+  it('draws no accept button of its own: the flow footer accepts, and the surface reports its state', async () => {
+    await create();
+
     expect(button('Accept this piece')).toBeNull();
+    expect(el.querySelector('[data-testid="accept-actions"]')).toBeNull();
+    expect(host.review().canAccept()).toBeTrue();
+    expect(host.review().isAccepting()).toBeFalse();
   });
 
   it('names what is wrong before accepting an unfinished piece, and accepts nothing if the creator says no', async () => {
@@ -1238,7 +1321,7 @@ describe('LongFormDocumentReviewComponent', () => {
     expect(text(issues)).toContain('“Three tips” is longer than a section may be.');
 
     confirmService.answer = false;
-    await click('Accept this piece');
+    await accept();
 
     expect(confirmService.calls.length).toBe(1);
     expect(confirmService.calls[0]!.message).toContain('“Until next time” has not been written.');
@@ -1247,7 +1330,7 @@ describe('LongFormDocumentReviewComponent', () => {
     expect(host.accepted.length).toBe(0);
 
     confirmService.answer = true;
-    await click('Accept this piece');
+    await accept();
 
     // Exactly the issues that were shown, by name.
     expect(service.acceptances[0]!.confirmed).toEqual(['UnwrittenSections', 'OverCeiling']);
@@ -1269,7 +1352,7 @@ describe('LongFormDocumentReviewComponent', () => {
         ),
       },
     ];
-    await click('Accept this piece');
+    await accept();
 
     expect(host.accepted.length).toBe(0);
     expect(el.querySelector('[data-testid="document-problem"]')?.textContent).toContain(
@@ -1283,13 +1366,10 @@ describe('LongFormDocumentReviewComponent', () => {
     await click('Edit', card(1));
     await type(box(1), 'Unsaved.');
 
-    const accept = button('Accept this piece')!;
-    expect(accept.getAttribute('aria-disabled')).toBe('true');
-    expect(el.querySelector(`#${accept.getAttribute('aria-describedby')}`)?.textContent).toContain(
-      'Save or discard your changes',
-    );
+    expect(host.review().canAccept()).toBeFalse();
+    expect(host.review().acceptHint()).toContain('Save or discard your changes');
 
-    accept.click();
+    await host.review().accept();
     await settle();
     expect(service.acceptances.length).toBe(0);
   });
@@ -1316,7 +1396,7 @@ describe('LongFormDocumentReviewComponent', () => {
 
     expect(el.querySelectorAll('article.section').length).toBe(3);
     expect(button('Edit')).not.toBeNull();
-    expect(button('Accept this piece')).toBeNull();
+    expect(button('Accept this piece')).withContext('accepting is the flow footer\u2019s').toBeNull();
     expect(el.querySelector('[data-testid="accept-actions"]')).toBeNull();
     expect(el.querySelector('[data-testid="downloads"]')).toBeNull();
     expect(el.querySelector('cp-long-form-seo-suggestions')).toBeNull();
@@ -1332,7 +1412,7 @@ describe('LongFormDocumentReviewComponent', () => {
     expect(el.querySelectorAll('article.section').length).toBe(3);
     expect(button('Edit')).toBeNull();
     expect(Array.from(el.querySelectorAll('button')).some((b) => /Write the/.test(b.textContent ?? ''))).toBeFalse();
-    expect(button('Accept this piece')).not.toBeNull();
+    expect(host.review().canAccept()).toBeTrue();
   });
 
   it('offers what an accepted piece offers on the accepting half, and none of it on the writing half', async () => {
@@ -1500,7 +1580,7 @@ describe('LongFormDocumentReviewComponent', () => {
 
     expect(text()).toContain('cannot be changed at the moment');
     expect(button('Edit')).toBeNull();
-    expect(button('Accept this piece')).toBeNull();
+    expect(button('Accept this piece')).withContext('accepting is the flow footer\u2019s').toBeNull();
   });
 
   it('offers nothing to accept while nothing is written, and says why', async () => {
@@ -1517,11 +1597,8 @@ describe('LongFormDocumentReviewComponent', () => {
     ];
     await create();
 
-    const accept = button('Accept this piece')!;
-    expect(accept.getAttribute('aria-disabled')).toBe('true');
-    expect(el.querySelector(`#${accept.getAttribute('aria-describedby')}`)?.textContent).toContain(
-      'Nothing has been written yet',
-    );
+    expect(host.review().canAccept()).toBeFalse();
+    expect(host.review().acceptHint()).toContain('Nothing has been written yet');
     expect(text(card(1))).toContain('Nothing has been written for this section yet.');
   });
 
@@ -1532,17 +1609,17 @@ describe('LongFormDocumentReviewComponent', () => {
       message: 'None of this piece has been written yet.',
     };
     await create();
-    await click('Accept this piece');
+    await accept();
     expect(el.querySelector('[data-testid="document-problem"]')?.textContent).toContain(
       'None of this piece has been written yet.',
     );
 
     service.acceptOutcome = { status: 'forbidden' };
-    await click('Accept this piece');
+    await accept();
     expect(el.querySelector('[data-testid="document-problem"]')?.textContent).toContain('need to be a contributor');
 
     service.acceptOutcome = { status: 'not_found' };
-    await click('Accept this piece');
+    await accept();
     expect(el.querySelector('[data-testid="document-problem"]')?.textContent).toContain('no longer here');
     expect(host.accepted.length).toBe(0);
   });
@@ -1550,7 +1627,7 @@ describe('LongFormDocumentReviewComponent', () => {
   it('says so when an acceptance could not be sent, and changes nothing', async () => {
     service.acceptOutcome = { status: 'unavailable' };
     await create();
-    await click('Accept this piece');
+    await accept();
 
     expect(el.querySelector('[data-testid="document-problem"]')?.textContent).toContain('Nothing was changed');
     expect(host.accepted.length).toBe(0);

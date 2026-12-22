@@ -7,6 +7,7 @@ import {
   CpNoticeComponent,
 } from '@creator-pantry/ui';
 
+import { linkedRecipeOf } from '../../models/creative-context.models';
 import { LongFormKind } from '../../models/long-form-draft.models';
 import { LONG_FORM_TARGET_WORDS, LONG_FORM_TARGET_WORDS_LIMITS } from '../../models/long-form-pipeline.models';
 import { CreativeContextSession } from '../../services/creative-context-session';
@@ -20,12 +21,8 @@ export const LONG_FORM_TITLE_MAX = 200;
 export const LONG_FORM_BRIEF_MAX = 1000;
 
 const KINDS: readonly CpChoiceOption[] = [
-  { value: 'BlogArticle', label: 'A blog article', hint: 'One full piece, usually about one recipe.' },
-  {
-    value: 'NewsletterIssue',
-    label: 'A newsletter issue',
-    hint: 'A shorter piece to send: a greeting, what is new, a sign-off.',
-  },
+  { value: 'BlogArticle', label: 'A blog article' },
+  { value: 'NewsletterIssue', label: 'A newsletter issue' },
 ];
 
 /**
@@ -56,7 +53,7 @@ const KINDS: readonly CpChoiceOption[] = [
     RecipePickerComponent,
   ],
   templateUrl: './long-form-about-step.component.html',
-  styles: [':host { display: grid; gap: var(--cp-space-8); } details p { margin: 0; }'],
+  styles: [':host { display: grid; gap: var(--cp-space-6); } details p { margin: 0; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LongFormAboutStepComponent {
@@ -85,6 +82,9 @@ export class LongFormAboutStepComponent {
   protected readonly limits = LONG_FORM_TARGET_WORDS_LIMITS;
 
   protected readonly fields = computed(() => this.session().fields());
+
+  /** A linked recipe names the piece, so the title is asked only while there is none. */
+  protected readonly hasRecipe = computed(() => linkedRecipeOf(this.session().context()) !== null);
 
   protected readonly kindLabel = computed(() => KINDS.find((option) => option.value === this.kind())?.label ?? '');
 

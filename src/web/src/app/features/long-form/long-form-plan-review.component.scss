@@ -11,3 +11,22 @@
   display: grid;
   gap: var(--cp-space-4);
 }
+
+/* "Add a section": the kind and the button that adds it, on one line, the button level with the select. */
+.add-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cp-space-3);
+}
+
+.add-section cp-field {
+  flex: 1 1 14rem;
+  max-width: var(--cp-measure-field);
+}
+
+/* A section's intent is one sentence the creator should be able to read whole: as tall as its text. */
+textarea {
+  field-sizing: content;
+  min-block-size: 3.5rem;
+}

@@ -633,6 +633,18 @@
       </button>
       <button cpButton variant="ghost" type="button" aria-label="Close menu"><cp-icon name="close" /></button>
     </div>
+    <p class="section-note">
+      <code>arrow-up</code> and <code>arrow-down</code> are a pair of small buttons that move one item of an ordered
+      list a place, named for the item they move.
+    </p>
+    <div class="cp-actions">
+      <button cpButton variant="ghost" size="sm" type="button" aria-label="Move “Tips” up">
+        <cp-icon name="arrow-up" />
+      </button>
+      <button cpButton variant="ghost" size="sm" type="button" aria-label="Move “Tips” down">
+        <cp-icon name="arrow-down" />
+      </button>
+    </div>
   </section>
 
   <section aria-labelledby="uploader-heading">
@@ -774,7 +786,7 @@
       />
       <p class="section-note">
         Two or three answers that switch a form between modes join in one segmented bar — still radios, the picked one
-        ticked.
+        filled and edged.
       </p>
       <cp-choice-group label="Scale by" layout="segmented" [options]="scaleModes" [(value)]="showcaseScaleMode" />
     </div>
@@ -1483,6 +1495,26 @@
       >
         <cp-field label="First line" forId="showcase-section-ingredient">
           <input id="showcase-section-ingredient" value="2 cups plum tomatoes" />
+        </cp-field>
+      </cp-form-section>
+      <p class="section-note">
+        Controls that act on the whole part sit beside its heading, projected with
+        <code>cpFormSectionActions</code>: move it, or remove it.
+      </p>
+      <cp-form-section heading="2 · Tips">
+        <ng-container ngProjectAs="[cpFormSectionActions]">
+          <button cpButton variant="ghost" size="sm" type="button" aria-label="Move “Tips” up">
+            <cp-icon name="arrow-up" />
+          </button>
+          <button cpButton variant="ghost" size="sm" type="button" aria-label="Move “Tips” down">
+            <cp-icon name="arrow-down" />
+          </button>
+          <button cpButton variant="ghost" size="sm" type="button" aria-label="Remove “Tips”">
+            <cp-icon name="trash" />
+          </button>
+        </ng-container>
+        <cp-field label="Heading in the piece" forId="showcase-section-tips">
+          <input id="showcase-section-tips" value="Three tips for a tender crumb" />
         </cp-field>
       </cp-form-section>
     </div>
