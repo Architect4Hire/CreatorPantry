@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   CpBadgeComponent,
   CpButtonComponent,
@@ -10,10 +9,13 @@ import {
 } from '@creator-pantry/ui';
 import { firstValueFrom } from 'rxjs';
 
+import { ContentChannel } from '../../../models/brand-profile.models';
 import { CONTENT_BOARD_COLUMN_LABELS, ContentCardDetail } from '../../../models/content-board.models';
 import { WorkflowRun } from '../../../models/workflow-run.models';
+import { BrandProfileService } from '../../../services/brand-profile.service';
 import { ContentBoardService } from '../../../services/content-board.service';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
+import { ContentCardEditDrawerComponent } from '../../content-board/content-card-edit-drawer.component';
 import { runCardId } from './publish-run';
 
 type Read =
@@ -23,9 +25,10 @@ type Read =
 /**
  * "Check it's ready", the optional second step of "Plan and publish content" (13A.22).
  *
- * <p><strong>A last read, and nothing else.</strong> It shows the card's own words and what it points at, so
- * the creator can see what is about to go out; it writes nothing, and the card page is where an edit is made.
- * The step is optional, so Skip is the shell's and costs nothing.</p>
+ * <p><strong>A last read.</strong> It shows the card's own words and what it points at, so the creator can see
+ * what is about to go out. It writes nothing itself: "Open the card" opens the card's own edit drawer beside the
+ * step, so a word can be fixed without leaving the run. The step is optional, so Skip is the shell's and costs
+ * nothing.</p>
  *
  * <p><strong>It does not say the card is fit to publish.</strong> Only the creator can say that, which is why
  * this step is an acknowledgement rather than a check with a verdict.</p>
@@ -34,7 +37,7 @@ type Read =
   selector: 'cp-publish-check-step',
   standalone: true,
   imports: [
-    RouterLink,
+    ContentCardEditDrawerComponent,
     CpBadgeComponent,
     CpButtonComponent,
     CpFactComponent,
@@ -91,16 +94,21 @@ type Read =
             </cp-notice>
           }
           <p class="plain">
-            <a
-              cpButton
-              variant="secondary"
-              size="sm"
-              [routerLink]="['/', workspaceSlug(), 'content-board', shown.card.id]"
-            >
+            <button cpButton type="button" variant="secondary" size="sm" (click)="openCard($event)">
               Open the card
-            </a>
+            </button>
             <cp-badge>Nothing is scheduled yet</cp-badge>
           </p>
+          <cp-content-card-edit-drawer
+            [open]="editing()"
+            [workspaceSlug]="workspaceSlug()"
+            [detail]="shown"
+            [channels]="channels()"
+            (saved)="onSaved($event)"
+            (stale)="onStale()"
+            (gone)="onGone()"
+            (closed)="closeCard()"
+          />
         }
       }
     }
@@ -131,11 +139,15 @@ export class PublishCheckStepComponent implements OnInit {
   readonly workspaceSlug = input.required<string>();
 
   private readonly board = inject(ContentBoardService);
+  private readonly brand = inject(BrandProfileService);
   private readonly port = inject(WorkflowStepPort);
 
   protected readonly read = signal<Read>({ status: 'loading' });
+  protected readonly editing = signal(false);
+  protected readonly channels = signal<readonly ContentChannel[]>([]);
 
   private gone = false;
+  private opener: HTMLElement | null = null;
 
   protected readonly detail = computed(() => {
     const read = this.read();
@@ -158,6 +170,39 @@ export class PublishCheckStepComponent implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+    void this.loadChannels();
+  }
+
+  protected openCard(event: Event): void {
+    this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    // A drawer gives focus back, on close, to whatever held it when it opened. A click does not focus a button in
+    // every browser, so the button is focused here rather than left to chance.
+    this.opener?.focus();
+    this.editing.set(true);
+  }
+
+  protected closeCard(): void {
+    this.editing.set(false);
+
+    const opener = this.opener;
+    this.opener = null;
+    if (opener?.isConnected) opener.focus();
+  }
+
+  protected onSaved(detail: ContentCardDetail): void {
+    this.read.set({ status: 'ready', detail });
+    this.closeCard();
+    this.port.announce('Your changes to the card were saved.');
+  }
+
+  /** The save found the card changed: read it again without drawing the step as loading, so the drawer stays open. */
+  protected onStale(): void {
+    void this.refresh();
+  }
+
+  protected onGone(): void {
+    this.editing.set(false);
+    this.read.set({ status: 'gone' });
   }
 
   protected column(detail: ContentCardDetail): string {
@@ -182,5 +227,22 @@ export class PublishCheckStepComponent implements OnInit {
         ? { status: 'ready', detail: outcome.detail }
         : { status: outcome.status === 'not_found' ? 'gone' : 'unavailable' },
     );
+  }
+
+  private async refresh(): Promise<void> {
+    const slug = this.workspaceSlug();
+    const cardId = runCardId(this.run());
+    if (cardId === null) return;
+
+    const outcome = await firstValueFrom(this.board.detail(slug, cardId));
+    if (this.gone || slug !== this.workspaceSlug()) return;
+
+    if (outcome.status === 'found') this.read.set({ status: 'ready', detail: outcome.detail });
+  }
+
+  /** The channel names are only for the edit drawer's channel field; without them the drawer still opens. */
+  private async loadChannels(): Promise<void> {
+    const outcome = await this.brand.listContentChannels();
+    if (!this.gone && outcome.status === 'found') this.channels.set(outcome.channels);
   }
 }
