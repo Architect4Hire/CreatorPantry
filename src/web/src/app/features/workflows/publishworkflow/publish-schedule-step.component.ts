@@ -19,6 +19,11 @@ import { recordPointer, runCardId, runRecordId } from './publish-run';
  * here (13.10d): one set of words for scheduling, cancelling, the connection and the workspace's time zone, so a
  * booking made in a workflow reads exactly like one made on the card. Nothing about publishing is re-drawn.</p>
  *
+ * <p><strong>With no provider, the step says it cannot be finished.</strong> The panel already says no provider is
+ * connected; this adds what that means for the run — Continue needs a booking — and that the run keeps its place,
+ * so it can be picked up once one is connected. Only "not configured" says it: a rejected credential or a busy
+ * provider is the panel's to explain, and may pass.</p>
+ *
  * <p><strong>The booking is the server's to confirm.</strong> This step watches for the record the panel makes and
  * points the run at it; it never says a post went out — that is the next step's reading of the record's own status,
  * and the server's completion rule.</p>
@@ -42,6 +47,13 @@ import { recordPointer, runCardId, runRecordId } from './publish-run';
         [hasPicture]="hasPicture()"
         (summary)="refresh()"
       />
+
+      @if (noProvider() && booking() === null) {
+        <cp-notice tone="warning" role="status">
+          Without a connected provider this step can’t be finished, because Continue needs a booking. Your place is
+          saved, so you can stop here and pick up once one is connected.
+        </cp-notice>
+      }
 
       @if (booking(); as record) {
         <cp-notice tone="success" role="status">
@@ -86,6 +98,9 @@ export class PublishScheduleStepComponent implements OnInit {
   protected readonly hasPicture = signal(false);
   protected readonly keepFailed = signal(false);
   protected readonly problem = signal(false);
+
+  /** True once the workspace is known to have no publishing provider at all. Unknown, until read, is false. */
+  protected readonly noProvider = signal(false);
 
   /** The newest booking for this card, as the publishing module reports it. Null until there is one. */
   protected readonly booking = signal<PublishingRecord | null>(null);
@@ -136,6 +151,7 @@ export class PublishScheduleStepComponent implements OnInit {
   ngOnInit(): void {
     void this.memberships.ensureLoaded();
     void this.readCard();
+    void this.readConnection();
     void this.refresh();
   }
 
@@ -172,6 +188,16 @@ export class PublishScheduleStepComponent implements OnInit {
         `Booked for ${record.scheduledLocal} (${zoneName(record.scheduleTimeZoneId, record.scheduledAt)}).`,
       );
     }
+  }
+
+  /** Whether the workspace has a provider at all, read for the note above; the panel reads it again for itself. */
+  private async readConnection(): Promise<void> {
+    const slug = this.workspaceSlug();
+
+    const outcome = await firstValueFrom(this.publishing.profiles(slug));
+    if (this.gone || slug !== this.workspaceSlug()) return;
+
+    this.noProvider.set(outcome.status === 'read' && outcome.profiles.connection.status === 'NotConfigured');
   }
 
   /** Only for the one thing the panel needs told: whether a picture is linked. */

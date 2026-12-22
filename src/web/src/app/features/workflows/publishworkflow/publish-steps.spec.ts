@@ -8,6 +8,7 @@ import { ContentCard, ContentCardDetail } from '../../../models/content-board.mo
 import { PublishingRecord, PublishingStatusValue } from '../../../models/publishing.models';
 import { WorkflowResourcePointer, WorkflowRun, decodeWorkflowRun } from '../../../models/workflow-run.models';
 import { wireRun } from '../../../models/workflow-run.testing';
+import { BrandProfileService } from '../../../services/brand-profile.service';
 import { ContentBoardService } from '../../../services/content-board.service';
 import { PublishingService } from '../../../services/publishing.service';
 import { WorkspaceMembershipService } from '../../../services/workspace-membership.service';
@@ -123,8 +124,10 @@ let port: WorkflowStepPort;
 let keepDraft: jasmine.Spy<(pointer: WorkflowResourcePointer) => Promise<boolean>>;
 let list: jasmine.Spy;
 let cardDetail: jasmine.Spy;
+let updateCard: jasmine.Spy;
 let forCard: jasmine.Spy;
 let readRecord: jasmine.Spy;
+let readProfiles: jasmine.Spy;
 let role: WorkspaceRole;
 
 /** The card's publishing panel, stood in for: the step composes it rather than redrawing publishing. */
@@ -137,15 +140,32 @@ function configure(): void {
     .createSpy('list')
     .and.returnValue(of({ status: 'found', page: { items: [card()], nextCursor: null, columns: [] } }));
   cardDetail = jasmine.createSpy('detail').and.returnValue(of({ status: 'found', detail: detail() }));
+  updateCard = jasmine.createSpy('update');
   forCard = jasmine.createSpy('forCard').and.returnValue(of({ status: 'read', list: { items: [], complete: true } }));
+  readProfiles = jasmine.createSpy('profiles').and.returnValue(
+    of({
+      status: 'read',
+      profiles: { connection: { providerKey: 'buffer', status: 'Connected' }, profiles: [] },
+    }),
+  );
   readRecord = jasmine.createSpy('record').and.returnValue(of({ status: 'read', record: record() }));
 
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: WorkflowStepPort, useValue: port },
-      { provide: ContentBoardService, useValue: { list, detail: cardDetail } },
-      { provide: PublishingService, useValue: { forCard, record: readRecord } },
+      { provide: ContentBoardService, useValue: { list, detail: cardDetail, update: updateCard } },
+      {
+        provide: BrandProfileService,
+        useValue: {
+          listContentChannels: () =>
+            Promise.resolve({
+              status: 'found',
+              channels: [{ key: 'instagram', displayName: 'Instagram', isActive: true }],
+            }),
+        },
+      },
+      { provide: PublishingService, useValue: { forCard, record: readRecord, profiles: readProfiles } },
       {
         provide: WorkspaceMembershipService,
         useValue: {
@@ -252,6 +272,172 @@ describe('"Plan and publish content" step screens (13A.22)', () => {
       expect(text(fixture)).toContain('couldn’t be read just now');
       expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
     });
+    describe('when the board is long', () => {
+      const root = (fixture: ComponentFixture<unknown>) => fixture.nativeElement as HTMLElement;
+      const searchBox = (fixture: ComponentFixture<unknown>) =>
+        root(fixture).querySelector<HTMLInputElement>('input[type="search"]')!;
+      const region = (fixture: ComponentFixture<unknown>) =>
+        root(fixture).querySelector<HTMLElement>('[role="region"][aria-label="Cards to choose from"]')!;
+      const loadMoreButton = (fixture: ComponentFixture<unknown>) =>
+        Array.from(root(fixture).querySelectorAll('button')).find((b) => b.textContent!.includes('Load more'));
+      const type = async (fixture: ComponentFixture<unknown>, value: string) => {
+        searchBox(fixture).value = value;
+        searchBox(fixture).dispatchEvent(new Event('input'));
+        await settle(fixture);
+      };
+      const page = (titles: readonly string[], nextCursor: string | null) =>
+        of({
+          status: 'found',
+          page: { items: titles.map((title, i) => card({ id: `id-${title}-${i}`, title })), nextCursor, columns: [] },
+        });
+
+      it('lists the cards in a region of its own that scrolls, with a search box above it', async () => {
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        expect(searchBox(fixture)).not.toBeNull();
+        expect(region(fixture).getAttribute('tabindex')).toBe('0');
+        expect(getComputedStyle(region(fixture)).overflowY).toBe('auto');
+        expect(region(fixture).querySelector('cp-choice-group')).not.toBeNull();
+      });
+
+      it('gives the search box the full width of the list, with a visible label', async () => {
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+        const input = searchBox(fixture);
+
+        expect(Math.round(input.getBoundingClientRect().width)).toBe(
+          Math.round(region(fixture).getBoundingClientRect().width),
+        );
+        expect(root(fixture).querySelector('cp-field label')!.textContent).toContain('Search cards by name');
+      });
+
+      it('narrows the cards by name as it is typed, and says how many match', async () => {
+        list.and.returnValue(page(['Soda bread', 'Focaccia', 'Banana bread'], null));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        await type(fixture, 'BREAD');
+
+        expect(text(fixture)).toContain('Soda bread');
+        expect(text(fixture)).toContain('Banana bread');
+        expect(text(fixture)).not.toContain('Focaccia');
+        expect(text(fixture)).toContain('2 cards match.');
+      });
+
+      it('says no card matches, and brings the list back when the search is cleared', async () => {
+        list.and.returnValue(page(['Soda bread'], null));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        await type(fixture, 'zzz');
+        expect(text(fixture)).toContain('No cards match “zzz”.');
+        expect(region(fixture)).toBeNull();
+
+        await type(fixture, '');
+        expect(text(fixture)).toContain('Soda bread');
+      });
+
+      it('reads on past the first page while a name is typed, to find a card further down', async () => {
+        list.and.returnValues(page(['Soda bread'], 'p2'), page(['Focaccia'], 'p3'), page(['Hamburger'], null));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        await type(fixture, 'hamb');
+        await settle(fixture);
+
+        expect(list.calls.count()).toBe(3);
+        expect(text(fixture)).toContain('Hamburger');
+        expect(text(fixture)).toContain('1 card matches.');
+      });
+
+      it('reads nothing more when nothing is typed and the list is not scrolled', async () => {
+        list.and.returnValue(page(['Soda bread'], 'p2'));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        expect(list.calls.count()).toBe(1);
+        expect(loadMoreButton(fixture)).toBeDefined();
+      });
+
+      it('asks for the next page on reaching the bottom, and adds it to the list', async () => {
+        list.and.returnValues(page(['Soda bread'], 'next'), page(['Focaccia'], null));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+        const box = region(fixture);
+        box.style.maxHeight = '40px';
+        box.scrollTop = box.scrollHeight;
+        box.dispatchEvent(new Event('scroll'));
+        await settle(fixture);
+
+        expect(list.calls.mostRecent().args[3]).toBe('next');
+        expect(text(fixture)).toContain('Soda bread');
+        expect(text(fixture)).toContain('Focaccia');
+        expect(loadMoreButton(fixture)).toBeUndefined();
+      });
+
+      it('does not ask while the list is still far from the bottom', async () => {
+        list.and.returnValues(page(['Soda bread', 'Focaccia', 'Rye', 'Bagel', 'Brioche', 'Pita'], 'next'));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+        const box = region(fixture);
+        box.style.maxHeight = '40px';
+        box.scrollTop = 0;
+        box.dispatchEvent(new Event('scroll'));
+        await settle(fixture);
+
+        expect(list.calls.count()).toBe(1);
+      });
+
+      it('shows the button busy, with the spinner, while the next page is on its way', async () => {
+        list.and.returnValues(page(['Soda bread'], 'next'), NEVER);
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        loadMoreButton(fixture)!.click();
+        await settle(fixture);
+
+        expect(loadMoreButton(fixture)!.getAttribute('aria-busy')).toBe('true');
+        expect(root(fixture).querySelector('cp-spinner')).not.toBeNull();
+        expect(text(fixture)).toContain('Soda bread');
+      });
+
+      it('reads a page once when a scroll and the button ask together', async () => {
+        list.and.returnValues(page(['Soda bread'], 'next'), NEVER);
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        loadMoreButton(fixture)!.click();
+        loadMoreButton(fixture)!.click();
+        await settle(fixture);
+
+        expect(list.calls.count()).toBe(2);
+      });
+
+      it('keeps the card chosen when the search hides it, and says so', async () => {
+        list.and.returnValue(
+          of({
+            status: 'found',
+            page: {
+              items: [card(), card({ id: 'card-9', title: 'Other' })],
+              nextCursor: null,
+              columns: [],
+            },
+          }),
+        );
+        const fixture = await render(
+          PublishChooseStepComponent,
+          publishRun([{ kind: 'ContentCard', resourceId: 'card-1', stepKey: null }]),
+        );
+
+        await type(fixture, 'other');
+
+        expect(text(fixture)).toContain('still the one chosen');
+        expect(port.registration()!.results!()).toEqual([{ kind: 'ContentCard', id: 'card-1' }]);
+      });
+
+      it('says the next cards could not be read, and keeps the ones it has', async () => {
+        list.and.returnValues(page(['Soda bread'], 'next'), of({ status: 'unavailable' }));
+        const fixture = await render(PublishChooseStepComponent, publishRun());
+
+        loadMoreButton(fixture)!.click();
+        await settle(fixture);
+
+        expect(text(fixture)).toContain('next cards couldn’t be read');
+        expect(text(fixture)).toContain('Soda bread');
+        expect(loadMoreButton(fixture)).toBeDefined();
+      });
+    });
   });
 
   describe('checking it is ready', () => {
@@ -263,10 +449,92 @@ describe('"Plan and publish content" step screens (13A.22)', () => {
       expect(text(fixture)).toContain('Soda bread, Friday');
       expect(text(fixture)).toContain('Warm from the oven.');
       expect(text(fixture)).toContain('Nothing is scheduled yet');
-      expect((fixture.nativeElement as HTMLElement).querySelector('a')!.getAttribute('href')).toBe(
-        `/${SLUG}/content-board/card-1`,
-      );
       expect(port.registration()!.ready!()).toBe(true);
+    });
+
+    describe('opening the card', () => {
+      /** An open drawer moves itself to <body>, so it is found from there. */
+      const drawer = (): HTMLElement | null => document.body.querySelector('[role="dialog"]');
+      const openButton = (fixture: ComponentFixture<unknown>) =>
+        Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
+          b.textContent!.includes('Open the card'),
+        )!;
+
+      afterEach(() => {
+        // Leave no drawer in <body> for the next spec.
+        TestBed.resetTestingModule();
+        document.body.querySelectorAll('cp-drawer').forEach((each) => each.remove());
+      });
+
+      it('is a button that opens the card in a drawer, not a link away from the run', async () => {
+        const fixture = await render(PublishCheckStepComponent, chosen());
+        expect((fixture.nativeElement as HTMLElement).querySelector('a')).toBeNull();
+        expect(drawer()).toBeNull();
+
+        openButton(fixture).click();
+        await settle(fixture);
+
+        expect(drawer()).not.toBeNull();
+        expect(drawer()!.textContent).toContain('Edit card');
+        expect(drawer()!.querySelector<HTMLInputElement>('input')!.value).toBe('Soda bread, Friday');
+      });
+
+      it('shows what was saved in the step, closes, and puts focus back on the button', async () => {
+        const saved = detail({ card: card({ title: 'Soda bread, Saturday' }), description: 'Fresh.' });
+        updateCard.and.returnValue(of({ status: 'saved', detail: saved }));
+        const fixture = await render(PublishCheckStepComponent, chosen());
+
+        openButton(fixture).click();
+        await settle(fixture);
+        const input = drawer()!.querySelector<HTMLInputElement>('input')!;
+        input.value = 'Soda bread, Saturday';
+        input.dispatchEvent(new Event('input'));
+        await settle(fixture);
+        drawer()!.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+        await settle(fixture);
+
+        expect(updateCard).toHaveBeenCalled();
+        expect(drawer()).toBeNull();
+        expect(text(fixture)).toContain('Soda bread, Saturday');
+        expect(text(fixture)).toContain('Fresh.');
+        expect(document.activeElement).toBe(openButton(fixture));
+        expect(port.announcement()!.text).toContain('saved');
+      });
+
+      it('says a card that was deleted meanwhile is gone, and closes the drawer', async () => {
+        updateCard.and.returnValue(of({ status: 'not_found' }));
+        const fixture = await render(PublishCheckStepComponent, chosen());
+
+        openButton(fixture).click();
+        await settle(fixture);
+        const input = drawer()!.querySelector<HTMLInputElement>('input')!;
+        input.value = 'Changed';
+        input.dispatchEvent(new Event('input'));
+        await settle(fixture);
+        drawer()!.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+        await settle(fixture);
+
+        expect(drawer()).toBeNull();
+        expect(text(fixture)).toContain('can’t be found any more');
+      });
+
+      it('keeps the drawer open, and the step on screen, when the card changed underneath', async () => {
+        updateCard.and.returnValue(of({ status: 'stale' }));
+        const fixture = await render(PublishCheckStepComponent, chosen());
+
+        openButton(fixture).click();
+        await settle(fixture);
+        const input = drawer()!.querySelector<HTMLInputElement>('input')!;
+        input.value = 'Changed';
+        input.dispatchEvent(new Event('input'));
+        await settle(fixture);
+        drawer()!.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+        await settle(fixture);
+
+        expect(drawer()).not.toBeNull();
+        expect(drawer()!.querySelector<HTMLInputElement>('input')!.value).toBe('Changed');
+        expect(cardDetail.calls.count()).toBe(2);
+      });
     });
 
     it('says a card with no words can still be given a time', async () => {
@@ -314,6 +582,52 @@ describe('"Plan and publish content" step screens (13A.22)', () => {
 
       // The card page's own panel, hosted for the card this run chose: publishing is not redrawn here.
       expect(text(fixture)).toContain('publishing panel for card-1');
+    });
+
+    describe('when the workspace has no publishing provider', () => {
+      const connection = (status: string) =>
+        of({ status: 'read', profiles: { connection: { providerKey: null, status }, profiles: [] } });
+      const noteText = 'Without a connected provider this step can’t be finished';
+
+      it('says the step can’t be finished, and that the run keeps its place', async () => {
+        readProfiles.and.returnValue(connection('NotConfigured'));
+        const fixture = await render(PublishScheduleStepComponent, chosen());
+
+        expect(text(fixture)).toContain(noteText);
+        expect(text(fixture)).toContain('Your place is saved');
+        expect(port.registration()!.ready!()).toBe(false);
+      });
+
+      it('says nothing of the kind when a provider is connected', async () => {
+        const fixture = await render(PublishScheduleStepComponent, chosen());
+
+        expect(text(fixture)).not.toContain(noteText);
+      });
+
+      it('leaves a rejected credential or a busy provider to the panel, which may pass', async () => {
+        for (const status of ['CredentialRejected', 'RateLimited', 'Unavailable']) {
+          readProfiles.and.returnValue(connection(status));
+          const fixture = await render(PublishScheduleStepComponent, chosen());
+
+          expect(text(fixture)).withContext(status).not.toContain(noteText);
+        }
+      });
+
+      it('says nothing when the profiles could not be read, rather than guess', async () => {
+        readProfiles.and.returnValue(of({ status: 'unavailable' }));
+        const fixture = await render(PublishScheduleStepComponent, chosen());
+
+        expect(text(fixture)).not.toContain(noteText);
+      });
+
+      it('drops the note once the card has a booking', async () => {
+        readProfiles.and.returnValue(connection('NotConfigured'));
+        forCard.and.returnValue(of({ status: 'read', list: { items: [record()], complete: true } }));
+        const fixture = await render(PublishScheduleStepComponent, chosen());
+
+        expect(text(fixture)).not.toContain(noteText);
+        expect(text(fixture)).toContain('Booked for');
+      });
     });
 
     it('reports the booking this run made, not another the card happens to hold', async () => {
