@@ -54,22 +54,26 @@
     }
 
     @if (showDay() && asksSubject()) {
-      <cp-choice-group
-        label="Which day is it for?"
-        layout="fit"
-        [options]="dayChoices"
-        [value]="dayValue()"
-        (valueChange)="setDay($event)"
-      />
-      <p class="cp-muted">
-        If you have a theme for that day, the idea on the next step will use it.
-        @if (themedDaysLink(); as link) {
-          <a class="themed-days-link" [routerLink]="link">Manage themed days</a>
-        }
-        @if (recipeIdeasLink(); as link) {
-          <a class="themed-days-link" [routerLink]="link">Get recipe ideas for this day</a>
-        }
-      </p>
+      <cp-field label="Which day is it for?" forId="cp-pipeline-day">
+        <select id="cp-pipeline-day" name="pipelineDay" [ngModel]="dayValue()" (ngModelChange)="setDay($event)">
+          @for (choice of dayChoices; track choice.value) {
+            <option [value]="choice.value">{{ choice.label }}</option>
+          }
+        </select>
+      </cp-field>
+      <div class="day-help">
+        <p class="cp-muted">If you have a theme for that day, the idea on the next step will use it.</p>
+        <div class="cp-actions">
+          @if (workspaceSlug()) {
+            <button cpButton type="button" variant="text" size="sm" (click)="openThemedDays($event)">
+              Manage themed days
+            </button>
+          }
+          @if (recipeIdeasLink(); as link) {
+            <a cpButton variant="text" size="sm" [routerLink]="link">Get recipe ideas for this day</a>
+          }
+        </div>
+      </div>
     }
   </cp-form-section>
 }
@@ -214,3 +218,7 @@
     ></textarea>
   </cp-field>
 </ng-template>
+
+@if (workspaceSlug(); as slug) {
+  <cp-themed-days-drawer [open]="themedDaysOpen()" (closed)="themedDaysOpen.set(false)" />
+}

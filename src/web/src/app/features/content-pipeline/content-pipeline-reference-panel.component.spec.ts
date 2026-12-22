@@ -83,6 +83,17 @@ class HostComponent {
   }
 }
 
+@Component({
+  imports: [ContentPipelineReferencePanelComponent],
+  template: `<cp-content-pipeline-reference-panel
+    workspaceSlug="cozy-fall"
+    readIn="drawer"
+    [prompt]="prompt()"
+    (changed)="apply($event)"
+  />`,
+})
+class PageHostComponent extends HostComponent {}
+
 let fixture: ComponentFixture<HostComponent>;
 let host: HostComponent;
 let el: HTMLElement;
@@ -268,6 +279,84 @@ describe('ContentPipelineReferencePanelComponent', () => {
     expect(host.prompt().reference).toBeNull();
     expect(host.prompt().referenceRequestId).toBeNull();
     expect(el.textContent).not.toContain('Hard side light');
+  });
+
+  describe('on a page, where the reading opens in a drawer', () => {
+    async function mountOnAPage(prompt?: Partial<ContentPipelinePromptState>): Promise<void> {
+      const page = TestBed.createComponent(PageHostComponent);
+      page.componentInstance.prompt.set({ ...emptyContentPipelinePromptState(), ...prompt });
+      fixture = page as unknown as ComponentFixture<HostComponent>;
+      host = page.componentInstance;
+      el = fixture.nativeElement;
+      await settle();
+    }
+
+    function inDrawer(text: string): HTMLButtonElement | null {
+      // The open drawer moves its content to <body>, so it is found from there, not from the host.
+      const scope = document.body;
+
+      return (
+        (Array.from(scope.querySelectorAll('button')).find((button) =>
+          (button.textContent ?? '').trim().startsWith(text),
+        ) as HTMLButtonElement | undefined) ?? null
+      );
+    }
+
+    function drawerText(): string {
+      return document.body.textContent ?? '';
+    }
+
+    it('asks when the button is pressed, and follows the reading in the drawer rather than on the page', async () => {
+      await mountOnAPage({ reference: REFERENCE });
+      expect(drawerText()).not.toContain('Asking');
+
+      buttonWith('Read this picture')!.click();
+      await settle();
+      await answerWatch(READING);
+
+      expect(requests.length).toBe(1);
+      expect(drawerText()).toContain('Hard side light from the left');
+      // The page itself carries only the button, now one that goes back to what was asked.
+      expect(el.textContent).not.toContain('Hard side light from the left');
+      expect(buttonWith('Review the reading')).not.toBeNull();
+    });
+
+    it('reopens a reading that was asked for rather than asking for a second one', async () => {
+      await mountOnAPage({ reference: REFERENCE });
+      buttonWith('Read this picture')!.click();
+      await settle();
+      await answerWatch(READING);
+
+      inDrawer('Done')!.click();
+      await settle();
+      expect(drawerText()).not.toContain('Hard side light from the left');
+
+      buttonWith('Review the reading')!.click();
+      await settle();
+
+      expect(requests.length).toBe(1);
+      expect(drawerText()).toContain('Hard side light from the left');
+    });
+
+    it('closes once the wording is taken, and once the reading is discarded', async () => {
+      await mountOnAPage({ reference: REFERENCE });
+      buttonWith('Read this picture')!.click();
+      await settle();
+      await answerWatch(READING);
+
+      inDrawer('Use this as my prompt')!.click();
+      await settle();
+      expect(host.prompt().finalPrompt).toBe('A loaf on scrubbed oak in side light.');
+      expect(drawerText()).not.toContain('Hard side light from the left');
+
+      buttonWith('Review the reading')!.click();
+      await settle();
+      inDrawer('Discard this reading')!.click();
+      await settle();
+
+      expect(drawerText()).not.toContain('Hard side light from the left');
+      expect(buttonWith('Read this picture')).not.toBeNull();
+    });
   });
 
   it('reads a kept reading back rather than asking for a second one', async () => {

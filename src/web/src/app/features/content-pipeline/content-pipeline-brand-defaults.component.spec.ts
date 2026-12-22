@@ -192,6 +192,30 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
     expect(buttonWith('Adjust for this run', panel())).toBeTruthy();
   });
 
+  it('reads a run with no brand as a strip of short facts, each link beside its own fact, and the rest under a rule', async () => {
+    await mount((each) => {
+      each.status.set('none');
+      each.channelKeys.set([]);
+    });
+
+    const facts = panel().querySelector('dl[cpFacts]')!;
+    expect(facts.getAttribute('data-layout')).toBe('across');
+    // "Edit the look" acts on the look, so it is in the look's value, not among the run's buttons.
+    const edit = Array.from(panel().querySelectorAll('a')).find(
+      (link) => link.textContent?.trim() === 'Edit the look',
+    )!;
+    expect(edit.closest('[cpFact]')?.getAttribute('label')).toBe('The look');
+    const footer = panel().querySelector('.run-actions')!;
+    expect(footer.textContent).toContain('Adjust for this run');
+    expect(footer.textContent).not.toContain('Edit the look');
+  });
+
+  it('keeps a brand’s several facts stacked', async () => {
+    await mount();
+
+    expect(panel().querySelector('dl[cpFacts]')!.getAttribute('data-layout')).toBe('stacked');
+  });
+
   describe('for a host that opens the adjustments from a menu of its own', () => {
     it('draws no Adjust button of its own, and keeps what the brand says', async () => {
       await mount((each) => each.showAdjust.set(false));

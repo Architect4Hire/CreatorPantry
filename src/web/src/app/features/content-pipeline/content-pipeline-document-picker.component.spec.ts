@@ -40,12 +40,14 @@ function libraryRow(overrides: Partial<BrandLibraryRow> = {}): BrandLibraryRow {
   template: `<cp-content-pipeline-document-picker
     workspaceSlug="cozy-fall"
     [kind]="kind()"
+    [browseIn]="browseIn()"
     [selected]="selected()"
     (selectedChange)="apply($event)"
   />`,
 })
 class HostComponent {
   readonly kind = signal<PipelineDocumentKind>('reference');
+  readonly browseIn = signal<'inline' | 'drawer'>('inline');
   readonly selected = signal<ContentPipelineDocumentRef | null>(null);
   readonly emitted: (ContentPipelineDocumentRef | null)[] = [];
 
@@ -302,5 +304,61 @@ describe('ContentPipelineDocumentPickerComponent', () => {
 
     await mount('brief');
     expect(el.querySelector('cp-uploader input[type="file"]')!.getAttribute('accept')).toContain('.pdf');
+  });
+
+  describe('on a page, where the library opens in a drawer', () => {
+    async function mountOnAPage(kind: PipelineDocumentKind = 'brief'): Promise<void> {
+      fixture = TestBed.createComponent(HostComponent);
+      host = fixture.componentInstance;
+      host.kind.set(kind);
+      host.browseIn.set('drawer');
+      // The drawer moves itself to the body while it is open.
+      el = document.body;
+      await settle();
+    }
+
+    it('keeps both ways in where they are while the library is looked through beside them', async () => {
+      await mountOnAPage();
+      expect(buttonWith('Cancel')).toBeNull();
+
+      await click('Choose from my library');
+
+      expect(buttonWith('Cancel')).not.toBeNull();
+      expect(el.textContent).toContain('Search your library');
+      // The way in is still on the page behind the drawer, not replaced by the list.
+      expect(el.querySelector('cp-uploader')).not.toBeNull();
+      // Cancel is the drawer's own, so the inline Back is not drawn too.
+      expect(buttonWith('Back')).toBeNull();
+    });
+
+    it('chooses a document and closes the drawer', async () => {
+      await mountOnAPage();
+      await click('Choose from my library');
+
+      optionInputs()[0].click();
+      await settle();
+
+      expect(host.emitted[0]).toEqual({ documentId: 'd-1', title: 'A loaf I like' });
+      expect(buttonWith('Cancel')).toBeNull();
+    });
+
+    it('can be cancelled, leaving nothing chosen and the way in as it was', async () => {
+      await mountOnAPage();
+      await click('Choose from my library');
+
+      await click('Cancel');
+
+      expect(host.emitted).toEqual([]);
+      expect(buttonWith('Cancel')).toBeNull();
+      expect(buttonWith('Choose from my library')).not.toBeNull();
+    });
+
+    it('opens nothing on top of a drawer when the host says it is already in one', async () => {
+      await mount('brief');
+      await click('Choose from my library');
+
+      expect(document.querySelector('cp-drawer .panel')).toBeNull();
+      expect(buttonWith('Back')).not.toBeNull();
+    });
   });
 });

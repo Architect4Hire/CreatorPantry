@@ -57,6 +57,7 @@ import {
 import { ContentPipelineDraftOwner, ContentPipelineDraftService } from '../../services/content-pipeline-draft.service';
 import { CreativeContextFields } from '../../models/creative-context-fields.models';
 import { keeperReferencesOf, linkedRecipeOf } from '../../models/creative-context.models';
+import { PipelineBoardCard } from '../../models/content-board.models';
 import { DamKeepRecipe } from '../../models/dam-asset.models';
 import { RecipePickerComponent } from '../../shared/recipe-picker/recipe-picker.component';
 import { injectFlowNarrow } from '../../shared/workflow-shell/flow-narrow';
@@ -183,7 +184,7 @@ const HEADING_ID = 'cp-pipeline-step-heading';
 })
 export class ContentPipelineShellComponent {
   /** The page's name, from its own route: what `cp-page-head` prints as the one `h1`. */
-  protected readonly pageTitle = injectRouteTitle('Content Pipeline');
+  protected readonly pageTitle = injectRouteTitle('Make a picture and posts from one idea');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -392,6 +393,9 @@ export class ContentPipelineShellComponent {
     const slug = this.currentSlug();
     if (slug === 'picture') return this.pictureProblem();
     if (slug === 'images' && !this.canContinue()) return 'Keep at least one picture to carry on.';
+    if (slug === 'finish' && this.boardCard() === null) {
+      return 'Add this run to your board to finish. To come back to it later, use Save and exit.';
+    }
 
     return null;
   });
@@ -785,11 +789,11 @@ export class ContentPipelineShellComponent {
     if (previous === settled) return;
 
     this.currentIndex.set(settled);
-    this.focusHeading();
 
-    // Announced on a *move*, not on arrival: the first step is announced by focus landing on its heading, and
-    // a live region that already said something is what a screen reader has nothing else to tell it from.
+    // Focus and the announcement are for a *move* between steps, not for arrival: opening or reloading the page
+    // leaves focus where the browser put it, so no step heading is outlined before the creator has done anything.
     if (previous !== null) {
+      this.focusHeading();
       this.announce(`${CONTENT_PIPELINE_STEPS[settled].label}. Step ${settled + 1} of ${this.total}.`);
     }
   }
@@ -935,6 +939,35 @@ export class ContentPipelineShellComponent {
     // Sent now rather than after the wait: the next step may be a new screen that reads the context.
     void this.session.flush();
     void this.router.navigate(this.routeFor(next));
+  }
+
+  /** The card this run is on, as the last step reads it from the server; null until it is on the board. */
+  protected readonly boardCard = signal<PipelineBoardCard | null>(null);
+
+  /** The run's end: its card on the board, opened. Held, like Continue, until there is a card. */
+  protected async finish(): Promise<void> {
+    const card = this.boardCard();
+    if (card === null) {
+      this.announce(this.needed() ?? 'Add this run to your board to finish.');
+      return;
+    }
+
+    await this.session.flush();
+
+    // The run is done, so this device stops holding it: it is no longer the one offered for resuming. Its
+    // context stays — the card on the board points at it — and only what was kept here goes, as Start over does.
+    // `keptHere` goes first so nothing written after this puts the draft back.
+    const owner = this.loadedOwner;
+    const contextId = this.contextId;
+    this.keptHere = false;
+    if (owner !== null) {
+      if (contextId !== null) this.drafts.clearKept(owner, contextId);
+      this.drafts.clear(owner);
+      this.drafts.forgetContext(owner);
+      this.drafts.filing(owner).clear();
+    }
+
+    await this.router.navigate(['/', this.workspaceSlug(), 'content-board', card.id]);
   }
 
   /** Everything on a step that is not Back or Continue, behind one menu at the card's corner. */

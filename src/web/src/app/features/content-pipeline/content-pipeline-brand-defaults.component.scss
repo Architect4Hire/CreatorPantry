@@ -4,12 +4,15 @@
   display: contents;
 }
 
-/* A value and the few words about whose it is, on one line where there is room. */
+/* A value and the few words about whose it is, on one line where there is room. Every value row is at least a
+   control tall (40px), so a fact with a link beside its value and a fact with only a badge sit the same distance
+   under their labels, and the strip reads as one line. */
 .values {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cp-space-2);
+  min-block-size: var(--cp-space-10);
 }
 
 /* The badge's own padding is tuned for a card's tag row; a value read on its own wants more room round it. */
@@ -17,13 +20,15 @@
   padding: var(--cp-space-1) var(--cp-space-3);
 }
 
-/* No brand: the run's own facts and its one button on a line, the button level with the value it changes.
-   Wraps, so a narrow page or a long fact stacks them rather than overflowing. */
-.run-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--cp-space-4) var(--cp-space-6);
+/* The facts, then what acts on the whole run below a hairline, with the same room either side of it. */
+.summary {
+  display: grid;
+  gap: var(--cp-space-5);
+}
+
+.run-actions {
+  padding-block-start: var(--cp-space-5);
+  border-block-start: 1px solid var(--cp-border);
 }
 
 .lines {
