@@ -338,7 +338,7 @@ describe('ChannelPostReviewComponent', () => {
     host.canRegenerate.set(false);
     await settle();
 
-    expect(button('Write it again')?.disabled).toBeTrue();
+    expect(button('Write it again')?.getAttribute('aria-disabled')).toBe('true');
     expect(button('Accept')?.disabled).toBeFalse();
     expect(button('Copy')?.disabled).toBeFalse();
   });
@@ -380,6 +380,27 @@ describe('ChannelPostReviewComponent', () => {
 
     expect(text()).toContain('Writing this one again…');
     expect(button('Accept')?.disabled).toBeTrue();
+  });
+
+  it('shows Write it again busy, with the shape of the words coming, while this channel is written again', async () => {
+    expect(button('Write it again')?.querySelector('cp-spinner')).toBeNull();
+    expect(el.querySelector('.arriving')).toBeNull();
+
+    host.busy.set({ ...IDLE_CHANNEL_POST_BUSY, regenerating: true });
+    await settle();
+
+    const writing = button('Writing…')!;
+    expect(writing).not.toBeNull();
+    expect(button('Write it again')).toBeNull();
+    expect(writing.querySelector('cp-spinner')).withContext('the one spinner, before the label').not.toBeNull();
+    expect(writing.getAttribute('aria-disabled')).toBe('true');
+    expect(writing.disabled).withContext('never disabled: it keeps focus').toBeFalse();
+    expect(el.querySelector('.arriving')?.getAttribute('aria-hidden')).toBe('true');
+
+    // A press it cannot honour asks for nothing.
+    writing.click();
+    await settle();
+    expect(host.intents.map((intent) => intent.kind)).not.toContain('regenerate');
   });
 
   // ---- error paths -----------------------------------------------------------------------------------

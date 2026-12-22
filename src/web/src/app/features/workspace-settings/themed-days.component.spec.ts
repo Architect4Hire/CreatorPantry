@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -675,5 +676,100 @@ describe('ThemedDaysComponent', () => {
     expect(crumb.textContent).not.toContain('Back to');
     expect(crumb.getAttribute('href')).toBe('/sams-kitchen/settings');
     expect(host.querySelectorAll('h1').length).toBe(1);
+  });
+});
+
+/** The themed days where a drawer puts them: under a page that is not their own. */
+@Component({
+  imports: [ThemedDaysComponent],
+  template: `<cp-themed-days [embedded]="true" (saved)="saves = saves + 1" />`,
+})
+class EmbeddedHostComponent {
+  saves = 0;
+}
+
+describe('ThemedDaysComponent, embedded in a drawer', () => {
+  let themes: StubThemes;
+  let host: HTMLElement;
+  let fixture: ComponentFixture<unknown>;
+  let hostComponent: EmbeddedHostComponent;
+  let confirm: StubConfirm;
+
+  async function settle(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function render(): Promise<void> {
+    const harness = await RouterTestingHarness.create();
+    hostComponent = await harness.navigateByUrl('/sams-kitchen/settings/themed-days', EmbeddedHostComponent);
+    fixture = harness.fixture;
+    await settle();
+    host = harness.routeNativeElement as HTMLElement;
+  }
+
+  beforeEach(() => {
+    themes = new StubThemes();
+    confirm = new StubConfirm();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: ':workspaceSlug/settings/themed-days', component: EmbeddedHostComponent }]),
+        { provide: WeeklyThemesService, useValue: themes },
+        { provide: WorkspaceSettingsService, useValue: new StubWorkspaces() },
+        { provide: ConfirmService, useValue: confirm },
+      ],
+    });
+  });
+
+  it('draws the week without a page head or a way back to another page', async () => {
+    await render();
+
+    expect(host.querySelector('cp-page-head')).toBeNull();
+    expect(host.querySelector('a[cpBackLink]')).toBeNull();
+    expect(host.querySelector('form')).not.toBeNull();
+  });
+
+  it('tells its host when the week is saved, once', async () => {
+    await render();
+
+    const name = host.querySelector('[id="themed-day-monday-displayName"]') as HTMLInputElement;
+    name.value = 'Meatless Monday';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    (host.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await settle();
+
+    expect(themes.replaces.length).toBe(1);
+    expect(hostComponent.saves).toBe(1);
+    expect(host.textContent).toContain('Saved your week.');
+  });
+
+  it('does not tell its host of a week that was not saved', async () => {
+    themes.replaceOutcome = { status: 'conflict' };
+    await render();
+
+    const name = host.querySelector('[id="themed-day-monday-displayName"]') as HTMLInputElement;
+    name.value = 'Meatless Monday';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    (host.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await settle();
+
+    expect(hostComponent.saves).toBe(0);
+  });
+
+  it('shows what was already made as plain text: its links would leave the page it sits on', async () => {
+    themes.historyOutcomes = [{ status: 'found', page: { items: [historyItem()], nextCursor: null } }];
+    await render();
+
+    const details = host.querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await settle();
+
+    expect(details.textContent).toContain('Lentil ragu');
+    expect(details.querySelector('a')).toBeNull();
   });
 });

@@ -147,8 +147,18 @@ async function click(label: string): Promise<void> {
   await settle();
 }
 
+/** The page's "Write the posts" opens the channels in a drawer, whose content is moved to the page's body. */
+async function openWriter(): Promise<void> {
+  Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+    .find((node) => node.textContent?.trim() === 'Write the posts')!
+    .click();
+  await settle();
+}
+
 function ticked(): string[] {
-  return Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+  return Array.from(
+    document.body.querySelectorAll<HTMLInputElement>('cp-drawer input[type="checkbox"], .panel input[type="checkbox"]'),
+  )
     .filter((node) => node.checked)
     .map((node) => node.value);
 }
@@ -270,6 +280,8 @@ describe('ContentPipelinePostsStepComponent', () => {
   });
 
   it('starts the chooser at the workspace’s usual channels', async () => {
+    await openWriter();
+
     expect(ticked()).toEqual(['instagram', 'pinterest']);
   });
 
@@ -281,12 +293,16 @@ describe('ContentPipelinePostsStepComponent', () => {
     host.draft.update((draft) => ({ ...draft, config: { ...draft.config, channelKey: 'blog' } }));
     await settle();
 
+    await openWriter();
+
     expect(ticked()).toEqual(['blog']);
   });
 
   it('starts empty when neither the profile nor the run names a channel', async () => {
     profileOutcome = { status: 'first_use' };
     await create();
+
+    await openWriter();
 
     expect(ticked()).toEqual([]);
   });

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,6 +16,7 @@ import {
   CpCardGridComponent,
   CpChoiceGroupComponent,
   CpChoiceOption,
+  CpDrawerComponent,
   CpEmptyStateComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
@@ -130,10 +132,12 @@ interface ChannelCard {
     ChannelPostReviewComponent,
     CpButtonComponent,
     CpChoiceGroupComponent,
+    CpDrawerComponent,
     CpEmptyStateComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
+    NgTemplateOutlet,
   ],
   templateUrl: './channel-post-run.component.html',
   styleUrl: './channel-post-run.component.scss',
@@ -210,7 +214,7 @@ export class ChannelPostRunComponent {
   /** The channels ticked in the chooser. Seeded from the workspace's defaults and then the creator's. */
   protected readonly chosen = signal<readonly string[]>([]);
 
-  /** True while the chooser is open on a piece of work that already has posts. */
+  /** True while the chooser is open in its drawer. */
   protected readonly choosing = signal(false);
 
   /** What is in flight per channel, and what the last write said about it. */
@@ -288,6 +292,8 @@ export class ChannelPostRunComponent {
         const written = this.writing();
 
         this.writing.set([]);
+        // The posts have arrived, so the drawer that asked for them has done its work.
+        this.choosing.set(false);
         this.changed.emit({ ...this.state(), requestId: null, requestedChannelKeys: [] });
         void this.reload(slug, contextId, () =>
           this.announced.emit(
@@ -347,10 +353,10 @@ export class ChannelPostRunComponent {
   protected readonly hasPosts = computed(() => this.cards().length > 0);
 
   /**
-   * The chooser is shown before the first post, and afterwards only when the creator asks for it — and never
-   * to someone who may not ask.
+   * The page's own "Write the posts" section, shown before the first post and never to someone who may not ask.
+   * Afterwards the same task is "Write another channel" on the posts; both open the one drawer.
    */
-  protected readonly showChooser = computed(() => this.canWrite() && (!this.hasPosts() || this.choosing()));
+  protected readonly showChooser = computed(() => this.canWrite() && !this.hasPosts());
 
   /**
    * What the chooser offers: every active channel this work has no post for.
@@ -367,7 +373,35 @@ export class ChannelPostRunComponent {
       .map((channel) => ({ value: channel.key, label: channel.displayName }));
   });
 
+  /**
+   * What the drawer says under its heading: one sentence, because the step already says what a post is. The usual
+   * channels are named as ticked only when some are.
+   */
+  protected readonly chooserIntro = computed(() =>
+    this.channelDefaults().length > 0
+      ? 'Your usual channels are already ticked. Add or drop any.'
+      : 'Tick the channels you want a post for.',
+  );
+
+  /** The count the creator is about to ask for, said in words and heard as it changes. */
+  protected readonly chosenSummary = computed(() => {
+    const count = this.chosen().length;
+    const offered = this.options().length;
+
+    return count === 0 ? 'Tick at least one channel to carry on.' : `${count} of ${offered} channels ticked.`;
+  });
+
+  /** The button names what it will do: how many posts, rather than "the posts". */
+  protected readonly askLabel = computed(() => {
+    const count = this.chosen().length;
+
+    return count === 0 ? 'Write the posts' : count === 1 ? 'Write 1 post' : `Write ${count} posts`;
+  });
+
   protected readonly blocked = computed(() => allowanceBlocksNewRequests(this.allowance()));
+
+  /** How many posts are on their way, for the shapes drawn while they are written: one, at the least. */
+  protected readonly arriving = computed(() => Math.max(1, this.writing().length));
 
   protected readonly canAsk = computed(
     () => this.creativeContextId() !== null && this.chosen().length > 0 && !this.blocked() && !this.tracker.busy(),
@@ -386,13 +420,13 @@ export class ChannelPostRunComponent {
   /** Ask for a post on each ticked channel. */
   protected async ask(): Promise<void> {
     const keys = this.chosen();
-    if (keys.length === 0) return;
+    // The button is aria-disabled, not disabled, so a press that the form cannot honour reaches here and does nothing.
+    if (keys.length === 0 || !this.canAsk()) return;
 
     await this.send(keys);
-    if (!this.gone) {
-      this.chosen.set([]);
-      this.choosing.set(false);
-    }
+    // The drawer stays open while the posts are written, and closes when they arrive. A request that was refused keeps
+    // its ticks and says why inside it, so asking again is one press.
+    if (!this.gone && this.requestProblem() === '') this.chosen.set([]);
   }
 
   /**
@@ -408,7 +442,9 @@ export class ChannelPostRunComponent {
     this.tracker.resume(requestId);
   }
 
-  protected openChooser(): void {
+  /** Opens the chooser beside the posts. The button is focused first, so the drawer gives focus back to it. */
+  protected openChooser(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
     this.requestProblem.set('');
     this.choosing.set(true);
   }

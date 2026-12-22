@@ -1,0 +1,12 @@
+<cp-drawer
+  [open]="open()"
+  [heading]="heading()"
+  description="Saving writes a new draft version. Your posts keep using the version in force until you choose another."
+  size="wide"
+  (closeRequested)="requestClose()"
+>
+  <!-- Mounted only while open, so each opening reads the guide again rather than showing what it held last time. -->
+  @if (ready()) {
+    <cp-brand-guide-editor />
+  }
+</cp-drawer>

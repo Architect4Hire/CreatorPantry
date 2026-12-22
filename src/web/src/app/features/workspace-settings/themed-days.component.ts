@@ -8,6 +8,8 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -150,6 +152,15 @@ function orNull(value: string): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemedDaysComponent {
+  /**
+   * Drawn in a drawer beside the work that asked for it: no page head and no link to another page, since the page it
+   * sits on is not this one. The form, its Save and its checks are the page's own.
+   */
+  readonly embedded = input(false);
+
+  /** The week was saved, so what the host read from it is out of date. */
+  readonly saved = output<void>();
+
   /** The page's name, from its own route: what `cp-page-head` prints as the one `h1`. */
   protected readonly pageTitle = injectRouteTitle();
   private readonly route = inject(ActivatedRoute);
@@ -349,6 +360,7 @@ export class ThemedDaysComponent {
       case 'saved':
         this.adopt(outcome.themes);
         this.saveState.set({ status: 'saved' });
+        this.saved.emit();
         return;
       case 'validation_failed': {
         const { fields, problems } = this.placeServerErrors(

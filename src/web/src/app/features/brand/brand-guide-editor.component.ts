@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CpAnchorNavComponent,
@@ -45,6 +46,7 @@ import {
   BrandStyleGuideVersionSaveRequest,
 } from '../../models/brand-style-guide.models';
 import { BrandSourceDocumentService } from '../../services/brand-source-document.service';
+import { BrandGuideEditorHost } from './brand-guide-editor-host';
 import { BrandStyleGuideService } from '../../services/brand-style-guide.service';
 import { GUIDE_RULE_KIND_LABELS, GUIDE_SECTION_LABELS, guideSectionLabel } from './brand-guide-labels';
 import {
@@ -146,6 +148,7 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
   selector: 'cp-brand-guide-editor',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     WorkflowReturnNoticeComponent,
     CpPageHeadComponent,
     FormsModule,
@@ -175,17 +178,26 @@ export class BrandGuideEditorComponent {
   private readonly route = inject(ActivatedRoute);
 
   /**
+   * The page this editor sits on when it is not its own: a drawer beside the work the guide is for. Null on the
+   * editor's own route. Read once, here, as is everything it carries — see {@link BrandGuideEditorHost}.
+   */
+  private readonly host = inject(BrandGuideEditorHost, { optional: true });
+
+  /** True when hosted: the form alone, with no page head, card or link to another page around it. */
+  protected readonly embedded = this.host !== null;
+
+  /**
    * The guided run that deep-linked here, from `?workflowRun=` (13A.17): the back link returns to it. Read once, used
    * for that link alone, and only when it is a well-formed id.
    */
-  readonly workflowRun = workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
+  readonly workflowRun = this.host ? null : workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly keepDelayMs = inject(BRAND_GUIDE_AUTOSAVE_DELAY_MS);
 
-  readonly workspaceSlug = this.resolveRouteParam('workspaceSlug');
-  readonly guideId = this.resolveRouteParam('guideId');
+  readonly workspaceSlug = this.host?.workspaceSlug || this.resolveRouteParam('workspaceSlug');
+  readonly guideId = this.host?.guideId || this.resolveRouteParam('guideId');
 
   private readonly loadStateSignal = signal<LoadState>({ status: 'loading' });
   readonly loadState = this.loadStateSignal.asReadonly();
@@ -784,6 +796,23 @@ export class BrandGuideEditorComponent {
   /** What the route guard asks before leaving: anything typed and not yet part of the guide. */
   hasUnsavedChanges(): boolean {
     return this.dirty();
+  }
+
+  /**
+   * Whether the creator may leave: true at once with nothing typed, and otherwise their answer to a question. For a
+   * host that closes the editor itself, where the route guard's own question is not asked.
+   */
+  confirmDiscardIfDirty(): Promise<boolean> {
+    if (!this.dirty()) return Promise.resolve(true);
+
+    return this.confirmService.confirm({
+      title: 'Discard unsaved changes?',
+      message:
+        'Your changes are kept as a draft, but they are not part of this guide until you save a new version. Close anyway?',
+      confirmLabel: 'Close anyway',
+      cancelLabel: 'Keep editing',
+      tone: 'danger',
+    });
   }
 
   jump(item: CpAnchorNavItem): void {

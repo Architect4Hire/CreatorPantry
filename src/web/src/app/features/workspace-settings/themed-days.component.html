@@ -1,6 +1,8 @@
-<cp-page-head [heading]="pageTitle">
-  <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'settings']">Workspace settings</a>
-</cp-page-head>
+@if (!embedded()) {
+  <cp-page-head [heading]="pageTitle">
+    <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'settings']">Workspace settings</a>
+  </cp-page-head>
+}
 
 <section class="themed-days" aria-label="Themed days">
   <!-- Always present, and outside the busy form (APP-003): one place the page says it is still loading. -->
@@ -337,7 +339,11 @@
           @for (item of state.items; track item.contextId) {
             <li class="history-item">
               <div class="history-head">
-                <a [routerLink]="workLink(item)">{{ item.workingTitle ?? 'Untitled work' }}</a>
+                @if (embedded()) {
+                  <span>{{ item.workingTitle ?? 'Untitled work' }}</span>
+                } @else {
+                  <a [routerLink]="workLink(item)">{{ item.workingTitle ?? 'Untitled work' }}</a>
+                }
                 <span class="cp-muted">{{ item.latestOutcomeAt | date: 'mediumDate' }}</span>
                 @if (item.isArchived) {
                   <cp-status-pill tone="neutral">Archived</cp-status-pill>
@@ -346,7 +352,7 @@
               <ul class="outcomes">
                 @for (outcome of item.outcomes; track $index) {
                   <li>
-                    @if (outcome.kind === 'AcceptedRecipeDraft' && outcome.recipeId; as recipeId) {
+                    @if (!embedded() && outcome.kind === 'AcceptedRecipeDraft' && outcome.recipeId; as recipeId) {
                       <a [routerLink]="recipeLink(recipeId)">{{ outcomeText(outcome) }}</a>
                     } @else {
                       {{ outcomeText(outcome) }}

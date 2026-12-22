@@ -43,7 +43,7 @@
   /* Sticky, and stacked: the one property the shared nav exposes for exactly this, since only the consumer
      knows how much room it has. */
   .group-nav {
-    position: sticky;
+    position: var(--cp-sticky-position, sticky);
     top: var(--cp-sticky-below-bars);
     --cp-anchor-nav-direction: column;
   }
@@ -60,7 +60,7 @@
    phone: three buttons wrap to two rows there, and a tenth of a small screen is too much to give up. */
 @container cp-ingredients (min-width: 40rem) {
   .toolbar {
-    position: sticky;
+    position: var(--cp-sticky-position, sticky);
     top: var(--cp-topbar-height);
     z-index: 2;
     padding-block: var(--cp-space-2);

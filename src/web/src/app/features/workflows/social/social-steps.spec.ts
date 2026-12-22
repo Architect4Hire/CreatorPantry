@@ -1,4 +1,4 @@
-import { Component, Type, inject, signal } from '@angular/core';
+import { Component, Type, inject, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,6 +15,7 @@ import { CreativeContextService } from '../../../services/creative-context.servi
 import { WorkspaceMembershipService } from '../../../services/workspace-membership.service';
 import { WorkflowStepPort } from '../../../shared/workflow-shell/workflow-step-port';
 import { WorkspaceRole } from '../../../models/auth.models';
+import { BrandGuideDrawerComponent } from '../../brand/brand-guide-drawer.component';
 import { SocialStudioComponent } from '../../social-studio/social-studio.component';
 import { SocialStudioHost } from '../../social-studio/social-studio-host';
 import { SocialBoardStepComponent } from './social-board-step.component';
@@ -44,6 +45,16 @@ class StubStudioComponent {
     this.flushed += 1;
     return Promise.resolve(true);
   }
+}
+
+/** The guide's drawer, which mounts the whole guide editor: what the step tells it is what is checked here. */
+@Component({ selector: 'cp-brand-guide-drawer', template: '' })
+class StubGuideDrawer {
+  readonly open = input(false);
+  readonly workspaceSlug = input.required<string>();
+  readonly guideId = input.required<string>();
+  readonly title = input('');
+  readonly closed = output<void>();
 }
 
 function reference(overrides: Partial<CreativeContextReference>): CreativeContextReference {
@@ -178,8 +189,8 @@ function configure(): void {
     ],
   });
   TestBed.overrideComponent(SocialStudioStepComponent, {
-    remove: { imports: [SocialStudioComponent] },
-    add: { imports: [StubStudioComponent] },
+    remove: { imports: [SocialStudioComponent, BrandGuideDrawerComponent] },
+    add: { imports: [StubStudioComponent, StubGuideDrawer] },
   });
 }
 
@@ -219,7 +230,7 @@ describe('"Create social posts" step screens (13A.20)', () => {
   beforeEach(configure);
 
   describe('the studio parts', () => {
-    it('names the guide the posts are written in, as the server reads it, with where to change it', async () => {
+    it('names the guide the posts are written in, as the server reads it, with a way to change it', async () => {
       getActive.and.resolveTo({
         status: 'found',
         voice: { guideId: 'guide-1', displayName: 'Sam’s kitchen voice', versionId: 'gv-2', versionNumber: 2 },
@@ -231,9 +242,48 @@ describe('"Create social posts" step screens (13A.20)', () => {
       });
 
       expect(text(fixture)).toContain('Your posts are written in your brand guide, “Sam’s kitchen voice”, version 2');
-      expect((fixture.nativeElement as HTMLElement).querySelector('cp-notice a')?.getAttribute('href')).toBe(
-        `/${SLUG}/brand/style-guide/guide-1`,
-      );
+      expect(button(fixture, 'Change it in your guide')).not.toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('cp-notice a'))
+        .withContext('changing the guide is not a page change')
+        .toBeNull();
+    });
+
+    it('opens the guide in a drawer beside the step, with its name, and reads it again once it is closed', async () => {
+      getActive.and.resolveTo({
+        status: 'found',
+        voice: { guideId: 'guide-1', displayName: 'Sam’s kitchen voice', versionId: 'gv-2', versionNumber: 2 },
+      });
+      const fixture = await render(SocialStudioStepComponent, {
+        part: 'about',
+        run: socialRun([]),
+        workspaceSlug: SLUG,
+      });
+      const drawer = (): StubGuideDrawer =>
+        fixture.debugElement.query((node) => node.componentInstance instanceof StubGuideDrawer).componentInstance;
+
+      expect(drawer().open()).toBeFalse();
+      expect(drawer().guideId()).toBe('guide-1');
+      expect(drawer().workspaceSlug()).toBe(SLUG);
+
+      const open = button(fixture, 'Change it in your guide')!;
+      open.click();
+      await settle(fixture);
+
+      expect(drawer().open()).toBeTrue();
+      expect(drawer().title()).toBe('Sam’s kitchen voice');
+      expect(document.activeElement).toBe(open);
+
+      getActive.calls.reset();
+      getActive.and.resolveTo({
+        status: 'found',
+        voice: { guideId: 'guide-1', displayName: 'Sam’s kitchen voice', versionId: 'gv-3', versionNumber: 3 },
+      });
+      drawer().closed.emit();
+      await settle(fixture);
+
+      expect(drawer().open()).toBeFalse();
+      expect(getActive).toHaveBeenCalledTimes(1);
+      expect(text(fixture)).toContain('version 3');
     });
 
     it('says so when no guide is switched on, and carries on', async () => {

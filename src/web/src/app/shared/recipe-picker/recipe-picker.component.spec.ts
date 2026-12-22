@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
 import { CreativeContextSession } from '../../services/creative-context-session';
@@ -7,12 +8,24 @@ import { FakeCreativeContextService } from '../../services/creative-context.fake
 import { CreativeContextService } from '../../services/creative-context.service';
 import { FakeRecipeLibrary } from '../../services/recipe-library.fake';
 import { RecipeService } from '../../services/recipe.service';
+import { RecipeDrawerComponent } from './recipe-drawer.component';
 import { RecipePickerComponent } from './recipe-picker.component';
 
 const SLUG = 'cozy-fall';
 const OTHER_SLUG = 'other-kitchen';
 const CTX = 'ctx-1';
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The recipe's drawer, which mounts the whole recipe editor: what the picker tells it is what is checked here. */
+@Component({ selector: 'cp-recipe-drawer', template: '' })
+class StubRecipeDrawer {
+  readonly open = input(false);
+  readonly workspaceSlug = input.required<string>();
+  readonly recipeId = input.required<string>();
+  readonly title = input('');
+  readonly closed = output<void>();
+  readonly saved = output<void>();
+}
 
 @Component({
   imports: [RecipePickerComponent],
@@ -133,6 +146,10 @@ describe('RecipePickerComponent', () => {
         { provide: RecipeService, useValue: library },
       ],
     });
+    TestBed.overrideComponent(RecipePickerComponent, {
+      remove: { imports: [RecipeDrawerComponent] },
+      add: { imports: [StubRecipeDrawer] },
+    });
   });
 
   describe('searching', () => {
@@ -240,14 +257,15 @@ describe('RecipePickerComponent', () => {
       expect(host.announcements).toContain('Soda bread is linked.');
     });
 
-    it('shows what is linked as a summary, with its version and a way to the recipe', async () => {
+    it('shows what is linked as a summary, with its version and a way to open the recipe', async () => {
       await mount();
       await type('soda');
       await pick('Soda bread');
 
       expect(el.textContent).toContain('Soda bread');
       expect(el.textContent).toContain('Version 2, as it was when you linked it.');
-      expect(el.querySelector('a')?.getAttribute('href')).toBe(`/${SLUG}/recipes/r-soda`);
+      expect(button('Open the recipe')).not.toBeNull();
+      expect(el.querySelector('a')).withContext('opening the recipe is not a page change').toBeNull();
       expect(el.querySelector('input[role="combobox"]')).withContext('one recipe per run').toBeNull();
     });
 
@@ -261,8 +279,8 @@ describe('RecipePickerComponent', () => {
         await pick('Soda bread');
 
         const row = el.querySelector('.links')!;
-        const open = row.querySelector('a')!;
-        const remove = row.querySelector('button')!;
+        const open = row.querySelector('button')!;
+        const remove = row.querySelectorAll('button')[1]!;
         expect(open.textContent?.trim()).toBe('Open the recipe');
         expect(remove.textContent?.trim()).toBe('Remove');
         const centre = (box: DOMRect): number => box.top + box.height / 2;
@@ -277,6 +295,40 @@ describe('RecipePickerComponent', () => {
       } finally {
         Object.keys(tokens).forEach((name) => document.documentElement.style.removeProperty(name));
       }
+    });
+
+    it('opens the linked recipe in a drawer beside the work, with its name, and gives focus back on close', async () => {
+      await mount({ linked: { recipeId: 'r-soda', recipeVersionId: 'v-soda-1' } });
+      const drawer = (): StubRecipeDrawer =>
+        fixture.debugElement.query(By.directive(StubRecipeDrawer)).componentInstance as StubRecipeDrawer;
+
+      expect(drawer().open()).toBeFalse();
+      expect(drawer().recipeId()).toBe('r-soda');
+      expect(drawer().workspaceSlug()).toBe(SLUG);
+
+      const open = button('Open the recipe')!;
+      open.click();
+      await settle();
+
+      expect(drawer().open()).toBeTrue();
+      expect(drawer().title()).toBe('Soda bread');
+      expect(document.activeElement).toBe(open);
+
+      drawer().closed.emit();
+      await settle();
+      expect(drawer().open()).toBeFalse();
+    });
+
+    it('reads the linked recipe again, and says so, when it was saved in the drawer', async () => {
+      await mount({ linked: { recipeId: 'r-soda', recipeVersionId: 'v-soda-1' } });
+      expect(el.textContent).toContain('This recipe has changed since you linked it');
+
+      await click('Open the recipe');
+      fixture.debugElement.query(By.directive(StubRecipeDrawer)).componentInstance.saved.emit();
+      await settle();
+
+      expect(host.announcements).toContain('The recipe is saved.');
+      expect(el.textContent).toContain('Soda bread');
     });
 
     it('links a recipe with no saved version without pinning one', async () => {

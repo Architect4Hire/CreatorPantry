@@ -36,10 +36,12 @@
   }
 
   <!-- Outside the chooser, because a post written again fails here too and the chooser is then not showing. -->
-  @if (requestProblem(); as problem) {
+  @if (!choosing() && requestProblem(); as problem) {
     <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
   }
 
+  <!-- Before the first post the page says where the posts will be, and one button opens the task: choosing the channels
+       and asking for them is done about the page, not on it, so it is a drawer. -->
   @if (showChooser()) {
     <cp-form-section
       heading="Choose where they go"
@@ -48,55 +50,17 @@
     >
       @if (creativeContextId() === null) {
         <cp-notice tone="warning" role="status">{{ wording().noWork }}</cp-notice>
-      } @else if (options().length === 0) {
-        <cp-notice role="note">
-          Every channel you write for already has a post here. Writing one again is on the post itself.
-        </cp-notice>
       } @else {
-        <cp-choice-group
-          label="Channels"
-          [options]="options()"
-          [multiple]="true"
-          layout="fit"
-          [value]="chosen()"
-          (valueChange)="onChosen($event)"
-          [idPrefix]="sectionIdPrefix() + '-channel'"
-        />
-      }
+        <div class="cp-actions">
+          <button cpButton type="button" variant="primary" [busy]="tracker.busy()" (click)="openChooser($event)">
+            Write the posts
+          </button>
+        </div>
 
-      @switch (tracker.phase().kind) {
-        @case ('submitting') {
-          <p class="cp-muted" role="status">Asking for your posts…</p>
+        <!-- A request still being written when the page was reopened, or after the drawer was closed on it. -->
+        @if (!choosing()) {
+          <ng-container [ngTemplateOutlet]="progress" />
         }
-        @case ('watching') {
-          <p class="cp-muted" role="status">Writing them now. This usually takes a few seconds.</p>
-        }
-      }
-
-      @if (tracker.connection() === 'degraded') {
-        <cp-notice tone="warning" role="status">
-          This is the last update we could get, so it may be behind what has actually happened.
-        </cp-notice>
-      }
-
-      @if (tracker.stopped()) {
-        <cp-notice tone="warning" role="status">
-          We stopped checking on your posts. They may still be on their way.
-          <button cpButton type="button" variant="secondary" size="sm" (click)="recheck()">Check again</button>
-        </cp-notice>
-      }
-
-      <div class="cp-actions">
-        <button cpButton type="button" variant="primary" [disabled]="!canAsk()" (click)="ask()">
-          {{ chosen().length === 1 ? 'Write the post' : 'Write the posts' }}
-        </button>
-        @if (hasPosts()) {
-          <button cpButton type="button" variant="text" (click)="closeChooser()">Not now</button>
-        }
-      </div>
-
-      @if (chosen().length === 0 && options().length > 0) {
-        <p class="cp-muted">Tick at least one channel to carry on.</p>
       }
     </cp-form-section>
   }
@@ -133,8 +97,10 @@
       <!-- The whole set, by the same rule as one post: the open edit, then what was accepted, then the newest.
            Offered to a reader too — copying and saving a file take nothing away. -->
       <div class="cp-actions">
-        @if (canWrite() && !showChooser() && options().length > 0) {
-          <button cpButton type="button" variant="secondary" (click)="openChooser()">Write another channel</button>
+        @if (canWrite() && options().length > 0) {
+          <button cpButton type="button" variant="secondary" (click)="openChooser($event)">
+            Write another channel
+          </button>
         }
         <button cpButton type="button" variant="text" (click)="copyAll()">
           {{ copiedAll() ? 'Copied all' : 'Copy all' }}
@@ -154,3 +120,102 @@
     />
   }
 }
+
+@if (canWrite()) {
+  <!-- A drawer, beside the posts it is for. What it holds is a few ticks and a request, nothing the creator typed, so
+       every way of closing it simply closes it — and a request already under way carries on behind it. -->
+  <cp-drawer
+    [open]="choosing()"
+    heading="Write the posts"
+    [description]="chooserIntro()"
+    size="wide"
+    (closeRequested)="closeChooser()"
+  >
+    @if (choosing()) {
+      <!-- The drawer's body does not space what it holds, so the parts of the task are stacked here. -->
+      <div class="chooser">
+        <!-- The page's own copy is behind the drawer's scrim, so what asking will spend is said here, where the button is. -->
+        <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
+
+        @if (requestProblem(); as problem) {
+          <cp-notice tone="error" role="alert">{{ problem }}</cp-notice>
+        }
+
+        @if (options().length === 0) {
+          <cp-notice role="note">
+            Every channel you write for already has a post here. Writing one again is on the post itself.
+          </cp-notice>
+        } @else {
+          <cp-choice-group
+            label="Channels"
+            [options]="options()"
+            [multiple]="true"
+            layout="fit"
+            [value]="chosen()"
+            (valueChange)="onChosen($event)"
+            [idPrefix]="sectionIdPrefix() + '-channel'"
+          />
+        }
+
+        <ng-container [ngTemplateOutlet]="progress" />
+
+        <!-- Always here while the drawer is, so a change in the count is heard when it is made. -->
+        @if (options().length > 0) {
+          <p class="cp-muted" role="status">{{ tracker.busy() ? '' : chosenSummary() }}</p>
+        }
+      </div>
+    }
+
+    <!-- aria-disabled rather than disabled: a disabled button drops focus to the body the moment it is pressed, and
+         the creator who pressed it is the one who most needs to hear what happens next. Busy for as long as the
+         request is out or being written, so the button itself shows that something is under way. -->
+    <button
+      cpDrawerActions
+      cpButton
+      type="button"
+      variant="primary"
+      [attr.aria-disabled]="canAsk() ? null : 'true'"
+      [busy]="tracker.busy()"
+      (click)="ask()"
+    >
+      @if (tracker.busy()) {
+        {{ tracker.phase().kind === 'submitting' ? 'Asking…' : 'Writing…' }}
+      } @else {
+        {{ askLabel() }}
+      }
+    </button>
+    <button cpDrawerActions cpButton type="button" variant="ghost" (click)="closeChooser()">Cancel</button>
+  </cp-drawer>
+}
+
+<!-- What is happening to a request, said where the creator is looking: in the drawer while it is open, on the page
+     once it is not. The status line is what is read; the shapes are aria-hidden. -->
+<ng-template #progress>
+  @switch (tracker.phase().kind) {
+    @case ('submitting') {
+      <p class="cp-muted" role="status">Asking for your posts…</p>
+    }
+    @case ('watching') {
+      <p class="cp-muted" role="status">Writing them now. This usually takes a few seconds.</p>
+    }
+  }
+
+  @if (tracker.connection() === 'degraded') {
+    <cp-notice tone="warning" role="status">
+      This is the last update we could get, so it may be behind what has actually happened.
+    </cp-notice>
+  }
+
+  @if (tracker.stopped()) {
+    <cp-notice tone="warning" role="status">
+      We stopped checking on your posts. They may still be on their way.
+      <button cpButton type="button" variant="secondary" size="sm" (click)="recheck()">Check again</button>
+    </cp-notice>
+  }
+
+  @if (tracker.busy()) {
+    <div class="arriving" aria-hidden="true">
+      <cp-skeleton shape="card" [count]="arriving()" />
+    </div>
+  }
+</ng-template>

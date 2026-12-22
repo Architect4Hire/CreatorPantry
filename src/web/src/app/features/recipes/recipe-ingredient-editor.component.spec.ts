@@ -1012,6 +1012,16 @@ describe('RecipeIngredientEditorComponent', () => {
       window.scrollTo(0, 0);
     });
 
+    it('scrolls with the list, not pinned, when its host sets the sticky position to static, as the recipe drawer does', async () => {
+      const fixture = await createFixture();
+      const element = host(fixture);
+      element.style.width = '70rem';
+      element.style.setProperty('--cp-sticky-position', 'static');
+      fixture.detectChanges();
+
+      expect(getComputedStyle(element.querySelector<HTMLElement>('.toolbar')!).position).toBe('static');
+    });
+
     it('offers one "Add ingredient" at a time: the toolbar one while empty, then one beneath the last line of each group', async () => {
       const fixture = await createFixture();
       const element = host(fixture);

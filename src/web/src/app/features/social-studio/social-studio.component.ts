@@ -18,7 +18,7 @@ import { combineLatest, map } from 'rxjs';
 import {
   CpButtonComponent,
   CpCardComponent,
-  CpDialogComponent,
+  CpDrawerComponent,
   CpFieldComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
@@ -59,6 +59,7 @@ import { WorkflowReturnNoticeComponent } from '../../shared/workflow-shell/workf
 import { SocialStudioHost, SocialStudioPart } from './social-studio-host';
 import { CONTEXT_ROUTE_PARAM, HANDOFF_ROUTES } from '../../shared/use-this-in/handoff-destinations';
 import { DamAssetPickerComponent } from '../dam/dam-asset-picker.component';
+import { ThemedDaysDrawerComponent } from '../workspace-settings/themed-days-drawer.component';
 import { SocialStudioRecentComponent } from './social-studio-recent.component';
 
 /**
@@ -208,7 +209,7 @@ function memoryFiling(): CreativeContextFilingStore {
     RouterLink,
     CpButtonComponent,
     CpCardComponent,
-    CpDialogComponent,
+    CpDrawerComponent,
     CpFieldComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
@@ -224,6 +225,7 @@ function memoryFiling(): CreativeContextFilingStore {
     RecipePickerComponent,
     ShellNavIconComponent,
     SocialStudioRecentComponent,
+    ThemedDaysDrawerComponent,
     WorkflowReturnNoticeComponent,
   ],
   templateUrl: './social-studio.component.html',
@@ -524,7 +526,9 @@ export class SocialStudioComponent {
 
   protected readonly dashboardLink = computed(() => ['/', this.workspaceSlug(), 'dashboard']);
   protected readonly startLink = computed(() => ['/', this.workspaceSlug(), 'social-studio']);
-  protected readonly themedDaysLink = computed(() => ['/', this.workspaceSlug(), 'settings', 'themed-days']);
+  /** Whether the themed days are open in their drawer, and whether they were just saved there. */
+  protected readonly themedDaysOpen = signal(false);
+  protected readonly themedDaysSaved = signal(false);
 
   constructor() {
     void this.memberships.ensureLoaded();
@@ -694,6 +698,20 @@ export class SocialStudioComponent {
     void this.open(owner, this.routeContextId());
   }
 
+  /** Opens the themed days beside the step. The button is focused first, so the drawer gives focus back to it. */
+  protected openThemedDays(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
+    this.themedDaysSaved.set(false);
+    this.themedDaysOpen.set(true);
+  }
+
+  /** The week was saved in the drawer: the days on offer are read again, and the creator is told. */
+  protected onThemedDaysSaved(): void {
+    this.themedDaysSaved.set(true);
+    this.announcement.set('Your themed days are saved.');
+    this.retryThemes();
+  }
+
   protected retryThemes(): void {
     void this.loadThemes(this.workspaceSlug());
   }
@@ -730,7 +748,9 @@ export class SocialStudioComponent {
     this.namedRecipe.set(recipe);
   }
 
-  protected openPicker(): void {
+  /** The button is focused first, so the drawer gives focus back to it when it closes. */
+  protected openPicker(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
     this.pictureAction.set({ status: 'idle' });
     this.picking.set(true);
   }

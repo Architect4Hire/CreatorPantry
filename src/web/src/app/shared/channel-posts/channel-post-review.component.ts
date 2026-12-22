@@ -6,6 +6,7 @@ import {
   CpGeneratedComponent,
   CpNoticeComponent,
   CpProgressComponent,
+  CpSkeletonComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
 } from '@creator-pantry/ui';
@@ -149,6 +150,7 @@ function lengthOf(
     CpGeneratedComponent,
     CpNoticeComponent,
     CpProgressComponent,
+    CpSkeletonComponent,
     CpStatusPillComponent,
   ],
   templateUrl: './channel-post-review.component.html',
@@ -240,6 +242,13 @@ export class ChannelPostReviewComponent {
     const channel = this.channel();
     return channel.accepted !== null && channel.isCurrent === false;
   });
+
+  /** Asks for this post to be written again. The button is aria-disabled, so a press it cannot honour does nothing. */
+  protected regenerate(): void {
+    if (this.working() || !this.canRegenerate()) return;
+
+    this.emit({ kind: 'regenerate' });
+  }
 
   protected emit(intent: ChannelPostIntent): void {
     this.intent.emit(intent);

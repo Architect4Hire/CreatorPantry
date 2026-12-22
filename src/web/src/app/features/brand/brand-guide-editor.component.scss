@@ -145,7 +145,7 @@ cp-notice {
   }
 
   .layout--navigable .nav {
-    position: sticky;
+    position: var(--cp-sticky-position, sticky);
     top: var(--cp-space-4);
     --cp-anchor-nav-direction: column;
   }

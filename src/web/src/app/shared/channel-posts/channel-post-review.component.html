@@ -60,6 +60,9 @@
 
   @if (busy().regenerating) {
     <p class="cp-muted" role="status">Writing this one again…</p>
+    <!-- The words that are coming, under the status that says so: the status line is what is read. The words above
+         stay as they are until the new ones land. -->
+    <div class="arriving" aria-hidden="true"><cp-skeleton shape="line" [count]="3" /></div>
   }
 
   @if (busy().saving) {
@@ -89,15 +92,18 @@
       @if (!isGenerated()) {
         <ng-container [ngTemplateOutlet]="decisions" />
       }
+      <!-- aria-disabled rather than disabled, so the creator who pressed it keeps focus while it works; busy for as
+           long as this post is being written, so the button itself shows it. -->
       <button
         cpButton
         type="button"
         variant="secondary"
         size="sm"
-        [disabled]="working() || !canRegenerate()"
-        (click)="emit({ kind: 'regenerate' })"
+        [attr.aria-disabled]="working() || !canRegenerate() ? 'true' : null"
+        [busy]="busy().regenerating"
+        (click)="regenerate()"
       >
-        Write it again
+        {{ busy().regenerating ? 'Writing…' : 'Write it again' }}
       </button>
     }
 

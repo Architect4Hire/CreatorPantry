@@ -37,7 +37,7 @@
   }
 
   .group-nav {
-    position: sticky;
+    position: var(--cp-sticky-position, sticky);
     top: var(--cp-sticky-below-bars);
     --cp-anchor-nav-direction: column;
   }
@@ -116,7 +116,7 @@
    fixed topbar, opaque, and above the steps. Not on a phone, where the room is worth more. */
 @container cp-editor (min-width: 40rem) {
   .toolbar {
-    position: sticky;
+    position: var(--cp-sticky-position, sticky);
     top: var(--cp-topbar-height);
     z-index: 2;
     padding-block: var(--cp-space-2);

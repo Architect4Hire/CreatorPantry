@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
@@ -34,6 +34,7 @@ import { RecipeService } from '../../services/recipe.service';
 import { ReferenceImageService } from '../../services/reference-image.service';
 import { SocialStudioDraftOwner, SocialStudioDraftService } from '../../services/social-studio-draft.service';
 import { WeeklyThemesService } from '../../services/weekly-themes.service';
+import { ThemedDaysDrawerComponent } from '../workspace-settings/themed-days-drawer.component';
 import { MyMembershipsState, WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import { ChannelPostRunState, emptyChannelPostRunState } from '../../shared/channel-posts/channel-post-run.component';
 import { SocialStudioComponent } from './social-studio.component';
@@ -68,6 +69,17 @@ const SPENT: AiAllowanceState = {
     packRemaining: 0,
   },
 };
+
+/** The themed days, which a spec that wants none sets to empty and back. */
+let themesNow: readonly WeeklyTheme[];
+
+/** The themed days' drawer, which mounts the whole themed days form: what the studio tells it is what is checked here. */
+@Component({ selector: 'cp-themed-days-drawer', template: '' })
+class StubThemedDaysDrawer {
+  readonly open = input(false);
+  readonly closed = output<void>();
+  readonly saved = output<void>();
+}
 
 const THEMES: readonly WeeklyTheme[] = [
   {
@@ -266,6 +278,7 @@ async function create(
   confirmAnswer = true;
   copied = [];
   assets = [asset('a-loaf', 'The loaf, torn open')];
+  themesNow = THEMES;
   options.setup?.();
 
   const neverAnswers = (): Observable<AiWatchOperationOutcome> => of<AiWatchOperationOutcome>();
@@ -330,7 +343,7 @@ async function create(
       },
       {
         provide: WeeklyThemesService,
-        useValue: { getWeek: () => Promise.resolve({ status: 'found' as const, themes: THEMES }) },
+        useValue: { getWeek: () => Promise.resolve({ status: 'found' as const, themes: themesNow }) },
       },
       {
         provide: DamAssetService,
@@ -370,7 +383,12 @@ async function create(
       },
       { provide: TextDownloadService, useValue: { save: () => true } },
     ],
-  }).compileComponents();
+  });
+  TestBed.overrideComponent(SocialStudioComponent, {
+    remove: { imports: [ThemedDaysDrawerComponent] },
+    add: { imports: [StubThemedDaysDrawer] },
+  });
+  await TestBed.compileComponents();
 
   harness = await RouterTestingHarness.create();
   if (options.url?.includes('/workflows/runs/')) await harness.navigateByUrl(options.url);
@@ -495,7 +513,13 @@ describe('SocialStudioComponent', () => {
     // The address is now the one that finds this work again — on this step — and the channels are offered.
     expect(TestBed.inject(Location).path()).toBe(`/${SLUG}/social-studio/context/ctx-1?step=about`);
     await next(2);
-    expect(root().querySelectorAll('input[type="checkbox"]').length).toBe(2);
+    expect(document.querySelector('input[type="checkbox"][value="instagram"]'))
+      .withContext('not on the page')
+      .toBeNull();
+
+    // One button on the step opens the channels in a drawer beside it.
+    await click('Write the posts');
+    expect(document.querySelectorAll('input[type="checkbox"]').length).toBe(2);
   });
 
   it('asks for posts about that piece of work, in this workspace, on the channels ticked', async () => {
@@ -504,9 +528,11 @@ describe('SocialStudioComponent', () => {
     await saved();
     await next(2);
 
-    root().querySelector<HTMLInputElement>('input[type="checkbox"][value="instagram"]')!.click();
+    await click('Write the posts');
+    document.querySelector<HTMLInputElement>('input[type="checkbox"][value="instagram"]')!.click();
     await settle();
-    await click('Write the post');
+    button('Write 1 post', document.body)!.click();
+    await settle();
 
     expect(posts.requests).toEqual([
       { slug: SLUG, request: { creativeContextId: 'ctx-1', channelKeys: ['instagram'] } },
@@ -525,7 +551,8 @@ describe('SocialStudioComponent', () => {
     expect(status?.textContent?.trim()).toBe('');
 
     await click('Choose a picture');
-    root().querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
+    // The drawer is moved to the page's body while it is open, so the library is looked for there.
+    document.querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
     await settle();
 
     expect(server.added.at(-1)?.source).toEqual({ kind: 'DamAsset', mediaAssetId: 'a-loaf' });
@@ -538,6 +565,32 @@ describe('SocialStudioComponent', () => {
     expect(button('Choose a picture')).not.toBeNull();
   });
 
+  it('opens the library in a drawer beside the step, not in a dialog, and gives focus back when it is closed', async () => {
+    await create();
+    await type('#cp-social-title', 'Loaf');
+    await saved();
+    await next();
+
+    expect(document.querySelector('[data-choose]')).toBeNull();
+
+    const open = button('Choose a picture')!;
+    open.click();
+    await settle();
+
+    const panel = document.querySelector('[role="dialog"][aria-modal="true"]')!;
+    expect(panel.querySelector('h2')?.textContent).toContain('Choose a picture');
+    expect(panel.querySelector('[data-choose="a-loaf"]')).not.toBeNull();
+    expect(root().querySelector('cp-dialog')).toBeNull();
+
+    Array.from(panel.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Cancel')!
+      .click();
+    await settle();
+
+    expect(document.activeElement).toBe(open);
+    expect(server.added.length).toBe(0);
+  });
+
   it('says so when a picture cannot be added, and leaves the work as it was', async () => {
     await create();
     await type('#cp-social-title', 'Loaf');
@@ -546,7 +599,8 @@ describe('SocialStudioComponent', () => {
     await next();
 
     await click('Choose a picture');
-    root().querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
+    // The drawer is moved to the page's body while it is open, so the library is looked for there.
+    document.querySelector<HTMLButtonElement>('[data-choose="a-loaf"]')!.click();
     await settle();
 
     expect(root().querySelector('[role="alert"]')?.textContent).toContain('can no longer be used');
@@ -574,6 +628,49 @@ describe('SocialStudioComponent', () => {
     // The day's notes are in effect, and said before any post is asked for.
     await next(2);
     expect(text()).toContain('standing notes are in effect');
+  });
+
+  it('opens the themed days in a drawer when there are none yet, not on a page of their own', async () => {
+    await create({ setup: () => (themesNow = []) });
+    const drawer = (): StubThemedDaysDrawer =>
+      harness.routeDebugElement!.query(By.directive(StubThemedDaysDrawer)).componentInstance;
+
+    expect(text()).toContain('You have no themed days yet.');
+    expect(root().querySelector('#cp-social-theme')).toBeNull();
+    expect(drawer().open()).toBeFalse();
+
+    const open = button('Set them up in themed days')!;
+    expect(open).not.toBeNull();
+    expect(root().querySelector('a[href*="themed-days"]')).withContext('not a page change').toBeNull();
+
+    open.click();
+    await settle();
+    expect(drawer().open()).toBeTrue();
+    expect(document.activeElement).toBe(open);
+
+    drawer().closed.emit();
+    await settle();
+    expect(drawer().open()).toBeFalse();
+  });
+
+  it('reads the themed days again and says so when they were saved in the drawer', async () => {
+    await create({ setup: () => (themesNow = []) });
+    const drawer = (): StubThemedDaysDrawer =>
+      harness.routeDebugElement!.query(By.directive(StubThemedDaysDrawer)).componentInstance;
+    expect(text()).not.toContain('Your themed days are saved.');
+
+    await click('Set them up in themed days');
+    themesNow = THEMES;
+    drawer().saved.emit();
+    drawer().closed.emit();
+    await settle();
+
+    expect(text()).toContain('Your themed days are saved.');
+    const offered = Array.from(root().querySelector<HTMLSelectElement>('#cp-social-theme')!.options).map((option) =>
+      option.textContent?.trim(),
+    );
+    expect(offered).toEqual(['No themed day', 'Monday — Meat-free Monday']);
+    expect(root().querySelector('[data-testid="announcement"], .cp-sr-only[role="status"]')).not.toBeNull();
   });
 
   // ---- reopened --------------------------------------------------------------------------------------
@@ -733,7 +830,9 @@ describe('SocialStudioComponent', () => {
       await settle();
 
       expect(root().querySelector('cp-ai-allowance-notice')?.textContent?.trim()).not.toBe('');
-      expect(button('Write it again', root().querySelector('cp-channel-post-review')!)!.disabled).toBeTrue();
+      expect(
+        button('Write it again', root().querySelector('cp-channel-post-review')!)!.getAttribute('aria-disabled'),
+      ).toBe('true');
     });
   });
 

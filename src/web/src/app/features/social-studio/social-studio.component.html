@@ -80,13 +80,14 @@
       }
 
       @if (canWrite() && shows('picture')) {
-        <cp-dialog
+        <!-- A drawer, beside the step it is for: choosing a picture is a task done about the page while still reading
+             it. It holds nothing the creator typed, so every way of closing it simply closes it. -->
+        <cp-drawer
           [open]="picking()"
-          title="Choose a picture"
+          heading="Choose a picture"
           description="Choose a picture already in this workspace’s library to go with these posts."
-          titleId="cp-social-picture-picker-title"
-          (closed)="closePicker()"
-          (keydown.escape)="closePicker()"
+          size="wide"
+          (closeRequested)="closePicker()"
         >
           <cp-dam-asset-picker
             [workspaceSlug]="workspaceSlug()"
@@ -94,8 +95,8 @@
             (chosen)="choosePicture($event)"
           />
 
-          <button cpDialogActions cpButton type="button" variant="ghost" (click)="closePicker()">Cancel</button>
-        </cp-dialog>
+          <button cpDrawerActions cpButton type="button" variant="ghost" (click)="closePicker()">Cancel</button>
+        </cp-drawer>
       }
     }
   }
@@ -192,7 +193,7 @@
             type="button"
             variant="secondary"
             [disabled]="pictureAction().status === 'working'"
-            (click)="openPicker()"
+            (click)="openPicker($event)"
           >
             {{ pictureReference() === null ? 'Choose a picture' : 'Choose a different picture' }}
           </button>
@@ -268,7 +269,9 @@
             @if (themeOptions().length === 0) {
               <p class="cp-muted">
                 You have no themed days yet.
-                <a [routerLink]="themedDaysLink()">Set them up in themed days</a>
+                <button cpButton type="button" variant="text" size="sm" (click)="openThemedDays($event)">
+                  Set them up in themed days
+                </button>
               </p>
             } @else {
               <cp-field label="Themed day" forId="cp-social-theme">
@@ -284,6 +287,20 @@
             }
           }
         }
+
+        <!-- Said where the creator is looking: the drawer has closed on a save, and the days now offered above are
+             the only other sign. Always here, holding words only once there is something to say. -->
+        <cp-notice tone="success" role="status" [quiet]="!themedDaysSaved()">
+          @if (themedDaysSaved()) {
+            Your themed days are saved.
+          }
+        </cp-notice>
+
+        <cp-themed-days-drawer
+          [open]="themedDaysOpen()"
+          (saved)="onThemedDaysSaved()"
+          (closed)="themedDaysOpen.set(false)"
+        />
       </cp-form-section>
     }
 

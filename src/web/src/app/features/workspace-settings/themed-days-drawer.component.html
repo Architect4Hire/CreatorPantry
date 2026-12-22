@@ -1,0 +1,12 @@
+<cp-drawer
+  [open]="open()"
+  heading="Themed days"
+  description="A standing idea for a day of your week. Posts for a themed day follow its theme."
+  size="wide"
+  (closeRequested)="requestClose()"
+>
+  <!-- Mounted only while open, so each opening reads the week again rather than showing what it held last time. -->
+  @if (open()) {
+    <cp-themed-days [embedded]="true" (saved)="onSaved()" />
+  }
+</cp-drawer>
