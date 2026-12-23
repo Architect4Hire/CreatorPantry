@@ -180,7 +180,7 @@ describe('CpChoiceGroupComponent', () => {
     expect(el.querySelector('.tiles')!.classList).toContain('fit');
   });
 
-  it('joins short options in one segmented bar when asked: the same radios, the picked one filled and edged', () => {
+  it('joins short options in one segmented bar when asked: the same radios, the picked one a solid fill, no edge', () => {
     mount((h) => {
       h.layout.set('segmented');
       h.options.set([
@@ -194,7 +194,7 @@ describe('CpChoiceGroupComponent', () => {
     const bar = el.querySelector('.tiles')!;
     expect(bar.classList).toContain('segmented');
     expect(bar.getAttribute('role')).toBe('radiogroup');
-    // Side by side, each a full-size target, no radio dot and no tick: the picked one says so with its fill and edge.
+    // Side by side, each a full-size target, no radio dot and no tick: the picked one says so with its fill alone.
     expect(tile('yield').getBoundingClientRect().left).toBeGreaterThan(tile('factor').getBoundingClientRect().left);
     expect(tile('factor').getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
     expect(el.querySelector('.mark')).toBeNull();

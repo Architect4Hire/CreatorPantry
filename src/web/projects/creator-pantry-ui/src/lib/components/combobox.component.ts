@@ -109,7 +109,7 @@ export function cpComboboxResultsLabel(count: number): string {
       :host input[role='combobox'] {
         padding-inline-end: 2.5rem;
       }
-      /* Drawn as a select draws its caret — two gradient triangles in the muted ink, the same size and the same
+      /* Drawn as a select draws its caret — one conic-gradient triangle in the muted ink, the same size and the same
          distance from the edge — so a picker with typing and a picker without it look alike. Never a pointer
          target of its own. */
       .caret {
@@ -119,13 +119,8 @@ export function cpComboboxResultsLabel(count: number): string {
         inset-block-start: calc((100% - 0.35rem) * 0.52);
         width: 0.7rem;
         height: 0.35rem;
-        background-image:
-          linear-gradient(45deg, transparent 50%, var(--cp-combobox-caret) 50%),
-          linear-gradient(135deg, var(--cp-combobox-caret) 50%, transparent 50%);
-        background-position:
-          0 0,
-          0.35rem 0;
-        background-size: 0.35rem 0.35rem;
+        background-image: conic-gradient(from -45deg at 50% 100%, var(--cp-combobox-caret) 0 90deg, transparent 90deg);
+        background-size: 100% 100%;
         background-repeat: no-repeat;
         pointer-events: none;
         transition: transform 0.15s ease;
