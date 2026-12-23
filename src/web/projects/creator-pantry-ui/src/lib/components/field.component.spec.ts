@@ -72,8 +72,9 @@ describe('CpFieldComponent', () => {
       try {
         const style = getComputedStyle(fixture.nativeElement.querySelector('#prep') as HTMLElement);
 
-        // Four wedges — an up pair and a down pair — in a background image, so they follow the theme.
-        expect(style.backgroundImage.match(/linear-gradient/g)?.length).toBe(4);
+        // Two triangles — one up, one down, each a single conic wedge with no seam — in a background image, so
+        // they follow the theme.
+        expect(style.backgroundImage.match(/conic-gradient/g)?.length).toBe(2);
         // Room for them, so a long value never runs under the arrows.
         expect(parseFloat(style.paddingInlineEnd)).toBeGreaterThanOrEqual(40);
         expect(style.position).toBe('relative');
