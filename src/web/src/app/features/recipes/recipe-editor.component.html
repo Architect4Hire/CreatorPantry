@@ -11,21 +11,23 @@
         <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
       </cp-page-head>
     }
-    <!-- The shape of the page that is coming (APP-003). The silhouettes are aria-hidden, so the one thing said
+    <cp-page-body [scrolls]="!host">
+      <!-- The shape of the page that is coming (APP-003). The silhouettes are aria-hidden, so the one thing said
          is the status line above, outside the busy region. A host puts the form on a card of its own. -->
-    <div class="loading" aria-busy="true">
-      @if (host) {
-        <cp-skeleton shape="line" [count]="6" />
-      } @else {
-        <cp-skeleton class="loading-facts" shape="line" />
-        <cp-card class="editor-card">
-          <div class="loading-card">
-            <cp-skeleton class="loading-tabs" shape="line" />
-            <cp-skeleton shape="line" [count]="10" />
-          </div>
-        </cp-card>
-      }
-    </div>
+      <div class="loading" aria-busy="true">
+        @if (host) {
+          <cp-skeleton shape="line" [count]="6" />
+        } @else {
+          <cp-skeleton class="loading-facts" shape="line" />
+          <cp-card class="editor-card">
+            <div class="loading-card">
+              <cp-skeleton class="loading-tabs" shape="line" />
+              <cp-skeleton shape="line" [count]="10" />
+            </div>
+          </cp-card>
+        }
+      </div>
+    </cp-page-body>
   }
   @case ('not_found') {
     <!-- No title of its own in this state, so the page's one h1 is the route's name. -->
@@ -35,11 +37,17 @@
         <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
       </cp-page-head>
     }
-    <cp-empty-state title="Recipe not found" description="It may have been removed, or the link is incorrect." icon="⚠">
-      <div cpEmptyStateActions>
-        <a cpButton [routerLink]="['/', workspaceSlug, 'recipes']">Back to recipes</a>
-      </div>
-    </cp-empty-state>
+    <cp-page-body [scrolls]="!host">
+      <cp-empty-state
+        title="Recipe not found"
+        description="It may have been removed, or the link is incorrect."
+        icon="⚠"
+      >
+        <div cpEmptyStateActions>
+          <a cpButton [routerLink]="['/', workspaceSlug, 'recipes']">Back to recipes</a>
+        </div>
+      </cp-empty-state>
+    </cp-page-body>
   }
   @case ('unavailable') {
     <!-- No title of its own in this state, so the page's one h1 is the route's name. -->
@@ -49,11 +57,13 @@
         <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
       </cp-page-head>
     }
-    <cp-empty-state title="Couldn't load this recipe" description="Check your connection and try again." icon="⚠">
-      <div cpEmptyStateActions>
-        <button cpButton (click)="retryLoad()">Try again</button>
-      </div>
-    </cp-empty-state>
+    <cp-page-body [scrolls]="!host">
+      <cp-empty-state title="Couldn't load this recipe" description="Check your connection and try again." icon="⚠">
+        <div cpEmptyStateActions>
+          <button cpButton (click)="retryLoad()">Try again</button>
+        </div>
+      </cp-empty-state>
+    </cp-page-body>
   }
   @case ('ready') {
     @if (host) {
@@ -185,261 +195,263 @@
           </button>
         </ng-container>
       </cp-page-head>
-
-      <!-- What a cook checks before starting, as saved: see savedFacts. The yield is the creator's own words, and
+      <cp-page-body>
+        <!-- What a cook checks before starting, as saved: see savedFacts. The yield is the creator's own words, and
          the serving count a fact of its own beside it; Total is the stored total. A recipe being created has
          none yet, so there is no strip. -->
-      @if (savedFacts().length > 0) {
-        <dl cpFacts layout="across" class="recipe-facts">
-          @for (fact of savedFacts(); track fact.label) {
-            <div cpFact [label]="fact.label">{{ fact.value }}</div>
-          }
-        </dl>
-      }
+        @if (savedFacts().length > 0) {
+          <dl cpFacts layout="across" class="recipe-facts">
+            @for (fact of savedFacts(); track fact.label) {
+              <div cpFact [label]="fact.label">{{ fact.value }}</div>
+            }
+          </dl>
+        }
 
-      <!-- The discard confirmation is a SweetAlert2 modal raised by ConfirmService, not markup here: it has to
+        <!-- The discard confirmation is a SweetAlert2 modal raised by ConfirmService, not markup here: it has to
          outlive this view, because the router asks for it while navigating away from it. -->
 
-      <!-- Announced here rather than in the history panel: a restore switches the creator back to this tab, so
+        <!-- Announced here rather than in the history panel: a restore switches the creator back to this tab, so
          the panel that raised it is no longer what they are looking at. Always in the DOM, never created
          alongside its own text — a live region inserted already populated is not reliably announced, and
          this banner is the only confirmation a restore gets. -->
-      <cp-notice
-        role="status"
-        [quiet]="notice() === null"
-        [tone]="(notice()?.isProblem ?? false) ? 'error' : 'neutral'"
-      >
-        {{ notice()?.text }}
+        <cp-notice
+          role="status"
+          [quiet]="notice() === null"
+          [tone]="(notice()?.isProblem ?? false) ? 'error' : 'neutral'"
+        >
+          {{ notice()?.text }}
 
-        <!-- The copy exists whether or not the creator followed it, so the way back to it is a link, never a
+          <!-- The copy exists whether or not the creator followed it, so the way back to it is a link, never a
            button that would make a second one. -->
-        @if (notice()?.recipeLink; as copy) {
-          <a cpButton variant="secondary" size="sm" [routerLink]="['/', workspaceSlug, 'recipes', copy.recipeId]">
-            Open {{ copy.title }}
-          </a>
-        }
-      </cp-notice>
-
-      <!-- Shelved, not deleted — and the banner says what is still true rather than only what is off. It is the
-         one place the way back lives, so it is never conditional on a role: a Contributor who opens an
-         archived recipe still learns why editing is off. -->
-      @if (isArchived()) {
-        <cp-notice id="recipe-archived-banner" tone="warning" glyph="⚑" role="status">
-          <span>
-            <strong>Archived — shelved, not deleted.</strong> Every version, tag and photo is still here, and the
-            history and comparisons still work. Editing is off until you bring it back, and it stays out of your library
-            unless you filter for Archived.
-          </span>
-
-          @if (canArchive()) {
-            <button
-              cpButton
-              variant="secondary"
-              type="button"
-              [disabled]="lifecycleWorking()"
-              [busy]="lifecycleWorking()"
-              (click)="setArchived(false)"
-            >
-              {{ lifecycleWorking() ? 'Bringing it back…' : 'Bring it back' }}
-            </button>
+          @if (notice()?.recipeLink; as copy) {
+            <a cpButton variant="secondary" size="sm" [routerLink]="['/', workspaceSlug, 'recipes', copy.recipeId]">
+              Open {{ copy.title }}
+            </a>
           }
         </cp-notice>
-      }
 
-      @switch (lifecycleState().status) {
-        @case ('conflict') {
-          <cp-notice tone="error" role="alert">
-            This recipe changed elsewhere since you loaded it, so nothing was moved.
-            <button cpButton variant="secondary" type="button" (click)="reloadAfterConflict()">Reload latest</button>
+        <!-- Shelved, not deleted — and the banner says what is still true rather than only what is off. It is the
+         one place the way back lives, so it is never conditional on a role: a Contributor who opens an
+         archived recipe still learns why editing is off. -->
+        @if (isArchived()) {
+          <cp-notice id="recipe-archived-banner" tone="warning" glyph="⚑" role="status">
+            <span>
+              <strong>Archived — shelved, not deleted.</strong> Every version, tag and photo is still here, and the
+              history and comparisons still work. Editing is off until you bring it back, and it stays out of your
+              library unless you filter for Archived.
+            </span>
+
+            @if (canArchive()) {
+              <button
+                cpButton
+                variant="secondary"
+                type="button"
+                [disabled]="lifecycleWorking()"
+                [busy]="lifecycleWorking()"
+                (click)="setArchived(false)"
+              >
+                {{ lifecycleWorking() ? 'Bringing it back…' : 'Bring it back' }}
+              </button>
+            }
           </cp-notice>
         }
-        @case ('forbidden') {
-          <cp-notice tone="error" role="alert">Archiving a recipe needs the Editor role in this workspace.</cp-notice>
-        }
-        @case ('not_found') {
-          <cp-notice tone="error" role="alert">This recipe could not be found.</cp-notice>
-        }
-        @case ('unavailable') {
-          <cp-notice tone="error" role="alert">
-            Couldn't move this recipe. Check your connection and try again.
-          </cp-notice>
-        }
-      }
 
-      <ng-container *ngTemplateOutlet="saveNotices" />
+        @switch (lifecycleState().status) {
+          @case ('conflict') {
+            <cp-notice tone="error" role="alert">
+              This recipe changed elsewhere since you loaded it, so nothing was moved.
+              <button cpButton variant="secondary" type="button" (click)="reloadAfterConflict()">Reload latest</button>
+            </cp-notice>
+          }
+          @case ('forbidden') {
+            <cp-notice tone="error" role="alert">Archiving a recipe needs the Editor role in this workspace.</cp-notice>
+          }
+          @case ('not_found') {
+            <cp-notice tone="error" role="alert">This recipe could not be found.</cp-notice>
+          }
+          @case ('unavailable') {
+            <cp-notice tone="error" role="alert">
+              Couldn't move this recipe. Check your connection and try again.
+            </cp-notice>
+          }
+        }
 
-      <cp-card class="editor-card" [attr.inert]="saving() ? '' : null">
-        <!-- Said in words, above the tabs, because in create mode the tabs it names are not on screen at all:
+        <ng-container *ngTemplateOutlet="saveNotices" />
+
+        <cp-card class="editor-card" [attr.inert]="saving() ? '' : null">
+          <!-- Said in words, above the tabs, because in create mode the tabs it names are not on screen at all:
              there is no tablist to put it under. Plain text rather than a tooltip, and not a live region — see
              lockedAreaNotice. The Tools control in the page head is described by it too. Create mode only; the
              sentence is empty once the recipe exists. -->
-        @if (isCreateMode && lockedAreaNotice) {
-          <p class="area-lock-note" id="recipe-area-lock-note">
-            <span class="area-lock-icon" aria-hidden="true">⚑</span>
-            <span>{{ lockedAreaNotice }}</span>
-          </p>
-        }
+          @if (isCreateMode && lockedAreaNotice) {
+            <p class="area-lock-note" id="recipe-area-lock-note">
+              <span class="area-lock-icon" aria-hidden="true">⚑</span>
+              <span>{{ lockedAreaNotice }}</span>
+            </p>
+          }
 
-        <!-- One row of tabs, all at the same level. General, Ingredients and Instructions are the form one Save
+          <!-- One row of tabs, all at the same level. General, Ingredients and Instructions are the form one Save
              writes; Media, History, Test kitchen, Readiness and Publish read a saved recipe — the calculators
              refuse to run while the form is dirty, so they must not sit inline beside edits they structurally
              cannot see. A field error can land on a tab nobody is looking at; revealFirstFieldError() selects the
              tab holding the field, and the panels keep their content mounted once opened, so an edit in one is
              never lost by looking at another. -->
-        <cp-tabs [tabs]="tabs" ariaLabel="Recipe sections" [(selectedId)]="selectedTabId">
-          <cp-tab-panel id="general">
-            <ng-container *ngTemplateOutlet="requiredLegend" />
+          <cp-tabs [tabs]="tabs" ariaLabel="Recipe sections" [(selectedId)]="selectedTabId">
+            <cp-tab-panel id="general">
+              <ng-container *ngTemplateOutlet="requiredLegend" />
 
-            <!-- Four sections rather than four more tabs: each is short, and they are read together when
+              <!-- Four sections rather than four more tabs: each is short, and they are read together when
                  a creator is setting a recipe up. -->
-            <!-- The same nav the Ingredients and Instructions tabs use, over this tab's four sections. A gutter
+              <!-- The same nav the Ingredients and Instructions tabs use, over this tab's four sections. A gutter
                  beside them when the editor is wide, a wrapping row above them when it is not: see
                  .general-layout. Every section stays rendered, so the nav only scrolls and focuses. -->
-            <div class="general-layout">
-              <!-- Two navs, one shown at a time (see .general-layout): four links in a row for a phone, where this tab is
+              <div class="general-layout">
+                <!-- Two navs, one shown at a time (see .general-layout): four links in a row for a phone, where this tab is
                  several screens long, and two in a gutter for a wide editor, where the three short sections are
                  a screen apart at most. Same name, because only one is ever in the accessibility tree. -->
-              <cp-anchor-nav
-                class="general-nav"
-                ariaLabel="Sections of this tab"
-                [items]="generalSectionNav"
-                [activeTargetId]="activeGeneralSectionId()"
-                (activated)="onGeneralNavActivated($event)"
-              />
-              <cp-anchor-nav
-                class="general-nav-wide"
-                ariaLabel="Sections of this tab"
-                [items]="generalWideNav"
-                [activeTargetId]="activeGeneralWideTargetId()"
-                (activated)="onGeneralNavActivated($event)"
-              />
-              <div class="tab-sections" #generalSections>
-                <cp-recipe-details-section />
+                <cp-anchor-nav
+                  class="general-nav"
+                  ariaLabel="Sections of this tab"
+                  [items]="generalSectionNav"
+                  [activeTargetId]="activeGeneralSectionId()"
+                  (activated)="onGeneralNavActivated($event)"
+                />
+                <cp-anchor-nav
+                  class="general-nav-wide"
+                  ariaLabel="Sections of this tab"
+                  [items]="generalWideNav"
+                  [activeTargetId]="activeGeneralWideTargetId()"
+                  (activated)="onGeneralNavActivated($event)"
+                />
+                <div class="tab-sections" #generalSections>
+                  <cp-recipe-details-section />
 
-                <cp-recipe-notes-section />
+                  <cp-recipe-notes-section />
 
-                <cp-recipe-timing-section />
+                  <cp-recipe-timing-section />
 
-                <!-- Its own section rather than four more cells in the timing grid. Two things were wrong with that:
+                  <!-- Its own section rather than four more cells in the timing grid. Two things were wrong with that:
            yield fields interleaved with time fields in one auto-fitting row, and — the substantive one — the
            only structured amount a recipe could record was a measured batch, so a creator had no way at all to
            say how many people it feeds. "Serves" is that field, and it is first here because it is the yield
            most recipes state. -->
-                <cp-recipe-yield-section />
+                  <cp-recipe-yield-section />
+                </div>
               </div>
-            </div>
-          </cp-tab-panel>
-
-          <cp-tab-panel id="ingredients">
-            <ng-container *ngTemplateOutlet="requiredLegend" />
-
-            <!-- The problem goes to the section rather than being drawn here: cp-form-section announces it and
-           describes the section by it, so the section revealFirstFieldError focuses reads its heading and then
-           the reason on arrival. The same pairing CpFieldComponent uses for an ordinary field. -->
-            <ng-container *ngTemplateOutlet="ingredientsSection" />
-          </cp-tab-panel>
-
-          <cp-tab-panel id="instructions">
-            <ng-container *ngTemplateOutlet="requiredLegend" />
-
-            <!-- The same pairing as the Ingredients section above, for the method's own one sentence. -->
-            <cp-recipe-instructions-section />
-          </cp-tab-panel>
-
-          @if (!isCreateMode) {
-            <cp-tab-panel id="media">
-              <!-- Mounted lazily by the tab. recipeId is non-null here — the tab is disabled entirely in create
-             mode. The panel reads and changes links only; the recipe and its token belong to this component,
-             which applies whatever recipe a link or unlink returns. -->
-              <cp-recipe-media
-                [workspaceSlug]="workspaceSlug"
-                [recipeId]="recipeIdOrEmpty"
-                [links]="savedAssetLinks()"
-                [steps]="mediaSteps()"
-                [concurrencyToken]="concurrencyToken()"
-                [editorIsDirty]="isDirty()"
-                [canChange]="canChangeMedia()"
-                [isArchived]="isArchived()"
-                (changed)="onMediaChanged($event)"
-                (reloadRequested)="onMediaReloadRequested()"
-              />
             </cp-tab-panel>
 
-            <cp-tab-panel id="tests">
-              <!-- Mounted lazily by the tab. Unlike Readiness it is offered while the form is dirty, because
+            <cp-tab-panel id="ingredients">
+              <ng-container *ngTemplateOutlet="requiredLegend" />
+
+              <!-- The problem goes to the section rather than being drawn here: cp-form-section announces it and
+           describes the section by it, so the section revealFirstFieldError focuses reads its heading and then
+           the reason on arrival. The same pairing CpFieldComponent uses for an ordinary field. -->
+              <ng-container *ngTemplateOutlet="ingredientsSection" />
+            </cp-tab-panel>
+
+            <cp-tab-panel id="instructions">
+              <ng-container *ngTemplateOutlet="requiredLegend" />
+
+              <!-- The same pairing as the Ingredients section above, for the method's own one sentence. -->
+              <cp-recipe-instructions-section />
+            </cp-tab-panel>
+
+            @if (!isCreateMode) {
+              <cp-tab-panel id="media">
+                <!-- Mounted lazily by the tab. recipeId is non-null here — the tab is disabled entirely in create
+             mode. The panel reads and changes links only; the recipe and its token belong to this component,
+             which applies whatever recipe a link or unlink returns. -->
+                <cp-recipe-media
+                  [workspaceSlug]="workspaceSlug"
+                  [recipeId]="recipeIdOrEmpty"
+                  [links]="savedAssetLinks()"
+                  [steps]="mediaSteps()"
+                  [concurrencyToken]="concurrencyToken()"
+                  [editorIsDirty]="isDirty()"
+                  [canChange]="canChangeMedia()"
+                  [isArchived]="isArchived()"
+                  (changed)="onMediaChanged($event)"
+                  (reloadRequested)="onMediaReloadRequested()"
+                />
+              </cp-tab-panel>
+
+              <cp-tab-panel id="tests">
+                <!-- Mounted lazily by the tab. Unlike Readiness it is offered while the form is dirty, because
              reading what earlier cooks found does not depend on what is unsaved; the panel itself refuses
              to *record* a test until the edits are saved, since a test is filed against the saved version.
              Nothing here changes the recipe, so there is no token to quote and nothing to apply back. -->
-              <cp-recipe-test-kitchen
-                [workspaceSlug]="workspaceSlug"
-                [recipeId]="recipeIdOrEmpty"
-                [versionNumber]="currentVersionNumber()"
-                [editorIsDirty]="isDirty()"
-                (versionActivated)="onTestVersionActivated()"
-              />
-            </cp-tab-panel>
-          }
-        </cp-tabs>
-      </cp-card>
+                <cp-recipe-test-kitchen
+                  [workspaceSlug]="workspaceSlug"
+                  [recipeId]="recipeIdOrEmpty"
+                  [versionNumber]="currentVersionNumber()"
+                  [editorIsDirty]="isDirty()"
+                  (versionActivated)="onTestVersionActivated()"
+                />
+              </cp-tab-panel>
+            }
+          </cp-tabs>
+        </cp-card>
 
-      <!-- Said once per form tab rather than on each field: three fields across the three form tabs are required
+        <!-- Said once per form tab rather than on each field: three fields across the three form tabs are required
            and the other sixteen are not, so marking the optional ones would be marking almost everything — and
            marking one of them makes the rest read as required by contrast. -->
-      <ng-template #requiredLegend>
-        <p class="required-legend">
-          Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are required.
-        </p>
-      </ng-template>
+        <ng-template #requiredLegend>
+          <p class="required-legend">
+            Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are
+            required.
+          </p>
+        </ng-template>
 
-      <!-- The version history, opened from the History control in the page head. Mounted the first time it is opened
+        <!-- The version history, opened from the History control in the page head. Mounted the first time it is opened
          and kept, so the history and any comparison are fetched once rather than on every recipe load. Reading is
          all the panel does on its own; restoring is a command it raises and this component applies, because the
          recipe and its token belong here. A restore shuts the drawer, so the creator lands on the form it
          changed. Nothing in it is an edit, so closing has nothing to confirm. -->
-      @if (!isCreateMode) {
-        <cp-drawer
-          [open]="historyOpen()"
-          heading="History"
-          description="Every saved version of this recipe. Restoring one writes a new version; the others stay."
-          size="wide"
-          closeLabel="Close history"
-          (closeRequested)="closeHistory()"
-        >
-          @if (historyMounted()) {
-            <cp-recipe-history
-              [workspaceSlug]="workspaceSlug"
-              [recipeId]="recipeIdOrEmpty"
-              [concurrencyToken]="concurrencyToken()"
-              [editorIsDirty]="isDirty()"
-              [recipeTitle]="form.title()"
-              (restored)="onVersionRestored($event)"
-              (duplicated)="onRecipeDuplicated($event)"
-              (reloadRequested)="onHistoryReloadRequested()"
-            />
-          }
-        </cp-drawer>
-      }
+        @if (!isCreateMode) {
+          <cp-drawer
+            [open]="historyOpen()"
+            heading="History"
+            description="Every saved version of this recipe. Restoring one writes a new version; the others stay."
+            size="wide"
+            closeLabel="Close history"
+            (closeRequested)="closeHistory()"
+          >
+            @if (historyMounted()) {
+              <cp-recipe-history
+                [workspaceSlug]="workspaceSlug"
+                [recipeId]="recipeIdOrEmpty"
+                [concurrencyToken]="concurrencyToken()"
+                [editorIsDirty]="isDirty()"
+                [recipeTitle]="form.title()"
+                (restored)="onVersionRestored($event)"
+                (duplicated)="onRecipeDuplicated($event)"
+                (reloadRequested)="onHistoryReloadRequested()"
+              />
+            }
+          </cp-drawer>
+        }
 
-      <!-- The tools that read the saved recipe, opened from the Tools control in the page head. The drawer owns what
+        <!-- The tools that read the saved recipe, opened from the Tools control in the page head. The drawer owns what
          is open and what has been mounted; the apply of a calculation is the editor's, because the recipe and
          its concurrency token belong here. -->
-      @if (!isCreateMode) {
-        <cp-recipe-tools-drawer
-          [workspaceSlug]="workspaceSlug"
-          [recipeId]="recipeIdOrEmpty"
-          [currentVersionNumber]="currentVersionNumber()"
-          [currentVersionId]="currentVersionId()"
-          [savedIngredientGroups]="form.ingredientGroups()"
-          [savedInstructionGroups]="savedInstructionGroups()"
-          [savedYieldQuantity]="savedYieldQuantity()"
-          [savedYieldText]="savedYieldText()"
-          [savedYieldUnitId]="savedYieldUnitId()"
-          [editorIsDirty]="isDirty()"
-          (unitConversionApplyRequested)="onUnitConversionApplyRequested($event)"
-          (temperatureApplyRequested)="onTemperatureApplyRequested($event)"
-          (yieldApplyRequested)="onYieldApplyRequested($event)"
-        />
-      }
+        @if (!isCreateMode) {
+          <cp-recipe-tools-drawer
+            [workspaceSlug]="workspaceSlug"
+            [recipeId]="recipeIdOrEmpty"
+            [currentVersionNumber]="currentVersionNumber()"
+            [currentVersionId]="currentVersionId()"
+            [savedIngredientGroups]="form.ingredientGroups()"
+            [savedInstructionGroups]="savedInstructionGroups()"
+            [savedYieldQuantity]="savedYieldQuantity()"
+            [savedYieldText]="savedYieldText()"
+            [savedYieldUnitId]="savedYieldUnitId()"
+            [editorIsDirty]="isDirty()"
+            (unitConversionApplyRequested)="onUnitConversionApplyRequested($event)"
+            (temperatureApplyRequested)="onTemperatureApplyRequested($event)"
+            (yieldApplyRequested)="onYieldApplyRequested($event)"
+          />
+        }
+      </cp-page-body>
     }
   }
 }

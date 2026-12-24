@@ -15,145 +15,147 @@
     }
   </ng-container>
 </cp-page-head>
+<cp-page-body>
+  <!-- Always present, and outside the busy region (APP-003): one place the page says what is still loading, and a change of its words is what a screen reader announces. -->
+  <p class="cp-sr-only" role="status" aria-live="polite">{{
+    state().status === 'loading' ? 'Loading the prompt…' : ''
+  }}</p>
 
-<!-- Always present, and outside the busy region (APP-003): one place the page says what is still loading, and a change of its words is what a screen reader announces. -->
-<p class="cp-sr-only" role="status" aria-live="polite">{{
-  state().status === 'loading' ? 'Loading the prompt…' : ''
-}}</p>
+  @switch (state().status) {
+    @case ('loading') {
+      <!-- The page as it will arrive: the prompt's card, then the one about using it again. -->
+      <div class="loading" aria-busy="true">
+        <cp-card><cp-skeleton shape="line" [count]="4" /></cp-card>
+        <cp-card><cp-skeleton shape="line" [count]="2" /></cp-card>
+      </div>
+    }
+    @case ('not_found') {
+      <cp-card>
+        <cp-notice tone="error" role="alert">We couldn't find this prompt.</cp-notice>
+      </cp-card>
+    }
+    @case ('error') {
+      <cp-card>
+        <cp-notice tone="error" role="alert">
+          The prompt couldn't be loaded right now.
+          <button cpButton type="button" variant="secondary" size="sm" (click)="retry()">Try again</button>
+        </cp-notice>
+      </cp-card>
+    }
+    @case ('ready') {
+      @if (prompt(); as shown) {
+        <!-- Always present, so what Copy just did is announced reliably. -->
+        <cp-notice
+          class="outcome"
+          role="status"
+          [quiet]="copyMessage() === ''"
+          [tone]="copyFailed() ? 'error' : 'success'"
+          >{{ copyMessage() }}</cp-notice
+        >
 
-@switch (state().status) {
-  @case ('loading') {
-    <!-- The page as it will arrive: the prompt's card, then the one about using it again. -->
-    <div class="loading" aria-busy="true">
-      <cp-card><cp-skeleton shape="line" [count]="4" /></cp-card>
-      <cp-card><cp-skeleton shape="line" [count]="2" /></cp-card>
-    </div>
-  }
-  @case ('not_found') {
-    <cp-card>
-      <cp-notice tone="error" role="alert">We couldn't find this prompt.</cp-notice>
-    </cp-card>
-  }
-  @case ('error') {
-    <cp-card>
-      <cp-notice tone="error" role="alert">
-        The prompt couldn't be loaded right now.
-        <button cpButton type="button" variant="secondary" size="sm" (click)="retry()">Try again</button>
-      </cp-notice>
-    </cp-card>
-  }
-  @case ('ready') {
-    @if (prompt(); as shown) {
-      <!-- Always present, so what Copy just did is announced reliably. -->
-      <cp-notice
-        class="outcome"
-        role="status"
-        [quiet]="copyMessage() === ''"
-        [tone]="copyFailed() ? 'error' : 'success'"
-        >{{ copyMessage() }}</cp-notice
-      >
-
-      @if (reuseProblem(); as problem) {
-        <cp-notice class="problem" tone="error" role="alert">{{ problem }}</cp-notice>
-      }
-
-      <cp-topic-card heading="The prompt" headingId="prompt-text-heading">
-        <p class="prompt-text">{{ shown.text }}</p>
-        <p class="hint" id="prompt-json-hint">The JSON file also holds where the prompt came from.</p>
-
-        <div cpTopicCardActions class="cp-actions">
-          <button cpButton type="button" variant="secondary" (click)="copy()">Copy prompt</button>
-          @if (textDownloadUrl(); as href) {
-            <a cpButton variant="secondary" [href]="href">Download as text</a>
-          }
-          @if (recordDownloadUrl(); as href) {
-            <a cpButton variant="secondary" [href]="href" aria-describedby="prompt-json-hint">Download as JSON</a>
-          }
-        </div>
-      </cp-topic-card>
-
-      <cp-topic-card heading="Use it again" headingId="prompt-reuse-heading">
-        <p class="plain">
-          Start something new in Image Studio with a copy of these words. The prompt saved here stays exactly as it is.
-        </p>
-
-        <!-- Always present, so its words change rather than arrive with it (AU.7): said only while the access is
-             still being read, which is every answer but the three below. -->
-        @let access = reuseAccess();
-        <p class="cp-sr-only" role="status">
-          {{
-            access === 'view_only' || access === 'unknown' || access === 'allowed'
-              ? ''
-              : 'Checking what you can do here…'
-          }}
-        </p>
-        @switch (access) {
-          @case ('view_only') {
-            <cp-notice role="note">
-              You have view-only access to this workspace, so you can't make pictures from this. You can still copy or
-              download it.
-            </cp-notice>
-          }
-          @case ('unknown') {
-            <cp-notice tone="warning" role="status">
-              We couldn't check what you can do in this workspace.
-              <button cpButton type="button" variant="secondary" size="sm" (click)="retryMemberships()"
-                >Try again</button
-              >
-            </cp-notice>
-          }
-          @case ('allowed') {}
-          @default {
-            <!-- Where the button will be once the memberships are read: a line. -->
-            <div class="checking" aria-busy="true"><cp-skeleton shape="line" /></div>
-          }
+        @if (reuseProblem(); as problem) {
+          <cp-notice class="problem" tone="error" role="alert">{{ problem }}</cp-notice>
         }
 
-        @if (reuseAccess() === 'allowed') {
+        <cp-topic-card heading="The prompt" headingId="prompt-text-heading">
+          <p class="prompt-text">{{ shown.text }}</p>
+          <p class="hint" id="prompt-json-hint">The JSON file also holds where the prompt came from.</p>
+
           <div cpTopicCardActions class="cp-actions">
-            <button cpButton type="button" variant="primary" [disabled]="reusing()" (click)="reuse()">
-              Use in Image Studio
-            </button>
+            <button cpButton type="button" variant="secondary" (click)="copy()">Copy prompt</button>
+            @if (textDownloadUrl(); as href) {
+              <a cpButton variant="secondary" [href]="href">Download as text</a>
+            }
+            @if (recordDownloadUrl(); as href) {
+              <a cpButton variant="secondary" [href]="href" aria-describedby="prompt-json-hint">Download as JSON</a>
+            }
           </div>
-        }
-      </cp-topic-card>
+        </cp-topic-card>
 
-      @if (shown.generatedText !== null) {
-        <cp-topic-card heading="What was written for you" headingId="prompt-draft-heading">
-          <p class="plain"><cp-generated-label /></p>
-          @if (draftDiffers()) {
-            <p class="plain">You changed this before using it. The prompt above is the one that counts.</p>
-            <p class="prompt-text prompt-text--draft">{{ shown.generatedText }}</p>
-          } @else {
-            <p class="plain">You used it exactly as it was written, so it is the prompt above.</p>
+        <cp-topic-card heading="Use it again" headingId="prompt-reuse-heading">
+          <p class="plain">
+            Start something new in Image Studio with a copy of these words. The prompt saved here stays exactly as it
+            is.
+          </p>
+
+          <!-- Always present, so its words change rather than arrive with it (AU.7): said only while the access is
+             still being read, which is every answer but the three below. -->
+          @let access = reuseAccess();
+          <p class="cp-sr-only" role="status">
+            {{
+              access === 'view_only' || access === 'unknown' || access === 'allowed'
+                ? ''
+                : 'Checking what you can do here…'
+            }}
+          </p>
+          @switch (access) {
+            @case ('view_only') {
+              <cp-notice role="note">
+                You have view-only access to this workspace, so you can't make pictures from this. You can still copy or
+                download it.
+              </cp-notice>
+            }
+            @case ('unknown') {
+              <cp-notice tone="warning" role="status">
+                We couldn't check what you can do in this workspace.
+                <button cpButton type="button" variant="secondary" size="sm" (click)="retryMemberships()"
+                  >Try again</button
+                >
+              </cp-notice>
+            }
+            @case ('allowed') {}
+            @default {
+              <!-- Where the button will be once the memberships are read: a line. -->
+              <div class="checking" aria-busy="true"><cp-skeleton shape="line" /></div>
+            }
+          }
+
+          @if (reuseAccess() === 'allowed') {
+            <div cpTopicCardActions class="cp-actions">
+              <button cpButton type="button" variant="primary" [disabled]="reusing()" (click)="reuse()">
+                Use in Image Studio
+              </button>
+            </div>
           }
         </cp-topic-card>
-      }
 
-      <cp-topic-card heading="About this prompt" headingId="prompt-facts-heading">
-        <dl cpFacts>
-          <div cpFact label="Channel">{{ channelName() }}</div>
-          <div cpFact label="Kind of picture">{{ kindLabel() }}</div>
-          <div cpFact label="Where it came from">{{ sourceLabel() }}</div>
-          <div cpFact label="Saved">{{ shown.createdAt | date: 'medium' }}</div>
-          @if (recipeLink(); as link) {
-            <div cpFact label="Recipe">
-              <a [routerLink]="link">Open the recipe</a>
-              @if (shown.recipeVersionId !== null) {
-                <span class="note"> Written for one particular version of it.</span>
-              }
-            </div>
-          }
-          @if (shown.promptTemplateId !== null) {
-            <div cpFact label="Writing template">
-              {{ shown.promptTemplateId }}
-              @if (shown.promptTemplateVersion !== null) {
-                <span class="note"> version {{ shown.promptTemplateVersion }}</span>
-              }
-            </div>
-          }
-        </dl>
-      </cp-topic-card>
+        @if (shown.generatedText !== null) {
+          <cp-topic-card heading="What was written for you" headingId="prompt-draft-heading">
+            <p class="plain"><cp-generated-label /></p>
+            @if (draftDiffers()) {
+              <p class="plain">You changed this before using it. The prompt above is the one that counts.</p>
+              <p class="prompt-text prompt-text--draft">{{ shown.generatedText }}</p>
+            } @else {
+              <p class="plain">You used it exactly as it was written, so it is the prompt above.</p>
+            }
+          </cp-topic-card>
+        }
+
+        <cp-topic-card heading="About this prompt" headingId="prompt-facts-heading">
+          <dl cpFacts>
+            <div cpFact label="Channel">{{ channelName() }}</div>
+            <div cpFact label="Kind of picture">{{ kindLabel() }}</div>
+            <div cpFact label="Where it came from">{{ sourceLabel() }}</div>
+            <div cpFact label="Saved">{{ shown.createdAt | date: 'medium' }}</div>
+            @if (recipeLink(); as link) {
+              <div cpFact label="Recipe">
+                <a [routerLink]="link">Open the recipe</a>
+                @if (shown.recipeVersionId !== null) {
+                  <span class="note"> Written for one particular version of it.</span>
+                }
+              </div>
+            }
+            @if (shown.promptTemplateId !== null) {
+              <div cpFact label="Writing template">
+                {{ shown.promptTemplateId }}
+                @if (shown.promptTemplateVersion !== null) {
+                  <span class="note"> version {{ shown.promptTemplateVersion }}</span>
+                }
+              </div>
+            }
+          </dl>
+        </cp-topic-card>
+      }
     }
   }
-}
+</cp-page-body>

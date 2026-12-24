@@ -75,6 +75,13 @@ cp-notice.quiet {
     max-height: calc(100vh - var(--cp-topbar-height) - var(--cp-space-8));
     overflow-y: auto;
   }
+
+  /* In the page body's scroll box the window is taller than what can be seen: the bar and the head are above it. */
+  @media screen and (min-width: 901px) and (min-height: 40rem) {
+    .ingredients {
+      max-height: calc(100vh - 20rem);
+    }
+  }
 }
 
 h2 {

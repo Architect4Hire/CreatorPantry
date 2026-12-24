@@ -43,6 +43,8 @@ export const RULES = {
     '`cp-page-head` prints the one `h1` on a page. Give the page a `cp-page-head` and start everything else at `h2`.',
   'page-head':
     'A routed page opens with `cp-page-head` (and `a[cpBackLink]` for its breadcrumb); it draws no header of its own.',
+  'page-body':
+    'What a page draws under its `cp-page-head` is inside `cp-page-body`, which scrolls while the head stays put; a page shown inside another sets `[scrolls]="false"` there (DESIGN-SYSTEM.md, "The head stays, the page body scrolls").',
   'card-grid':
     'A list of cards is `ul[cpCardGrid]`; short fields in a line are `cp-field-row`; term-and-value pairs are `dl[cpFacts]`.',
   facts: 'Term-and-value pairs are `dl[cpFacts]` of `div[cpFact]`: `stacked`, `inline`, `across` or `aligned`.',
@@ -543,6 +545,8 @@ export function pageTemplateViolations(html) {
   const found = [];
   const markup = html.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
   if (!/<cp-page-head[\s>]/.test(markup)) found.push({ rule: 'page-head', line: 1, what: 'has no <cp-page-head>' });
+  else if (!/<cp-page-body[\s>]/.test(markup))
+    found.push({ rule: 'page-body', line: 1, what: 'has no <cp-page-body> under its head' });
   for (const m of markup.matchAll(/<header[\s>]/g))
     found.push({ rule: 'page-head', line: lineAt(markup, m.index), what: 'renders its own <header>' });
   return found;

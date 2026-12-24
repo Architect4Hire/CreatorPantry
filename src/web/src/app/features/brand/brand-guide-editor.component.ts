@@ -31,6 +31,7 @@ import {
   CpIconComponent,
   CpNoticeComponent,
   CpNoticeTone,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpRuledListComponent,
   CpSkeletonComponent,
@@ -155,6 +156,7 @@ export const BRAND_GUIDE_AUTOSAVE_DELAY_MS = new InjectionToken<number>('brand g
   imports: [
     NgTemplateOutlet,
     WorkflowReturnNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     FormsModule,
     RouterLink,

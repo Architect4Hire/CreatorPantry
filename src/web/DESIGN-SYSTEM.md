@@ -69,6 +69,22 @@ Every signed-in page sits in one frame, and the app shell owns it. `AppShellComp
 
 `scripts/check-page-contract.mjs` runs first in `npm test`. Its `frame` rule follows every route the shell mounts to its component's stylesheet and fails when a `:host` rule sets `padding`, `margin`, `width` or `max-width`. Sign-in, sign-up and confirm-email sit outside the shell and are not in the frame; the public pages have a frame of their own ("The public page"). The rest of what it holds a page to is under "What the build checks".
 
+### The head stays, the page body scrolls
+
+A page is two parts: its `cp-page-head`, and everything under it inside one `cp-page-body`. On a screen at least
+`901px` wide and `40rem` tall the head stays where it is and the body scrolls in the space left, with its scrollbar
+at the window's edge. On a smaller or shorter screen, at 200% zoom and on paper, the page scrolls as a whole, so a
+tall head never leaves a slot too small to read in.
+
+- **A page shown inside another has no scroll box.** Where the head is left out because a step or a drawer hosts the
+  page, the body takes `[scrolls]="false"` on the same condition and takes no part in the layout.
+- **It is a block, unless `stacked`.** A page whose `:host` spaces its parts with a grid gap marks the body
+  `stacked`, which takes that gap.
+- **Inside the box the top bar is not there.** `--cp-topbar-height` is nothing within it, so a sticky part and a
+  `scroll-margin-top` measured from the token are right without a change. A value worked out from it on `:host` is
+  declared on `cp-page-body` as well.
+- **A page with drag lists marks the body `cdkScrollable`**, so a drag near its edge scrolls it.
+
 ### On a phone
 
 A phone is not the main way CreatorPantry is used, but everything a creator does at a desk must still be possible
@@ -602,6 +618,7 @@ Before anything else about a new page, say which of the three shapes it is — a
 | `frame` | a routed page's `:host` sets `padding`, `margin`, `width`, `max-width` or their logical forms | the shell's frame, and `data: { pageWidth }` on the route |
 | `one-h1` | any template renders an `<h1>` | `cp-page-head`, which prints the one `h1` |
 | `page-head` | a routed page has no `cp-page-head` or renders a `<header>`; a stylesheet styles `.page-head`, `.page-header`, `.page-title`, `.back`, `.breadcrumb`, or an icon tile or head picture of its own (`.page-icon`, `.head-icon`, `.title-icon`, `.head-media`, `.page-media`, `.title-media`) | `cp-page-head` and `a[cpBackLink]` |
+| `page-body` | a routed page has a `cp-page-head` and no `cp-page-body` | `cp-page-body` around everything under the head |
 | `card-grid` | a stylesheet styles `.grid`, `.card-grid` or `.cards`, or lays out a `repeat(auto-fill, …)` or `repeat(auto-fit, …)` grid | `ul[cpCardGrid]`; `cp-field-row` for short fields; `dl[cpFacts]` for terms and values |
 | `facts` | a stylesheet styles `.facts` or `.fact` | `dl[cpFacts]` of `div[cpFact]` |
 | `toolbar-field` | a stylesheet styles `.search-field`, `.select-field` or `input[type=search]`; a search input sits outside both `cp-search-field` and `cp-field` | `cp-search-field` and `cp-select-field` in a toolbar; `cp-field` where the search has a visible label |

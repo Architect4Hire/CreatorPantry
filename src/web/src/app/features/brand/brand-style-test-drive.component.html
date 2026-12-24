@@ -5,205 +5,206 @@
     </a>
   </cp-page-head>
 }
+<cp-page-body [scrolls]="!embedded">
+  @if (workflowRun; as run) {
+    <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
+  }
 
-@if (workflowRun; as run) {
-  <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
-}
-
-<div class="page">
-  <!-- Always in the DOM, and empty until there is something to say: a live region inserted already populated
+  <div class="page">
+    <!-- Always in the DOM, and empty until there is something to say: a live region inserted already populated
        is not reliably announced. -->
-  <p class="cp-sr-only" role="status" aria-live="polite">{{ statusMessage() }}</p>
+    <p class="cp-sr-only" role="status" aria-live="polite">{{ statusMessage() }}</p>
 
-  @if (!hasVersion()) {
-    <cp-empty-state
-      variant="no-results"
-      title="No version chosen"
-      description="Open this from a row in your guide's version history, so it is clear which version is being tried."
-    >
-      <a
-        cpEmptyStateActions
-        cpButton
-        variant="secondary"
-        [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']"
+    @if (!hasVersion()) {
+      <cp-empty-state
+        variant="no-results"
+        title="No version chosen"
+        description="Open this from a row in your guide's version history, so it is clear which version is being tried."
       >
-        Choose a version
-      </a>
-    </cp-empty-state>
-  } @else {
-    <cp-topic-card heading="What the samples should be about" headingId="cp-style-test-drive-ask-heading">
-      <p class="standing"
-        ><cp-status-pill [tone]="statusTone()">{{ statusLabel() }}</cp-status-pill></p
-      >
+        <a
+          cpEmptyStateActions
+          cpButton
+          variant="secondary"
+          [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']"
+        >
+          Choose a version
+        </a>
+      </cp-empty-state>
+    } @else {
+      <cp-topic-card heading="What the samples should be about" headingId="cp-style-test-drive-ask-heading">
+        <p class="standing"
+          ><cp-status-pill [tone]="statusTone()">{{ statusLabel() }}</cp-status-pill></p
+        >
 
-      <cp-field
-        label="Subject"
-        forId="cp-style-test-drive-subject"
-        hint="Optional. A short phrase — a dish, not a brief. Left empty, we use our own example."
-      >
-        <input
-          id="cp-style-test-drive-subject"
-          type="text"
-          [value]="subject()"
-          [attr.maxlength]="subjectMax"
-          [disabled]="working()"
-          (input)="setSubject($event)"
-        />
-      </cp-field>
+        <cp-field
+          label="Subject"
+          forId="cp-style-test-drive-subject"
+          hint="Optional. A short phrase — a dish, not a brief. Left empty, we use our own example."
+        >
+          <input
+            id="cp-style-test-drive-subject"
+            type="text"
+            [value]="subject()"
+            [attr.maxlength]="subjectMax"
+            [disabled]="working()"
+            (input)="setSubject($event)"
+          />
+        </cp-field>
 
-      <cp-notice tone="neutral">
-        Both versions are written about the same subject, so the only difference between them is your guide. Nothing on
-        this page is saved to your recipes, posts or guide.
-      </cp-notice>
-
-      <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
-
-      @if (refusal()) {
-        <cp-notice tone="error">{{ refusal() }}</cp-notice>
-      }
-
-      @if (rolesKnown() && !canRequest()) {
         <cp-notice tone="neutral">
-          Your role in this workspace can read this page but cannot ask for samples.
+          Both versions are written about the same subject, so the only difference between them is your guide. Nothing
+          on this page is saved to your recipes, posts or guide.
         </cp-notice>
-      }
 
-      <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
-      <ng-container ngProjectAs="[cpTopicCardActions]">
-        @if (comparison() === null && !working()) {
-          <button cpButton type="button" variant="primary" [disabled]="!canSubmit()" (click)="submit()">
-            Write both versions
-          </button>
+        <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
+
+        @if (refusal()) {
+          <cp-notice tone="error">{{ refusal() }}</cp-notice>
         }
-        @if (comparison() !== null || failed()) {
-          <button cpButton type="button" variant="secondary" (click)="startAnother()">Try it again</button>
-        }
-      </ng-container>
-    </cp-topic-card>
 
-    @if (working()) {
-      <cp-card>
-        <p class="waiting">
-          Writing one version without your guide and one with it. This usually takes a few seconds.
-          @if (connectionDegraded()) {
-            <span class="degraded">The connection is slow, so this page is checking less often.</span>
-          }
-        </p>
-      </cp-card>
-    }
-
-    @if (failed()) {
-      <cp-notice tone="error">{{ failureMessage() }}</cp-notice>
-    }
-
-    @if (comparison(); as result) {
-      <!-- Wide: two samples side by side need the card's whole width. -->
-      <cp-topic-card heading="Both versions" headingId="cp-style-test-drive-result-heading" wide>
-        <p class="generated">
-          <cp-generated-label />
-          Samples about “{{ result.subject }}”, from version {{ result.guideVersionNumber }} of your guide.
-          @if (!result.guideVersionWasActive) {
-            This is not the version this workspace writes with yet.
-          }
-        </p>
-
-        <cp-tabs [tabs]="tabs()" ariaLabel="Which sample to read">
-          @for (pair of result.samples; track pair.sample) {
-            <cp-tab-panel [id]="'cp-style-sample-' + pair.sample">
-              <div class="columns">
-                <article aria-labelledby="cp-plain-{{ pair.sample }}">
-                  <h3 id="cp-plain-{{ pair.sample }}">Without your guide</h3>
-                  <p class="sample">{{ pair.withoutGuide }}</p>
-                </article>
-                <article aria-labelledby="cp-guided-{{ pair.sample }}">
-                  <h3 id="cp-guided-{{ pair.sample }}">With your guide</h3>
-                  <p class="sample">{{ pair.withGuide }}</p>
-                </article>
-              </div>
-
-              @if (pair.notes.length > 0) {
-                <ul class="notes">
-                  @for (note of pair.notes; track $index) {
-                    <li>
-                      <cp-status-pill tone="warning">
-                        {{ note.withGuide ? 'With your guide' : 'Without your guide' }}
-                      </cp-status-pill>
-                      {{ note.message }}
-                    </li>
-                  }
-                </ul>
-              }
-            </cp-tab-panel>
-          }
-        </cp-tabs>
-      </cp-topic-card>
-
-      <cp-topic-card heading="What your guide asked for" headingId="cp-style-test-drive-why-heading">
-        @if (result.groundingChangedSince) {
-          <cp-notice [tone]="groundingNoticeTone()">
-            Your guide or your examples have changed since these samples were written, so the list below is how your
-            guide reads now. The samples are unchanged.
+        @if (rolesKnown() && !canRequest()) {
+          <cp-notice tone="neutral">
+            Your role in this workspace can read this page but cannot ask for samples.
           </cp-notice>
         }
 
-        @if (result.appliedRules.length > 0) {
-          <dl cpFacts>
-            @for (rule of result.appliedRules; track $index) {
-              <div cpFact [label]="rule.label">{{ rule.summary }}</div>
-            }
-          </dl>
-        } @else {
-          <p class="cp-muted">We could not read your guide's wording just now, so these are not listed.</p>
-        }
+        <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
+        <ng-container ngProjectAs="[cpTopicCardActions]">
+          @if (comparison() === null && !working()) {
+            <button cpButton type="button" variant="primary" [disabled]="!canSubmit()" (click)="submit()">
+              Write both versions
+            </button>
+          }
+          @if (comparison() !== null || failed()) {
+            <button cpButton type="button" variant="secondary" (click)="startAnother()">Try it again</button>
+          }
+        </ng-container>
+      </cp-topic-card>
 
-        @if (result.citations.length > 0) {
-          <h3>Written from your own examples</h3>
-          <ul class="citations">
-            @for (citation of result.citations; track citation.passageId) {
-              <li>
-                @if (citation.title) {
-                  @if (embedded) {
-                    <span>{{ citation.title }}</span>
-                  } @else {
-                    <a [routerLink]="['/', workspaceSlug, 'brand', 'library', citation.documentId]">
-                      {{ citation.title }}
-                    </a>
-                  }
-                } @else {
-                  <span>An example you have since removed</span>
+      @if (working()) {
+        <cp-card>
+          <p class="waiting">
+            Writing one version without your guide and one with it. This usually takes a few seconds.
+            @if (connectionDegraded()) {
+              <span class="degraded">The connection is slow, so this page is checking less often.</span>
+            }
+          </p>
+        </cp-card>
+      }
+
+      @if (failed()) {
+        <cp-notice tone="error">{{ failureMessage() }}</cp-notice>
+      }
+
+      @if (comparison(); as result) {
+        <!-- Wide: two samples side by side need the card's whole width. -->
+        <cp-topic-card heading="Both versions" headingId="cp-style-test-drive-result-heading" wide>
+          <p class="generated">
+            <cp-generated-label />
+            Samples about “{{ result.subject }}”, from version {{ result.guideVersionNumber }} of your guide.
+            @if (!result.guideVersionWasActive) {
+              This is not the version this workspace writes with yet.
+            }
+          </p>
+
+          <cp-tabs [tabs]="tabs()" ariaLabel="Which sample to read">
+            @for (pair of result.samples; track pair.sample) {
+              <cp-tab-panel [id]="'cp-style-sample-' + pair.sample">
+                <div class="columns">
+                  <article aria-labelledby="cp-plain-{{ pair.sample }}">
+                    <h3 id="cp-plain-{{ pair.sample }}">Without your guide</h3>
+                    <p class="sample">{{ pair.withoutGuide }}</p>
+                  </article>
+                  <article aria-labelledby="cp-guided-{{ pair.sample }}">
+                    <h3 id="cp-guided-{{ pair.sample }}">With your guide</h3>
+                    <p class="sample">{{ pair.withGuide }}</p>
+                  </article>
+                </div>
+
+                @if (pair.notes.length > 0) {
+                  <ul class="notes">
+                    @for (note of pair.notes; track $index) {
+                      <li>
+                        <cp-status-pill tone="warning">
+                          {{ note.withGuide ? 'With your guide' : 'Without your guide' }}
+                        </cp-status-pill>
+                        {{ note.message }}
+                      </li>
+                    }
+                  </ul>
                 }
-                <span class="cp-muted">version {{ citation.documentVersionNumber }}</span>
-              </li>
+              </cp-tab-panel>
             }
-          </ul>
-        } @else {
-          <p class="cp-muted">These were written from your guide alone, not from one of your examples.</p>
-        }
+          </cp-tabs>
+        </cp-topic-card>
 
-        @if (result.notices.length > 0) {
-          <ul class="notices">
-            @for (notice of result.notices; track $index) {
-              <li>{{ notice.message }}</li>
-            }
-          </ul>
-        }
+        <cp-topic-card heading="What your guide asked for" headingId="cp-style-test-drive-why-heading">
+          @if (result.groundingChangedSince) {
+            <cp-notice [tone]="groundingNoticeTone()">
+              Your guide or your examples have changed since these samples were written, so the list below is how your
+              guide reads now. The samples are unchanged.
+            </cp-notice>
+          }
 
-        <p class="cp-muted">
-          Written by {{ result.modelName }} using guidance template {{ result.promptTemplateVersion }}. These are
-          examples of what your guide does, not a measurement of it.
-        </p>
+          @if (result.appliedRules.length > 0) {
+            <dl cpFacts>
+              @for (rule of result.appliedRules; track $index) {
+                <div cpFact [label]="rule.label">{{ rule.summary }}</div>
+              }
+            </dl>
+          } @else {
+            <p class="cp-muted">We could not read your guide's wording just now, so these are not listed.</p>
+          }
 
-        <!-- Audit 11A.24a, S5: what this run spent is not repeated here. Tokens, latency and cost are
+          @if (result.citations.length > 0) {
+            <h3>Written from your own examples</h3>
+            <ul class="citations">
+              @for (citation of result.citations; track citation.passageId) {
+                <li>
+                  @if (citation.title) {
+                    @if (embedded) {
+                      <span>{{ citation.title }}</span>
+                    } @else {
+                      <a [routerLink]="['/', workspaceSlug, 'brand', 'library', citation.documentId]">
+                        {{ citation.title }}
+                      </a>
+                    }
+                  } @else {
+                    <span>An example you have since removed</span>
+                  }
+                  <span class="cp-muted">version {{ citation.documentVersionNumber }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="cp-muted">These were written from your guide alone, not from one of your examples.</p>
+          }
+
+          @if (result.notices.length > 0) {
+            <ul class="notices">
+              @for (notice of result.notices; track $index) {
+                <li>{{ notice.message }}</li>
+              }
+            </ul>
+          }
+
+          <p class="cp-muted">
+            Written by {{ result.modelName }} using guidance template {{ result.promptTemplateVersion }}. These are
+            examples of what your guide does, not a measurement of it.
+          </p>
+
+          <!-- Audit 11A.24a, S5: what this run spent is not repeated here. Tokens, latency and cost are
              operational figures and AiProposalDetailServiceModel deliberately carries none of them to a
              creator-facing reply; the allowance screen is where they legitimately live, so this points there
              rather than making this screen a second, partial account of the same numbers. -->
-        <p class="cp-muted">
-          This used some of your AI allowance.
-          @if (!embedded) {
-            <a [routerLink]="['/app', 'ai-usage']">See what you have left</a>.
-          }
-        </p>
-      </cp-topic-card>
+          <p class="cp-muted">
+            This used some of your AI allowance.
+            @if (!embedded) {
+              <a [routerLink]="['/app', 'ai-usage']">See what you have left</a>.
+            }
+          </p>
+        </cp-topic-card>
+      }
     }
-  }
-</div>
+  </div>
+</cp-page-body>

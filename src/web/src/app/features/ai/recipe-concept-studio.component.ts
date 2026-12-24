@@ -21,6 +21,7 @@ import {
   CpNoticeComponent,
   CpOptionCardComponent,
   CpOptionFact,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpTopicCardComponent,
@@ -134,6 +135,7 @@ const COULD_NOT_REACH_SERVER = "Couldn't reach the server. Try again in a moment
   standalone: true,
   imports: [
     CpCardGridComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     FormsModule,
     AiAllowanceNoticeComponent,

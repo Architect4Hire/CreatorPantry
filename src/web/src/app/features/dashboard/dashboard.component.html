@@ -16,7 +16,7 @@
   }
 </cp-page-head>
 
-<cp-page-body>
+<cp-page-body stacked>
   <!-- The one place for what is true of the whole page. Always present, so a refresh's outcome is announced. -->
   <cp-notice class="outcome" role="status" [quiet]="message() === ''" [tone]="messageTone()">{{ message() }}</cp-notice>
 

@@ -238,7 +238,7 @@ main:focus {
  * component's own; a page without a body scrolls as a whole, as does every page on a small or short screen.
  */
 @media screen and (min-width: 901px) and (min-height: 40rem) {
-  main:has(cp-page-body) {
+  main:has(cp-page-body.cp-page-body--scrolls) {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -246,8 +246,8 @@ main:focus {
     height: 100dvh;
   }
 
-  main:has(cp-page-body) .page-frame,
-  main:has(cp-page-body) .page-frame ::ng-deep :has(cp-page-body) {
+  main:has(cp-page-body.cp-page-body--scrolls) .page-frame,
+  main:has(cp-page-body.cp-page-body--scrolls) .page-frame ::ng-deep :has(cp-page-body.cp-page-body--scrolls) {
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
@@ -256,7 +256,7 @@ main:focus {
 
   /* The frame gives up its width to what is in it, so the scroll box reaches the window's edge and its scrollbar
      is not left partway across a wide screen. */
-  main:has(cp-page-body) .page-frame {
+  main:has(cp-page-body.cp-page-body--scrolls) .page-frame {
     --cp-page-body-bleed: var(--cp-page-gutter);
     --cp-page-body-measure: calc(var(--cp-frame-width) - 2 * var(--cp-page-gutter));
 
@@ -264,8 +264,12 @@ main:focus {
     padding-bottom: 0;
   }
 
-  main:has(cp-page-body) .page-frame > :not(:has(cp-page-body)),
-  main:has(cp-page-body) .page-frame ::ng-deep :has(cp-page-body) > :not(cp-page-body, :has(cp-page-body)) {
+  main:has(cp-page-body.cp-page-body--scrolls) .page-frame > :not(:has(cp-page-body.cp-page-body--scrolls)),
+  main:has(cp-page-body.cp-page-body--scrolls)
+    .page-frame
+    ::ng-deep
+    :has(cp-page-body.cp-page-body--scrolls)
+    > :not(cp-page-body, :has(cp-page-body.cp-page-body--scrolls)) {
     max-width: var(--cp-page-body-measure);
   }
 }

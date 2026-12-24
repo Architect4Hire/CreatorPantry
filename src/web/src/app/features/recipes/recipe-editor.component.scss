@@ -138,7 +138,12 @@ cp-tab-panel:not([hidden]) {
 :host {
   --cp-measure-field: 100%;
   --cp-field-row-measure: 60ch;
+}
 
+/* Declared on the page body as well as the host: inside its scroll box the topbar's height is nothing, and a value
+   worked out on the host would still allow for it. */
+:host,
+cp-page-body {
   /* The shell's topbar is fixed across the top of the page, so anything scrolled to or stuck at the top has to
      clear it, and a section's heading must not land beneath it. The second is how far down a sticky thing below
      the instructions toolbar sits clear of both bars. */
