@@ -38,11 +38,12 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
  * the list that is loading already has.
  *
  * **The picture leans in.** Hovering or focusing the title scales the projected picture a little inside its
- * rounded frame, so the card answers the link without the card becoming one. Under reduced motion it stays put.
+ * rounded frame, so the card answers the link. Under reduced motion it stays put.
  *
- * **The title is the link, not the card.** The consumer projects its own `<a>`, which keeps `routerLink` in
- * the feature and gives a screen reader one link named by the title rather than a card-sized one named by
- * everything in it. Its ring shows on `:focus`, not only `:focus-visible`: a list that grows under "Load more"
+ * **The title is the link, and the whole card presses it.** The consumer projects its own `<a>`, which keeps
+ * `routerLink` in the feature and gives a screen reader one link named by the title rather than a card-sized one
+ * named by everything in it. The link's hit area is stretched over the card, which lifts under the pointer; the
+ * actions sit above it and are pressed as themselves. Its ring shows on `:focus`, not only `:focus-visible`: a list that grows under "Load more"
  * moves focus to the first new title by script, and a browser does not count that as keyboard focus when the
  * button was clicked with a pointer.
  *
@@ -56,7 +57,7 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
   selector: 'cp-media-card',
   standalone: true,
   imports: [NgTemplateOutlet, CpCardComponent, CpIllustrationComponent],
-  template: `<cp-card>
+  template: `<cp-card interactive>
     <article>
       <div class="picture"><ng-content select="[cpMediaCardPicture]" /></div>
       <div class="panel" aria-hidden="true">
@@ -99,7 +100,21 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
         display: block;
         height: 100%;
       }
+      /* A slower, deeper lift than a card's own, and the edge keeps its colour: in a grid of pictures the movement and
+         the shadow say which one is under the pointer. */
+      :host cp-card.cp-card--interactive {
+        transition:
+          transform var(--cp-duration-normal) var(--cp-ease),
+          box-shadow var(--cp-duration-normal) var(--cp-ease);
+      }
+      :host cp-card.cp-card--interactive:hover {
+        transform: translateY(-4px);
+        border-color: var(--cp-card-edge);
+        box-shadow: var(--cp-shadow-md);
+      }
+      /* The box the title link's stretched hit area fills. */
       cp-card {
+        position: relative;
         height: 100%;
       }
       article {
@@ -122,7 +137,7 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
       .picture ::ng-deep > * {
         width: 100%;
         height: 100%;
-        transition: transform var(--cp-duration-normal) var(--cp-ease);
+        transition: transform calc(var(--cp-duration-normal) * 1.6) var(--cp-ease);
       }
       :host:has(.title a:hover, .title a:focus) .picture ::ng-deep > * {
         transform: scale(1.04);
@@ -150,6 +165,9 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
         --cp-illustration-size: 5rem;
       }
       @media (prefers-reduced-motion: reduce) {
+        :host cp-card.cp-card--interactive:hover {
+          transform: none;
+        }
         :host:has(.title a:hover, .title a:focus) .picture ::ng-deep > * {
           transform: none;
         }
@@ -164,6 +182,12 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
       :host ::ng-deep .title a {
         color: inherit;
         text-decoration: none;
+      }
+      :host ::ng-deep .title a::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
       }
       :host ::ng-deep .title a:hover {
         color: var(--cp-primary-text);
@@ -184,7 +208,11 @@ export type CpMediaCardHeadingLevel = 2 | 3 | 4;
         flex-wrap: wrap;
         gap: var(--cp-space-2);
       }
+      /* Above the title link's hit area, so an action is pressed as itself; only as wide as its buttons. */
       .actions {
+        position: relative;
+        z-index: 1;
+        justify-self: start;
         display: flex;
         flex-wrap: wrap;
         gap: var(--cp-space-2);

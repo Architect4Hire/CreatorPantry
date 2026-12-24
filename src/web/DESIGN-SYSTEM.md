@@ -190,7 +190,7 @@ Some libraries are sorted before they are listed: every thing in them is in exac
 
 ### A card for one thing in a library
 
-`CpMediaCardComponent` is one thing shown by its picture. The picture is the feature's own component, projected, because the feature authorises and loads it; where there is none a drawn panel holds the same 4:3 shape, so a row of cards stays even. Hovering or focusing the title leans the picture in a little inside its rounded frame — the card answers its link without becoming one — and under reduced motion it stays still. The title is the link and the card is not: one link named by the title is what a screen reader should find. Facts go inline under the badges, and an action that does not open the thing goes last.
+`CpMediaCardComponent` is one thing shown by its picture. The picture is the feature's own component, projected, because the feature authorises and loads it; where there is none a drawn panel holds the same 4:3 shape, so a row of cards stays even. Hovering or focusing the title leans the picture in a little inside its rounded frame — the card answers its link — and under reduced motion it stays still. The whole card presses the title’s link and lifts under the pointer (`cp-card`’s `interactive` look, still under reduced motion), with `[cpMediaCardActions]` above it and pressed as themselves. The title is still the only link: one link named by the title is what a screen reader should find. Facts go inline under the badges, and an action that does not open the thing goes last.
 
 What goes in each slot is the same on every library, so a creator who has read one card can read them all:
 
