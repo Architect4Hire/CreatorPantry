@@ -122,6 +122,15 @@ describe('decodeRecipeDetail', () => {
     expect(decodeRecipeDetail(VALID_RECIPE_DETAIL)).toEqual(VALID_RECIPE_DETAIL);
   });
 
+  // Approving a recipe writes a version of its own, and a source this list lacks rejects the whole recipe.
+  it('decodes a recipe whose current version was written by approving it', () => {
+    const currentVersion = { ...VALID_RECIPE_DETAIL.currentVersion, source: 'ReadinessApproval', readiness: 'Ready' };
+
+    expect(decodeRecipeDetail({ ...VALID_RECIPE_DETAIL, currentVersion })?.currentVersion?.source).toBe(
+      'ReadinessApproval',
+    );
+  });
+
   it('decodes a recipe with no current version', () => {
     const result = decodeRecipeDetail({ ...VALID_RECIPE_DETAIL, currentVersion: null });
     expect(result?.currentVersion).toBeNull();

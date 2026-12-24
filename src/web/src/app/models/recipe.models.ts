@@ -27,7 +27,8 @@ export type RecipeStatus = 'Draft' | 'InDevelopment' | 'Testing' | 'ReadyForRevi
  * rather than an unreadable-body 400.
  */
 export type SettableRecipeStatus = 'Draft' | 'Approved' | 'Archived';
-export type RecipeVersionSource = 'CreatorEdit' | 'AiProposalAccepted' | 'Import' | 'Restore' | 'Duplicate';
+export type RecipeVersionSource =
+  'CreatorEdit' | 'AiProposalAccepted' | 'Import' | 'Restore' | 'Duplicate' | 'ReadinessApproval';
 export type RecipeVersionReadiness = 'Draft' | 'Ready';
 export type IngredientMatchStatus = 'NotAttempted' | 'Matched' | 'NoMatch' | 'Ambiguous';
 export type IngredientScaling = 'Proportional' | 'Fixed' | 'ReviewRequired';
@@ -49,6 +50,7 @@ export const RECIPE_VERSION_SOURCE_VALUES: ReadonlySet<string> = new Set<RecipeV
   'Import',
   'Restore',
   'Duplicate',
+  'ReadinessApproval',
 ]);
 export const RECIPE_VERSION_READINESS_VALUES: ReadonlySet<string> = new Set<RecipeVersionReadiness>(['Draft', 'Ready']);
 const INGREDIENT_MATCH_STATUS_VALUES: ReadonlySet<string> = new Set<IngredientMatchStatus>([
