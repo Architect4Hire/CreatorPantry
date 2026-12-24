@@ -16,128 +16,130 @@
   }
 </cp-page-head>
 
-<!-- The one place for what is true of the whole page. Always present, so a refresh's outcome is announced. -->
-<cp-notice class="outcome" role="status" [quiet]="message() === ''" [tone]="messageTone()">{{ message() }}</cp-notice>
+<cp-page-body>
+  <!-- The one place for what is true of the whole page. Always present, so a refresh's outcome is announced. -->
+  <cp-notice class="outcome" role="status" [quiet]="message() === ''" [tone]="messageTone()">{{ message() }}</cp-notice>
 
-@switch (state().status) {
-  @case ('loading') {
-    <!-- The shape of what is coming, not a sentence saying it is coming (APP-003). The silhouettes are
+  @switch (state().status) {
+    @case ('loading') {
+      <!-- The shape of what is coming, not a sentence saying it is coming (APP-003). The silhouettes are
          aria-hidden, so the one thing said is this status line, offscreen and outside the busy region —
          a live region inside a busy subtree may never be read. -->
-    <p class="cp-sr-only" role="status" aria-live="polite">Loading your dashboard…</p>
-    <div class="loading" aria-busy="true">
-      <ul cpCardGrid minColumn="15rem">
-        @for (place of figurePlaces; track place) {
-          <li
-            ><cp-card><cp-skeleton shape="line" [count]="2" /></cp-card
-          ></li>
-        }
-      </ul>
-      <cp-card><cp-skeleton shape="line" [count]="3" /></cp-card>
-      <ul cpCardGrid minColumn="22rem">
-        @for (place of topicPlaces; track place) {
-          <li
-            ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
-          ></li>
-        }
-      </ul>
-    </div>
-  }
-  @case ('not_found') {
-    <cp-card><cp-notice tone="error" role="alert">This workspace could not be found.</cp-notice></cp-card>
-  }
-  @case ('error') {
-    <cp-card>
-      <cp-notice tone="error" role="alert">
-        Your dashboard couldn't be loaded just now. Nothing has been lost.
-        <button
-          cpButton
-          type="button"
-          variant="secondary"
-          size="sm"
-          aria-label="Try again to load your dashboard"
-          (click)="refresh()"
-        >
-          Try again
-        </button>
-      </cp-notice>
-    </cp-card>
-  }
-  @case ('ready') {
-    @if (dashboard(); as shown) {
-      <p class="cp-muted plain updated">
-        Read at {{ when(shown.generatedAt, 'time') }}
-        @if (shown.today; as today) {
-          · today is {{ day(today, 'long') }}
-        } @else {
-          <!-- With no usable zone this page reads times in UTC, which is a different clock from the one the
+      <p class="cp-sr-only" role="status" aria-live="polite">Loading your dashboard…</p>
+      <div class="loading" aria-busy="true">
+        <ul cpCardGrid minColumn="15rem">
+          @for (place of figurePlaces; track place) {
+            <li
+              ><cp-card><cp-skeleton shape="line" [count]="2" /></cp-card
+            ></li>
+          }
+        </ul>
+        <cp-card><cp-skeleton shape="line" [count]="3" /></cp-card>
+        <ul cpCardGrid minColumn="22rem">
+          @for (place of topicPlaces; track place) {
+            <li
+              ><cp-card><cp-skeleton shape="line" [count]="4" /></cp-card
+            ></li>
+          }
+        </ul>
+      </div>
+    }
+    @case ('not_found') {
+      <cp-card><cp-notice tone="error" role="alert">This workspace could not be found.</cp-notice></cp-card>
+    }
+    @case ('error') {
+      <cp-card>
+        <cp-notice tone="error" role="alert">
+          Your dashboard couldn't be loaded just now. Nothing has been lost.
+          <button
+            cpButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Try again to load your dashboard"
+            (click)="refresh()"
+          >
+            Try again
+          </button>
+        </cp-notice>
+      </cp-card>
+    }
+    @case ('ready') {
+      @if (dashboard(); as shown) {
+        <p class="cp-muted plain updated">
+          Read at {{ when(shown.generatedAt, 'time') }}
+          @if (shown.today; as today) {
+            · today is {{ day(today, 'long') }}
+          } @else {
+            <!-- With no usable zone this page reads times in UTC, which is a different clock from the one the
                rest of the app shows a signed-in creator. Say which clock it is rather than show a time that
                looks simply wrong — and say which of the two reasons there is no day. -->
-          UTC ·
-          {{
-            shown.timeZoneState === 'NotSet' ? 'no time zone set yet' : 'the workspace’s time zone could not be read'
-          }}
-        }
-      </p>
+            UTC ·
+            {{
+              shown.timeZoneState === 'NotSet' ? 'no time zone set yet' : 'the workspace’s time zone could not be read'
+            }}
+          }
+        </p>
 
-      <!-- The figures, read at a glance (APP-008). Not drawn for a workspace with nothing in it yet: four
+        <!-- The figures, read at a glance (APP-008). Not drawn for a workspace with nothing in it yet: four
            zeros above a first step say nothing the first step does not say better. -->
-      @if (!firstUse()) {
-        <ul cpCardGrid minColumn="15rem" aria-label="What needs you">
-          @for (figure of figures(); track figure.key) {
-            <li>
-              <cp-stat-tile [value]="figure.value" [label]="figure.label" [context]="figure.context">
-                @switch (figure.missing) {
-                  <!-- No role: the topic card for this same part announces it, and a figure and its
+        @if (!firstUse()) {
+          <ul cpCardGrid minColumn="15rem" aria-label="What needs you">
+            @for (figure of figures(); track figure.key) {
+              <li>
+                <cp-stat-tile [value]="figure.value" [label]="figure.label" [context]="figure.context">
+                  @switch (figure.missing) {
+                    <!-- No role: the topic card for this same part announces it, and a figure and its
                        card saying it twice is one thing said twice. -->
-                  @case ('read') {
-                    <cp-notice tone="warning">This couldn't be read just now.</cp-notice>
+                    @case ('read') {
+                      <cp-notice tone="warning">This couldn't be read just now.</cp-notice>
+                    }
+                    @case ('zone') {
+                      <cp-notice tone="neutral">This needs your workspace’s time zone.</cp-notice>
+                    }
                   }
-                  @case ('zone') {
-                    <cp-notice tone="neutral">This needs your workspace’s time zone.</cp-notice>
+                  @if (figure.key === 'late' && figure.missing === null) {
+                    <a cpStatTileLink [routerLink]="link('my-day')">Open My Day</a>
                   }
-                }
-                @if (figure.key === 'late' && figure.missing === null) {
-                  <a cpStatTileLink [routerLink]="link('my-day')">Open My Day</a>
-                }
-              </cp-stat-tile>
-            </li>
+                </cp-stat-tile>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- The one featured card: a first step in a workspace with nothing in it, and otherwise whatever needs
+           the creator most. It is lifted out of the grid below rather than copied, so one topic is one card. -->
+        @if (firstUse()) {
+          <cp-topic-card featured heading="Get started" headingId="dashboard-start-heading">
+            <cp-empty-state
+              variant="first-use"
+              illustration="recipe"
+              title="Nothing here yet"
+              description="Start a recipe, let a workflow walk you through a piece of work, or plan something on the board, and this page will keep track of what needs you and what you were in the middle of."
+            >
+              <div cpEmptyStateActions class="cp-actions">
+                <a cpButton variant="primary" [routerLink]="link('recipes', 'new')">Start a recipe</a>
+                <a cpButton variant="secondary" [routerLink]="link('workflows')">Start a workflow</a>
+                <a cpButton variant="secondary" [routerLink]="link('content-board')">Open the board</a>
+              </div>
+            </cp-empty-state>
+          </cp-topic-card>
+        } @else if (featuredTopic(); as topic) {
+          <ng-container [ngTemplateOutlet]="topic.body" />
+        }
+
+        <!-- Masonry, not a grid: these topics are each as long as they need to be, and a row as tall as its
+           tallest card leaves the short ones standing in a gap. The order is unchanged — it is the DOM order
+           a screen reader and the Tab key follow — and the eye reads down a column before it reads across. -->
+        <ul cpCardGrid flow="masonry" minColumn="22rem" aria-label="Your workspace at a glance" class="topics">
+          @for (topic of gridTopics(); track topic.key()) {
+            <li><ng-container [ngTemplateOutlet]="topic.body" /></li>
           }
         </ul>
       }
-
-      <!-- The one featured card: a first step in a workspace with nothing in it, and otherwise whatever needs
-           the creator most. It is lifted out of the grid below rather than copied, so one topic is one card. -->
-      @if (firstUse()) {
-        <cp-topic-card featured heading="Get started" headingId="dashboard-start-heading">
-          <cp-empty-state
-            variant="first-use"
-            illustration="recipe"
-            title="Nothing here yet"
-            description="Start a recipe, let a workflow walk you through a piece of work, or plan something on the board, and this page will keep track of what needs you and what you were in the middle of."
-          >
-            <div cpEmptyStateActions class="cp-actions">
-              <a cpButton variant="primary" [routerLink]="link('recipes', 'new')">Start a recipe</a>
-              <a cpButton variant="secondary" [routerLink]="link('workflows')">Start a workflow</a>
-              <a cpButton variant="secondary" [routerLink]="link('content-board')">Open the board</a>
-            </div>
-          </cp-empty-state>
-        </cp-topic-card>
-      } @else if (featuredTopic(); as topic) {
-        <ng-container [ngTemplateOutlet]="topic.body" />
-      }
-
-      <!-- Masonry, not a grid: these topics are each as long as they need to be, and a row as tall as its
-           tallest card leaves the short ones standing in a gap. The order is unchanged — it is the DOM order
-           a screen reader and the Tab key follow — and the eye reads down a column before it reads across. -->
-      <ul cpCardGrid flow="masonry" minColumn="22rem" aria-label="Your workspace at a glance" class="topics">
-        @for (topic of gridTopics(); track topic.key()) {
-          <li><ng-container [ngTemplateOutlet]="topic.body" /></li>
-        }
-      </ul>
     }
   }
-}
+</cp-page-body>
 
 <!-- Every topic, declared once and placed either above the grid as the featured card or inside it, in this
      order: what the creator was in the middle of and what their own day holds (13A.33a, theirs and not the

@@ -221,14 +221,53 @@ main:focus {
 /* Left-aligned, not centred: a page keeps its edge against the sidebar at every window width. The widths
    include the gutter, so the box is the token and the content is the token less two gutters. */
 .page-frame {
-  max-width: var(--cp-page-width-standard);
+  --cp-frame-width: var(--cp-page-width-standard);
+  max-width: var(--cp-frame-width);
   padding: var(--cp-space-8) var(--cp-page-gutter) var(--cp-page-gutter);
 }
 .page-frame[data-page-width='reading'] {
-  max-width: var(--cp-page-width-reading);
+  --cp-frame-width: var(--cp-page-width-reading);
 }
 .page-frame[data-page-width='wide'] {
-  max-width: var(--cp-page-width-wide);
+  --cp-frame-width: var(--cp-page-width-wide);
+}
+
+/*
+ * A page with a cp-page-body keeps its head where it is and scrolls what is under it: main is the window's height,
+ * and everything from the frame down to the body is a column that hands the height on. The same query as the
+ * component's own; a page without a body scrolls as a whole, as does every page on a small or short screen.
+ */
+@media screen and (min-width: 901px) and (min-height: 40rem) {
+  main:has(cp-page-body) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  main:has(cp-page-body) .page-frame,
+  main:has(cp-page-body) .page-frame ::ng-deep :has(cp-page-body) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* The frame gives up its width to what is in it, so the scroll box reaches the window's edge and its scrollbar
+     is not left partway across a wide screen. */
+  main:has(cp-page-body) .page-frame {
+    --cp-page-body-bleed: var(--cp-page-gutter);
+    --cp-page-body-measure: calc(var(--cp-frame-width) - 2 * var(--cp-page-gutter));
+
+    max-width: none;
+    padding-bottom: 0;
+  }
+
+  main:has(cp-page-body) .page-frame > :not(:has(cp-page-body)),
+  main:has(cp-page-body) .page-frame ::ng-deep :has(cp-page-body) > :not(cp-page-body, :has(cp-page-body)) {
+    max-width: var(--cp-page-body-measure);
+  }
 }
 /* On a phone the page's title starts a little nearer the bar: 32px of nothing is a tenth of the screen there. */
 @media (max-width: 40rem) {

@@ -31,6 +31,7 @@ export * from './lib/components/combobox.component';
 export * from './lib/components/form-section.component';
 export * from './lib/components/field-row.component';
 export * from './lib/components/page-head.component';
+export * from './lib/components/page-body.component';
 export * from './lib/components/back-link.component';
 export * from './lib/components/card-grid.component';
 export * from './lib/components/board.component';
