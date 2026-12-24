@@ -12,7 +12,8 @@
 cp-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-5);
+  --panel-gap: var(--cp-space-5);
+  gap: var(--panel-gap);
   min-width: 0;
 }
 
@@ -121,6 +122,14 @@ cp-card {
   margin-block-start: var(--cp-space-4);
 }
 
+/* A closed group is a heading with nothing under it, so there is no list to set the next one apart from: the
+   panel's own row gap plus the margin above left a heading's height of air. The next heading sits a --cp-space-3
+   below, as a heading sits from its own findings — whether that next group is open or closed, so opening it does
+   not move its heading. */
+.group:has(> .findings[hidden]) + .group {
+  margin-block-start: calc(var(--cp-space-3) - var(--panel-gap));
+}
+
 .findings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -129,6 +138,12 @@ cp-card {
   padding: 0;
   list-style: none;
   min-width: 0;
+}
+
+/* The author rule above wins over the browser's own [hidden] rule, so without this a closed group's Show / Hide
+   changed an attribute and nothing on the screen. */
+.findings[hidden] {
+  display: none;
 }
 
 .finding {
@@ -234,7 +249,8 @@ cp-card {
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-space-4);
+  --panel-gap: var(--cp-space-4);
+  gap: var(--panel-gap);
   min-width: 0;
 }
 

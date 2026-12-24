@@ -180,6 +180,12 @@
     <ng-container *ngTemplateOutlet="actions" />
   }
 
+  <!-- The host's one line about where these records are dealt with, said once above them, where it is seen, and only
+       when there is a record to say it about. -->
+  @if (!evidenceOpenable() && hasEvidence()) {
+    <ng-content select="[cpReadinessEvidenceNote]" />
+  }
+
   @if (readiness(); as check) {
     @for (group of groupOrder; track group) {
       @if (findingsIn(group).length > 0) {

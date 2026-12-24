@@ -500,12 +500,23 @@ describe('"Test and approve" step screens (13A.16)', () => {
       expect(text(fixture)).toContain('Someone with the Editor role gives the final yes.');
     });
 
-    it('points a blocker that is fixed elsewhere at the recipe’s own page', async () => {
+    it('says once, in the page, where a blocker is fixed, and offers no control for it', async () => {
+      getReadiness.and.resolveTo({
+        status: 'found',
+        readiness: readiness([
+          {
+            ...finding('recipe.ingredients.matched', 'Blocker'),
+            evidence: [
+              { kind: 'RecipeIngredientLine', recordId: 'l1', fieldName: 'ingredientId', label: '3 cup flour' },
+            ],
+          },
+        ]),
+      });
       const fixture = await at('Testing', 'send-for-review');
+      expect(root(fixture).querySelector('.evidence button')).toBeNull();
+      expect(root(fixture).querySelector('.evidence-plain')?.textContent).toContain('3 cup flour');
 
-      panel(fixture).evidenceActivated.emit({ kind: 'RecipeAssetLink', recordId: null, fieldName: null, label: null });
-      await settle(fixture);
-
+      expect(panel(fixture).evidenceOpenable()).toBe(false);
       const link = Array.from(root(fixture).querySelectorAll('a')).find((anchor) =>
         anchor.textContent?.includes('Open the recipe'),
       );
