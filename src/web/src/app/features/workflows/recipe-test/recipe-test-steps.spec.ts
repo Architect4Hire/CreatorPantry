@@ -387,6 +387,9 @@ describe('"Test and approve" step screens (13A.16)', () => {
 
       expect(text(fixture)).toContain('Sort out the problems you noted');
       expect(root(fixture).querySelector('cp-recipe-test-kitchen')).not.toBeNull();
+      // The step's own form of it: one line and one action, with a test written up in a drawer over the history.
+      expect(root(fixture).querySelector('cp-card.bar')).toBeNull();
+      expect(root(fixture).querySelector('cp-recipe-test-kitchen cp-drawer')).not.toBeNull();
     });
 
     it('changes the recipe in the editor and saves it before turning to anything else', async () => {

@@ -46,6 +46,12 @@
 
 /* Rows ------------------------------------------------------------------ */
 
+.runs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-3);
+}
+
 .run-row {
   padding: 0;
 }

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,10 +10,12 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   CpButtonComponent,
   CpCardComponent,
+  CpDrawerComponent,
   CpFactComponent,
   CpFactsComponent,
   CpSkeletonComponent,
@@ -77,8 +79,10 @@ let nextInstance = 0;
   standalone: true,
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     CpButtonComponent,
     CpCardComponent,
+    CpDrawerComponent,
     CpFactComponent,
     CpFactsComponent,
     CpSkeletonComponent,
@@ -137,6 +141,18 @@ export class RecipeTestKitchenComponent {
    */
   readonly inStep = input(false);
 
+  /** The form in the drawer, to ask it about unsaved words before the drawer closes. */
+  private readonly form = viewChild(RecipeTestRunFormComponent);
+
+  /** The list under the drawer, to read again once something was written to it. */
+  private readonly history = viewChild(RecipeTestHistoryComponent);
+
+  /**
+   * Whether a test was written, corrected or answered since the list was read. In a step the list stays on screen
+   * under the drawer, so unlike the recipe page — where coming back mounts it again — it has to be told.
+   */
+  private historyStale = false;
+
   readonly outcomeLabels = TEST_OUTCOME_LABELS;
   readonly outcomeTones = TEST_OUTCOME_TONES;
 
@@ -162,6 +178,13 @@ export class RecipeTestKitchenComponent {
   /** What just happened, said once above the form. Announced, because a save is otherwise silent. */
   private readonly noticeSignal = signal('');
   readonly notice = this.noticeSignal.asReadonly();
+
+  /**
+   * What a save said, once the drawer it was made in has closed: it is said above the list, where the creator is
+   * now, rather than inside a panel that is no longer there. Only in a step.
+   */
+  private readonly stepNoticeSignal = signal('');
+  readonly stepNotice = this.stepNoticeSignal.asReadonly();
 
   constructor() {
     void this.membershipService.ensureLoaded();
@@ -233,10 +256,15 @@ export class RecipeTestKitchenComponent {
   startRecording(): void {
     if (!this.canRecord()) return;
 
+    // The drawer gives focus back, on close, to whatever held it when it opened. A click does not focus a button in
+    // every browser, so the button is focused here rather than left to chance.
+    this.elementRef.nativeElement.querySelector<HTMLElement>(`#${this.idPrefix}-record`)?.focus();
+
     this.openSummarySignal.set(null);
     this.openRunSignal.set(null);
     this.openStateSignal.set({ status: 'idle' });
     this.noticeSignal.set('');
+    this.stepNoticeSignal.set('');
     this.viewSignal.set('test');
   }
 
@@ -245,6 +273,7 @@ export class RecipeTestKitchenComponent {
     this.openSummarySignal.set(row);
     this.openRunSignal.set(null);
     this.noticeSignal.set('');
+    this.stepNoticeSignal.set('');
     this.viewSignal.set('test');
 
     this.focusOpenTest();
@@ -289,9 +318,30 @@ export class RecipeTestKitchenComponent {
     this.openStateSignal.set({ status: 'idle' });
     this.noticeSignal.set('');
     this.viewSignal.set('history');
+
+    if (this.inStep() && this.historyStale) {
+      this.historyStale = false;
+      this.history()?.restart();
+    }
   }
 
   async onSaved(saved: TestRunSaved): Promise<void> {
+    this.historyStale = true;
+
+    // In a step the drawer is the place the test is written, and saving it is the end of that: it closes, the list
+    // under it is read again, and what was done is said above the list. A problem just recorded is answered by
+    // opening the test from the list, which is where every other test's problems are answered.
+    if (this.inStep()) {
+      this.stepNoticeSignal.set(
+        saved.kind === 'updated'
+          ? 'Correction saved.'
+          : `Test recorded against version ${saved.testRun.sourceVersionNumber}.`,
+      );
+      this.backToHistory();
+      this.changed.emit();
+      return;
+    }
+
     if (saved.kind === 'updated') {
       this.openRunSignal.set(saved.testRun);
       this.openStateSignal.set({ status: 'ready' });
@@ -323,6 +373,32 @@ export class RecipeTestKitchenComponent {
     this.backToHistory();
   }
 
+  /** What the drawer is called: a new test, one being corrected, or one a reader may only look at. */
+  readonly drawerHeading = computed(() => {
+    if (this.openSummary() === null) return 'Record a test';
+    return this.showForm() ? 'Correct this test' : 'This test';
+  });
+
+  /** The one fact the form's own legend would have said: which version this is filed against. */
+  readonly drawerDescription = computed(() => {
+    const version = this.versionForForm();
+    if (version === null) return '';
+    return this.openSummary() === null
+      ? `Testing version ${version}. Only the date is required.`
+      : `Testing version ${version}.`;
+  });
+
+  /**
+   * Escape, the scrim and the close control. A drawer never closes itself on these, so a write-up holding words that
+   * are not saved is asked about first, with the form's own question, and the drawer stays open on "Keep writing".
+   */
+  async requestClose(): Promise<void> {
+    const form = this.form();
+    if (form !== undefined && !(await form.confirmDiscardIfDirty())) return;
+
+    this.backToHistory();
+  }
+
   /**
    * The form's remedy for a conflict: a fresh copy of the test, which there is now a route to fetch.
    *
@@ -335,6 +411,7 @@ export class RecipeTestKitchenComponent {
   }
 
   onIssueResolved(): void {
+    this.historyStale = true;
     this.noticeSignal.set('Recorded what was done about that problem.');
     this.changed.emit();
   }

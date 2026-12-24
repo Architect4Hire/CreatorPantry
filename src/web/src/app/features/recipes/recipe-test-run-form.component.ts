@@ -241,9 +241,17 @@ function fromLocalInputValue(local: string): string | null {
 }
 
 /**
+ * What a `type="number"` box hands `ngModel`, as the text the form holds: Angular gives a number, or null once
+ * the box is empty, never the string that was typed.
+ */
+export function numberText(value: number | null): string {
+  return value === null ? '' : String(value);
+}
+
+/**
  * A number field's text as a number, or null when it is empty.
  *
- * `type="number"` hands over an empty string for anything it could not parse, so there is no third case to
+ * The text comes from {@link numberText} or from a saved run, so there is no third case to
  * guess at here — and nothing in this function decides whether the value is *allowed*, which is a rule and
  * lives on the server.
  */
@@ -329,6 +337,12 @@ export class RecipeTestRunFormComponent {
    */
   readonly inStep = input(false);
 
+  /**
+   * Whether the form is the content of a drawer that already carries its title and says which version this is
+   * for. Then the form draws no legend of its own: the same words twice, one above the other, is all it would add.
+   */
+  readonly inDrawer = input(false);
+
   /** The level of the form's heading: 2 on the recipe page, 3 inside a guided step under the step's own heading. */
   readonly headingLevel = input<2 | 3>(2);
 
@@ -409,6 +423,7 @@ export class RecipeTestRunFormComponent {
   }));
   readonly severityOptions = SEVERITY_ORDER.map((value) => ({ value, label: TEST_ISSUE_SEVERITY_LABELS[value] }));
   readonly ratingValues = RATING_VALUES;
+  protected readonly numberText = numberText;
 
   constructor() {
     void this.loadUnitCatalogue();

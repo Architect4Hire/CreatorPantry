@@ -214,8 +214,9 @@ form {
   }
 }
 
-/* In a step the summary is prose the creator writes at length, so its box takes the whole width of the step rather
-   than the field measure a section holds a short field to. The section names this as the one thing to change. */
+/* In a step — which is where the drawer shows this — a section's fields take the whole width rather than the field
+   measure a section holds a field to, so a lone box (the wording of what it made, the total time) ends where the rows
+   beside it do. The summary is prose written at length, and the section names this as the one thing to change. */
 .section-wide {
   --cp-form-section-measure: none;
 }

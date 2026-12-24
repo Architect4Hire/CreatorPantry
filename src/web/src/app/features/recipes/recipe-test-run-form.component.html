@@ -69,8 +69,10 @@
         [sectionId]="idPrefix + '-section-test'"
       >
         @if (inStep()) {
-          <!-- A date, an outcome and a rating are short and read as one set. -->
-          <cp-field-row minColumn="13rem">
+          <!-- A date, an outcome and a rating are short and read as one set. The date and time is the widest of them: its
+               column is wide enough to show all of it with the picker beside it, so in a narrower space the rating
+               goes to the next line rather than the date being squeezed. -->
+          <cp-field-row minColumn="16rem">
             <ng-container *ngTemplateOutlet="testFields" />
           </cp-field-row>
         } @else {
@@ -81,6 +83,7 @@
 
     <ng-template #yieldSection
       ><cp-form-section
+        [class.section-wide]="inStep()"
         heading="What it made"
         intro="What you actually got, however you measured it."
         [sectionId]="idPrefix + '-section-yield'"
@@ -119,7 +122,7 @@
               name="actualYieldQuantity"
               placeholder="e.g. 10"
               [ngModel]="actualYieldQuantity()"
-              (ngModelChange)="actualYieldQuantity.set($event)"
+              (ngModelChange)="actualYieldQuantity.set(numberText($event))"
               [attr.aria-invalid]="fieldError('actualYieldQuantity') ? 'true' : null"
             />
           </cp-field>
@@ -200,6 +203,7 @@
     ></ng-template>
     <ng-template #timesSection
       ><cp-form-section
+        [class.section-wide]="inStep()"
         heading="How long it took"
         intro="What it actually took you, in minutes."
         [sectionId]="idPrefix + '-section-times'"
@@ -219,7 +223,7 @@
               name="actualPrepTimeMinutes"
               placeholder="e.g. 15 min"
               [ngModel]="actualPrepTimeMinutes()"
-              (ngModelChange)="actualPrepTimeMinutes.set($event)"
+              (ngModelChange)="actualPrepTimeMinutes.set(numberText($event))"
               [attr.aria-invalid]="fieldError('actualPrepTimeMinutes') ? 'true' : null"
             />
           </cp-field>
@@ -238,7 +242,7 @@
               name="actualCookTimeMinutes"
               placeholder="e.g. 30 min"
               [ngModel]="actualCookTimeMinutes()"
-              (ngModelChange)="actualCookTimeMinutes.set($event)"
+              (ngModelChange)="actualCookTimeMinutes.set(numberText($event))"
               [attr.aria-invalid]="fieldError('actualCookTimeMinutes') ? 'true' : null"
             />
           </cp-field>
@@ -257,7 +261,7 @@
               name="actualRestTimeMinutes"
               placeholder="e.g. 10 min"
               [ngModel]="actualRestTimeMinutes()"
-              (ngModelChange)="actualRestTimeMinutes.set($event)"
+              (ngModelChange)="actualRestTimeMinutes.set(numberText($event))"
               [attr.aria-invalid]="fieldError('actualRestTimeMinutes') ? 'true' : null"
             />
           </cp-field>
@@ -282,7 +286,7 @@
             name="actualTotalTimeMinutes"
             placeholder="e.g. 50 min"
             [ngModel]="actualTotalTimeMinutes()"
-            (ngModelChange)="actualTotalTimeMinutes.set($event)"
+            (ngModelChange)="actualTotalTimeMinutes.set(numberText($event))"
             [attr.aria-invalid]="fieldError('actualTotalTimeMinutes') ? 'true' : null"
           />
         </cp-field> </cp-form-section
@@ -587,27 +591,29 @@
       </cp-form-section></ng-template
     >
 
-    <header class="legend">
-      <!-- h2 on the recipe page, whose editor has the h1; h3 in a guided step, under the step's own heading. -->
-      @if (headingLevel() === 3) {
-        <h3 class="title">{{ isEditing() ? 'Correct this test' : 'Record a test' }}</h3>
-      } @else {
-        <h2 class="title">{{ isEditing() ? 'Correct this test' : 'Record a test' }}</h2>
-      }
-      @if (inStep()) {
-        <!-- In a step the step has said that nothing here changes the recipe. -->
-        <p class="intro"
-          >Testing <strong>version {{ versionNumber() }}</strong
-          >. Only the date is required.</p
-        >
-      } @else {
-        <p class="intro">
-          Testing <strong>version {{ versionNumber() }}</strong
-          >. Everything you record here sits beside what that version says — nothing on this form changes the recipe.
-          Only the date is required.
-        </p>
-      }
-    </header>
+    @if (!inDrawer()) {
+      <header class="legend">
+        <!-- h2 on the recipe page, whose editor has the h1; h3 in a guided step, under the step's own heading. -->
+        @if (headingLevel() === 3) {
+          <h3 class="title">{{ isEditing() ? 'Correct this test' : 'Record a test' }}</h3>
+        } @else {
+          <h2 class="title">{{ isEditing() ? 'Correct this test' : 'Record a test' }}</h2>
+        }
+        @if (inStep()) {
+          <!-- In a step the step has said that nothing here changes the recipe. -->
+          <p class="intro"
+            >Testing <strong>version {{ versionNumber() }}</strong
+            >. Only the date is required.</p
+          >
+        } @else {
+          <p class="intro">
+            Testing <strong>version {{ versionNumber() }}</strong
+            >. Everything you record here sits beside what that version says — nothing on this form changes the recipe.
+            Only the date is required.
+          </p>
+        }
+      </header>
+    }
 
     <!-- A move by drag or by key happens in silence, so it is said here, in words: what moved and where to. -->
     <div class="cp-sr-only" role="status" aria-live="polite">{{ moveAnnouncement() }}</div>
