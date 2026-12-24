@@ -24,7 +24,43 @@ import { CpFieldComponent } from './field.component';
 })
 class HostComponent {}
 
+/** Two equal columns 240px wide in all: 120px each, which is narrower than a date-time box wants to be. */
+@Component({
+  standalone: true,
+  imports: [CpFieldComponent],
+  template: `
+    <div class="row" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 240px; gap: 0">
+      <cp-field label="Tested on" forId="when">
+        <input id="when" type="datetime-local" />
+      </cp-field>
+      <cp-field label="Outcome" forId="outcome">
+        <select id="outcome"
+          ><option>Not stated</option></select
+        >
+      </cp-field>
+    </div>
+  `,
+})
+class NarrowCellHostComponent {}
+
 describe('CpFieldComponent', () => {
+  it('stays in its own column when its control wants more room than the column has, rather than running over the next', async () => {
+    await TestBed.configureTestingModule({ imports: [NarrowCellHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(NarrowCellHostComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    const [first, second] = Array.from(host.querySelectorAll('cp-field')).map((field) => field.getBoundingClientRect());
+    const when = host.querySelector('#when')!.getBoundingClientRect();
+
+    expect(first.right)
+      .withContext('the field ends where its column does')
+      .toBeLessThanOrEqual(second.left + 1);
+    expect(when.right)
+      .withContext('and so does its control')
+      .toBeLessThanOrEqual(second.left + 1);
+  });
+
   async function createFixture() {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     const fixture = TestBed.createComponent(HostComponent);
