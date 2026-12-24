@@ -117,6 +117,42 @@ export interface EditableIngredientGroup {
   ingredients: EditableIngredientRow[];
 }
 
+/**
+ * What the editor holds once the recipe it was given is read again — the answer to an autosave, which is the same
+ * list with the server's ids on it.
+ *
+ * Seeding from that answer as it stands replaces every line the creator added here with one under a new key, and
+ * Angular then rebuilds its row: the Ingredient box they were choosing from loses its focus and its list, and a line
+ * they had only just added, which a save leaves out for having no words yet, disappears from under the pointer. So a
+ * line keeps its key, and the editor's own blank lines stay where they were. A key is this screen's name for a line
+ * and is never sent; the id is what the server knows it by.
+ *
+ * Lines are matched the way the request was made: the ones with words, in order, within each group. A recipe whose
+ * lines do not line up that way — a different number of groups, or of written lines — is not guessed at and is
+ * taken as the server has it, as a recipe read for the first time is.
+ */
+export function carryLocalLines(
+  before: readonly EditableIngredientGroup[],
+  after: readonly EditableIngredientGroup[],
+): EditableIngredientGroup[] {
+  if (before.length !== after.length) return [...after];
+
+  return after.map((group, groupIndex) => {
+    const earlier = before[groupIndex];
+    const written = earlier.ingredients.filter((row) => row.displayText.trim().length > 0);
+    if (written.length !== group.ingredients.length) return { ...group, key: earlier.key };
+
+    let next = 0;
+    return {
+      ...group,
+      key: earlier.key,
+      ingredients: earlier.ingredients.map((row) =>
+        row.displayText.trim().length > 0 ? { ...group.ingredients[next++], key: row.key } : row,
+      ),
+    };
+  });
+}
+
 /** The id prefix of a group's own anchor — what `CpAnchorNavComponent` jumps to, and what it comes back as. */
 const GROUP_ANCHOR_PREFIX = 'ingredient-group-';
 
@@ -682,12 +718,13 @@ export class RecipeIngredientEditorComponent {
     });
 
     effect(() => {
-      const groups = toEditableGroups(this.initialGroups());
+      const seeded = toEditableGroups(this.initialGroups());
       untracked(() => {
+        const groups = carryLocalLines(this.groups(), seeded);
         this.keepOpenLinesOpen(this.groups(), groups);
         this.groups.set(groups);
       });
-      if (hasNamedGroups(groups)) this.showGroups.set(true);
+      if (hasNamedGroups(seeded)) this.showGroups.set(true);
     });
   }
 
@@ -741,6 +778,13 @@ export class RecipeIngredientEditorComponent {
       }),
     );
     carried.forEach((key) => this.openRow(key));
+    // A line just added keeps being one across the save that gave it its id, or it would stay open for good.
+    before.forEach((group, groupIndex) =>
+      group.ingredients.forEach((row, rowIndex) => {
+        const next = after[groupIndex].ingredients[rowIndex];
+        if (next.key !== row.key && this.freshRows.delete(row.key)) this.freshRows.add(next.key);
+      }),
+    );
   }
 
   /** Whether this line's fields are showing. */
@@ -748,8 +792,35 @@ export class RecipeIngredientEditorComponent {
     return this.openRows().has(rowKey);
   }
 
+  /**
+   * Lines the creator added by hand and has not yet finished with. A line added with "Add ingredient" opens blank to be
+   * typed into, and folds to its finished reading when the creator adds the next one. Nothing else closes it but its own
+   * button: where focus goes is no statement about the line, and a stray click must not put a half-checked form away.
+   * Not a signal: nothing renders from it. A line the creator opens or closes themselves leaves it, since their choice
+   * then wins.
+   */
+  private readonly freshRows = new Set<string>();
+
+  /** Folds the added lines the creator has finished: those with an ingredient named and nothing refused on them. */
+  private foldFinishedRows(): void {
+    const finished = this.groups()
+      .flatMap((group) => group.ingredients)
+      .filter(
+        (row) => this.freshRows.has(row.key) && row.ingredientNameText.trim() !== '' && this.rowProblem(row.key) === '',
+      );
+    if (finished.length === 0) return;
+
+    finished.forEach((row) => this.freshRows.delete(row.key));
+    this.openRows.update((open) => {
+      const rest = new Set(open);
+      finished.forEach((row) => rest.delete(row.key));
+      return rest;
+    });
+  }
+
   /** Opens a line's fields, or closes them again. Focus stays on the button, which does not move. */
   toggleRow(rowKey: string): void {
+    this.freshRows.delete(rowKey);
     this.openRows.update((open) => {
       const next = new Set(open);
       if (!next.delete(rowKey)) next.add(rowKey);
@@ -949,13 +1020,17 @@ export class RecipeIngredientEditorComponent {
     this.groups.update((groups) =>
       groups.map((group) => (group.key === targetKey ? { ...group, ingredients: [...group.ingredients, row] } : group)),
     );
-    // Open, since it has no words yet to show closed, and the click was a request to fill it in.
+    // Open, since it has no words yet to show closed, and the click was a request to fill it in. Asking for the next
+    // line is what says the last one is done.
+    this.foldFinishedRows();
     this.openRow(row.key);
+    this.freshRows.add(row.key);
     this.emitChange();
     this.revealAndFocus(`row-quantity-${row.key}`);
   }
 
   removeRow(groupKey: string, rowKey: string): void {
+    this.freshRows.delete(rowKey);
     this.groups.update((groups) =>
       groups.map((group) =>
         group.key === groupKey

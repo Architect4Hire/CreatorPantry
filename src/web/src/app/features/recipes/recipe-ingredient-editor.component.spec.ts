@@ -7,10 +7,13 @@ import { RecipeIngredientGroup } from '../../models/recipe.models';
 import { RuntimeConfigService } from '../../core/runtime-config.service';
 import {
   EditableIngredientGroup,
+  EditableIngredientRow,
   INGREDIENT_SEARCH_DEBOUNCE_MS,
+  carryLocalLines,
   composeDisplayText,
   isPlainNumberText,
   RecipeIngredientEditorComponent,
+  toEditableGroups,
 } from './recipe-ingredient-editor.component';
 
 async function createFixture(): Promise<ComponentFixture<RecipeIngredientEditorComponent>> {
@@ -210,6 +213,153 @@ describe('RecipeIngredientEditorComponent', () => {
     });
   });
 
+  /** The answer to an autosave is the same list with the server's ids on it; it must not unseat what is being done. */
+  describe('read again after a save', () => {
+    const line = (key: string, text: string): EditableIngredientRow => ({
+      ...toEditableGroups([SEEDED_GROUP])[0].ingredients[0],
+      key,
+      id: key.startsWith('local') ? null : key,
+      displayText: text,
+    });
+    const group = (key: string, ...rows: EditableIngredientRow[]): EditableIngredientGroup => ({
+      key,
+      id: key,
+      title: '',
+      ingredients: rows,
+    });
+
+    it('keeps each line’s key and puts the server’s id on it, so its row stays in the page', () => {
+      const before = [group('g-local', line('local-1', '2 cups flour'), line('local-2', '1 egg'))];
+      const after = [group('g-server', line('server-1', '2 cups flour'), line('server-2', '1 egg'))];
+
+      const [carried] = carryLocalLines(before, after);
+
+      expect(carried.key).toBe('g-local');
+      expect(carried.ingredients.map((row) => row.key)).toEqual(['local-1', 'local-2']);
+      expect(carried.ingredients.map((row) => row.id)).toEqual(['server-1', 'server-2']);
+    });
+
+    it('leaves a blank line where it is, since a save leaves it out and it is still being filled in', () => {
+      const blank = line('local-blank', '');
+      const before = [group('g', line('local-1', '2 cups flour'), blank)];
+      const after = [group('g', line('server-1', '2 cups flour'))];
+
+      const [carried] = carryLocalLines(before, after);
+
+      expect(carried.ingredients.map((row) => row.key)).toEqual(['local-1', 'local-blank']);
+      expect(carried.ingredients[1]).toBe(blank);
+    });
+
+    it('takes the server’s lines as they are when the written ones do not line up', () => {
+      const before = [group('g', line('local-1', '2 cups flour'))];
+      const after = [group('g', line('server-1', '2 cups flour'), line('server-2', '1 egg'))];
+
+      const [carried] = carryLocalLines(before, after);
+
+      expect(carried.ingredients.map((row) => row.key)).toEqual(['server-1', 'server-2']);
+    });
+
+    it('takes the server’s groups as they are when the number of groups differs', () => {
+      const carried = carryLocalLines([group('g1')], [group('s1'), group('s2')]);
+
+      expect(carried.map((entry) => entry.key)).toEqual(['s1', 's2']);
+    });
+  });
+
+  /** A line added by hand opens blank to be typed into, and closes only when the creator says so. */
+  describe('a line just added', () => {
+    const element = (fixture: ComponentFixture<RecipeIngredientEditorComponent>) =>
+      fixture.nativeElement as HTMLElement;
+
+    async function withNewLine(): Promise<{
+      fixture: ComponentFixture<RecipeIngredientEditorComponent>;
+      rowKey: string;
+    }> {
+      const fixture = await createFixture();
+      fixture.componentRef.setInput('initialGroups', [SEEDED_GROUP]);
+      fixture.detectChanges();
+      const group = fixture.componentInstance.groups()[0];
+      fixture.componentInstance.addRow(group.key);
+      fixture.detectChanges();
+      const rows = fixture.componentInstance.groups()[0].ingredients;
+      return { fixture, rowKey: rows[rows.length - 1].key };
+    }
+
+    const nameIt = (fixture: ComponentFixture<RecipeIngredientEditorComponent>, rowKey: string, name: string) => {
+      const group = fixture.componentInstance.groups()[0];
+      fixture.componentInstance.updateRow(group.key, rowKey, { ingredientNameText: name, quantityText: '2' });
+      fixture.detectChanges();
+    };
+
+    it('opens blank, ready to type into', async () => {
+      const { fixture, rowKey } = await withNewLine();
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).toBeTrue();
+      expect(element(fixture).querySelector(`#row-quantity-${rowKey}`)).toBeTruthy();
+    });
+
+    const addAnother = (fixture: ComponentFixture<RecipeIngredientEditorComponent>) => {
+      element(fixture).querySelector<HTMLButtonElement>('.add-line')!.click();
+      fixture.detectChanges();
+    };
+
+    it('stays open when focus leaves it, so a stray click closes nothing', async () => {
+      const { fixture, rowKey } = await withNewLine();
+      nameIt(fixture, rowKey, 'butter');
+      const input = element(fixture).querySelector<HTMLInputElement>(`#row-quantity-${rowKey}`)!;
+
+      input.focus();
+      input.blur();
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).toBeTrue();
+      expect(element(fixture).querySelector(`#row-quantity-${rowKey}`)).toBeTruthy();
+    });
+
+    it('folds to its finished reading when the next ingredient is added', async () => {
+      const { fixture, rowKey } = await withNewLine();
+      nameIt(fixture, rowKey, 'butter');
+
+      addAnother(fixture);
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).toBeFalse();
+      expect(element(fixture).textContent).toContain('butter');
+    });
+
+    it('stays open while it is still blank, since there is nothing to read it by', async () => {
+      const { fixture, rowKey } = await withNewLine();
+
+      addAnother(fixture);
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).toBeTrue();
+    });
+
+    it('stays open when the creator opened it themselves, a line the list did not just add', async () => {
+      const fixture = await createFixture();
+      fixture.componentRef.setInput('initialGroups', [SEEDED_GROUP]);
+      fixture.detectChanges();
+      openEveryLine(fixture);
+      const rowKey = fixture.componentInstance.groups()[0].ingredients[0].key;
+
+      addAnother(fixture);
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).toBeTrue();
+    });
+
+    it('stays open once the creator has chosen to open or close it, whichever they chose', async () => {
+      const { fixture, rowKey } = await withNewLine();
+      nameIt(fixture, rowKey, 'butter');
+      fixture.componentInstance.toggleRow(rowKey);
+      fixture.componentInstance.toggleRow(rowKey);
+      fixture.detectChanges();
+
+      addAnother(fixture);
+
+      expect(fixture.componentInstance.isRowOpen(rowKey)).withContext('their choice wins').toBeTrue();
+    });
+  });
+
   describe('open lines when the recipe is saved', () => {
     const lineWith = (id: string, text: string): RecipeIngredientGroup['ingredients'][number] => ({
       ...SEEDED_GROUP.ingredients[1],
@@ -260,7 +410,7 @@ describe('RecipeIngredientEditorComponent', () => {
       expect(expandedStates(fixture)).toEqual(['true', 'false']);
     });
 
-    it('does not guess when the answer has a different shape, such as a blank line the save dropped', async () => {
+    it('keeps a blank line the save left out, open, since the creator is still about to fill it in', async () => {
       const fixture = await seeded('a', 'b');
       fixture.componentInstance.addRow(fixture.componentInstance.groups()[0].key);
       fixture.detectChanges();
@@ -268,7 +418,19 @@ describe('RecipeIngredientEditorComponent', () => {
       fixture.componentRef.setInput('initialGroups', [groupOf('a', 'b')]);
       fixture.detectChanges();
 
-      expect(expandedStates(fixture)).toEqual(['false', 'false']);
+      expect(expandedStates(fixture)).toEqual(['false', 'false', 'true']);
+    });
+
+    it('does not guess when the written lines no longer line up with the answer', async () => {
+      const fixture = await seeded('a', 'b');
+      fixture.componentInstance.addRow(fixture.componentInstance.groups()[0].key);
+      fixture.detectChanges();
+
+      // Three lines on screen, one of them blank; the answer holds one line: nothing here is matched to it.
+      fixture.componentRef.setInput('initialGroups', [groupOf('a')]);
+      fixture.detectChanges();
+
+      expect(expandedStates(fixture)).toEqual(['false']);
     });
   });
 

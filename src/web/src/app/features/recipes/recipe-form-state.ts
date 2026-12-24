@@ -893,13 +893,23 @@ export class RecipeFormState {
     this.tags.set(detail.tags.map((tag) => tag.name));
     this.ingredientGroups.set(detail.ingredientGroups);
     this.editedIngredientGroups.set(toEditableGroups(detail.ingredientGroups));
+    // What is on screen already has keys, and the server's answer to a save is the same list with ids on it. Keeping
+    // each line's key — a key is only this screen's name for the line, never sent — keeps its row in the page, so a
+    // step being written when an autosave lands stays open, focused and where the caret was, rather than being
+    // re-created from the server's id as a folded line. A save drops a step with no text, so the steps are matched
+    // as the request was made: the ones with words, in order, within each group, and a step still blank — which a
+    // save leaves out — stays where it is, so a step just added is not taken away while it is waiting to be written.
+    // Anything that does not line up is not guessed at and takes the server's id, as a recipe read for the first
+    // time does.
+    const shown = this.instructionGroups();
+    const sameGroups = shown.length === detail.instructionGroups.length;
     this.instructionGroups.set(
-      detail.instructionGroups.map((group) => ({
-        key: group.id,
-        id: group.id,
-        title: group.title ?? '',
-        steps: group.steps.map((step) => ({
-          key: step.id,
+      detail.instructionGroups.map((group, groupIndex) => {
+        const before = sameGroups ? shown[groupIndex].steps : [];
+        const written = before.filter((step) => step.text.trim().length > 0);
+        const sameSteps = written.length === group.steps.length;
+        const fromServer = (step: (typeof group.steps)[number], key: string): EditableInstructionStep => ({
+          key,
           id: step.id,
           text: step.text,
           note: step.note ?? '',
@@ -911,8 +921,17 @@ export class RecipeFormState {
           techniqueId: step.techniqueId,
           temperatureValue: step.temperatureValue,
           temperatureUnitId: step.temperatureUnitId,
-        })),
-      })),
+        });
+        let next = 0;
+        return {
+          key: sameGroups ? shown[groupIndex].key : group.id,
+          id: group.id,
+          title: group.title ?? '',
+          steps: sameSteps
+            ? before.map((step) => (step.text.trim().length > 0 ? fromServer(group.steps[next++], step.key) : step))
+            : group.steps.map((step) => fromServer(step, step.id)),
+        };
+      }),
     );
     // More than one group counts even when both are untitled, for the reason hasNamedGroups() gives on the
     // ingredient side: a creator with two lists has phases, whatever they have called them so far.

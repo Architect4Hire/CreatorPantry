@@ -84,6 +84,18 @@ export const WORKFLOW_SHELL_NARROW_QUERY = '(max-width: 40rem)';
  */
 export const WORKFLOW_AUTOSAVE_EVERY_MS = 5_000;
 
+/** Whether focus is in a control the creator types into or picks from — a field, a text area, a select, a box. */
+function creatorIsEditing(): boolean {
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement)) return false;
+  return (
+    focused instanceof HTMLInputElement ||
+    focused instanceof HTMLTextAreaElement ||
+    focused instanceof HTMLSelectElement ||
+    focused.isContentEditable
+  );
+}
+
 /** How many refusals in a row before the timer gives up until the next edit. An invalid form is not news. */
 export const WORKFLOW_AUTOSAVE_GIVE_UP_AFTER = 2;
 
@@ -507,7 +519,7 @@ export class WorkflowShellComponent {
     // seconds for as long as the step is dirty, and leaves the app never quite settled — which a test waiting
     // for stability would wait out. The attempt itself goes back in, because it writes what the screen shows.
     this.autosaveTimer = this.zone.runOutsideAngular(() =>
-      setInterval(() => this.zone.run(() => void this.autosave()), WORKFLOW_AUTOSAVE_EVERY_MS),
+      setInterval(() => this.zone.run(() => void this.autosave(true)), WORKFLOW_AUTOSAVE_EVERY_MS),
     );
   }
 
@@ -524,9 +536,16 @@ export class WorkflowShellComponent {
    * move already flushes, and a screen mid-save is left to finish. A screen that keeps refusing — an invalid
    * form, most likely — is left alone after a couple of tries rather than asked every few seconds forever;
    * the next edit arms the timer again.
+   *
+   * `onTimer` is the tick of the interval above, and it waits while a field has focus. A screen that is saving is
+   * inert, and an inert control loses its focus: a tick landing while the creator types, or while the list of an
+   * ingredient box is open, would take the caret out from under them and shut the list before they could choose.
+   * The work is kept on the first tick after they leave the field, and at once when the page is hidden or the step
+   * is left, which do not pass `onTimer`.
    */
-  private async autosave(): Promise<void> {
+  private async autosave(onTimer = false): Promise<void> {
     if (!this.port.unsaved() || this.leaving) return;
+    if (onTimer && creatorIsEditing()) return;
     if (this.busy() !== null) return;
     if (this.port.registration()?.saving?.() === true) return;
     if (this.autosaveFailures >= WORKFLOW_AUTOSAVE_GIVE_UP_AFTER) return;

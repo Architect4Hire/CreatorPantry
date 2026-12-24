@@ -1,17 +1,30 @@
 <cp-form-section sectionId="section-yield" heading="Yield">
-  <cp-field label="" forId="recipe-yield-text" [error]="form.fieldError('yieldText')">
-    <input
-      id="recipe-yield-text"
-      type="text"
-      placeholder="e.g. Makes 2 loaves, serves 12"
-      [ngModel]="form.yieldText()"
-      (ngModelChange)="form.yieldText.set($event)"
-      name="yieldText"
-    />
-  </cp-field>
+  <!-- The creator's own wording and the serving count share one row on Timing's four columns — the wording three
+       of them, Serves the fourth under Total time — and the row is the width of the section, as Timing's is, so
+       every edge lines up with the row above. Both stack, whole row each, below 24rem. -->
+  <cp-field-row [columns]="4" minColumn="6.5rem" style="--cp-field-row-measure: 100%">
+    <cp-field
+      class="cp-span-3 cp-stack-narrow"
+      label="What it makes"
+      forId="recipe-yield-text"
+      [error]="form.fieldError('yieldText')"
+    >
+      <input
+        id="recipe-yield-text"
+        type="text"
+        placeholder="e.g. Makes 2 loaves, serves 12"
+        [ngModel]="form.yieldText()"
+        (ngModelChange)="form.yieldText.set($event)"
+        name="yieldText"
+      />
+    </cp-field>
 
-  <cp-field-row [columns]="3" minColumn="6.5rem">
-    <cp-field label="Serves" forId="recipe-serving-count" [error]="form.fieldError('servingCount')">
+    <cp-field
+      class="cp-stack-narrow"
+      label="Serves"
+      forId="recipe-serving-count"
+      [error]="form.fieldError('servingCount')"
+    >
       <input
         id="recipe-serving-count"
         placeholder="e.g. 12"
