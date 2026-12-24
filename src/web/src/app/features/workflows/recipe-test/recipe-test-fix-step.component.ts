@@ -111,6 +111,7 @@ const WAYS: readonly CpChoiceOption[] = [
             @switch (way()) {
               @case ('problems') {
                 <cp-recipe-test-kitchen
+                  [inStep]="true"
                   [workspaceSlug]="workspaceSlug()"
                   [recipeId]="recipe.id"
                   [versionNumber]="recipe.currentVersion?.versionNumber ?? null"

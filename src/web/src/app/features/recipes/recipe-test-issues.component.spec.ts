@@ -397,7 +397,12 @@ describe('RecipeTestIssuesComponent', () => {
 
     await click(element, 'Record what was done');
     fixture.componentInstance.kind.set('Fixed');
-    fixture.componentInstance.versionNumber.set('4');
+    fixture.detectChanges();
+    await settle();
+    // Typed into the box itself: a number box hands `ngModel` a number, not the text.
+    const input = element.querySelector<HTMLInputElement>('input[type="number"]')!;
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     await click(element, 'Record it');
 

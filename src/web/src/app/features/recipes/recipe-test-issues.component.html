@@ -157,7 +157,7 @@
                   step="1"
                   [name]="'version-' + issue.id"
                   [ngModel]="versionNumber()"
-                  (ngModelChange)="versionNumber.set($event)"
+                  (ngModelChange)="versionNumber.set(numberText($event))"
                   [attr.aria-invalid]="fieldError('resolutionVersionNumber') ? 'true' : null"
                 />
               </cp-field>

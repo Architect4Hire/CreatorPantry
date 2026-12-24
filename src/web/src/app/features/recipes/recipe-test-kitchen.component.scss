@@ -7,7 +7,8 @@
  * stylesheet overruling a component, which is the defect .claude/rules/frontend.md names.
  */
 
-:host {
+:host,
+.drawer-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cp-space-5);

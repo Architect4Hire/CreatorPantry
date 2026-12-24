@@ -377,6 +377,33 @@ describe('RecipeTestRunFormComponent', () => {
     expect(request.actualTotalTimeMinutes).toBeNull();
   });
 
+  /** A number box hands `ngModel` a number, not the text typed, so these go through the inputs themselves. */
+  it('saves what was typed into the number boxes, and nothing for one emptied again', async () => {
+    const element = await render();
+    const type = (suffix: string, value: string): void => {
+      const input = control<HTMLInputElement>(element, suffix);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    type('actualYieldQuantity', '10');
+    type('actualPrepTimeMinutes', '15');
+    type('actualCookTimeMinutes', '35');
+    type('actualRestTimeMinutes', '5');
+    type('actualTotalTimeMinutes', '55');
+    type('actualRestTimeMinutes', '');
+
+    await save(element);
+
+    const request = lastCreate();
+    expect(request.actualYieldQuantity).toBe(10);
+    expect(request.actualPrepTimeMinutes).toBe(15);
+    expect(request.actualCookTimeMinutes).toBe(35);
+    expect(request.actualRestTimeMinutes).toBeNull();
+    expect(request.actualTotalTimeMinutes).toBe(55);
+  });
+
   /** A row somebody added and never filled in is not an opinion about their notes; it is not sent. */
   it('drops an untouched note row and keeps one with only a kind chosen', async () => {
     const element = await render();
@@ -1337,8 +1364,21 @@ describe('RecipeTestRunFormComponent', () => {
 
       const conditions = control(element, 'environmentNotes').closest('cp-form-section') as HTMLElement;
       expect(getComputedStyle(conditions).getPropertyValue('--cp-form-section-measure').trim()).toBe('none');
-      // What it made and how long it took are short fields: they keep the measure.
-      const made = control(element, 'actualYieldText').closest('cp-form-section') as HTMLElement;
+    });
+
+    it('lets what it made and how long it took run the width of the step, so a lone box ends where its row does', async () => {
+      const element = await inStep();
+
+      for (const id of ['actualYieldText', 'actualTotalTimeMinutes']) {
+        const section = control(element, id).closest('cp-form-section') as HTMLElement;
+        expect(getComputedStyle(section).getPropertyValue('--cp-form-section-measure').trim())
+          .withContext(id)
+          .toBe('none');
+      }
+
+      // And the recipe page keeps them at the measure.
+      const page = await render();
+      const made = control(page, 'actualYieldText').closest('cp-form-section') as HTMLElement;
       expect(getComputedStyle(made).getPropertyValue('--cp-form-section-measure').trim()).toBe('');
     });
 

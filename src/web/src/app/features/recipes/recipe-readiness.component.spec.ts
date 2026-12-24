@@ -188,12 +188,17 @@ describe('RecipeReadinessComponent', () => {
   let transitioned: RecipeDetail[];
   let evidence: RecipeReadinessEvidence[];
 
-  async function render(status: RecipeStatus = 'ReadyForReview', token = 'token-1'): Promise<HTMLElement> {
+  async function render(
+    status: RecipeStatus = 'ReadyForReview',
+    token = 'token-1',
+    evidenceOpenable = true,
+  ): Promise<HTMLElement> {
     fixture = TestBed.createComponent(RecipeReadinessComponent);
     fixture.componentRef.setInput('workspaceSlug', 'cozy-fall');
     fixture.componentRef.setInput('recipeId', 'r1');
     fixture.componentRef.setInput('status', status);
     fixture.componentRef.setInput('concurrencyToken', token);
+    fixture.componentRef.setInput('evidenceOpenable', evidenceOpenable);
 
     transitioned = [];
     evidence = [];
@@ -363,9 +368,44 @@ describe('RecipeReadinessComponent', () => {
     const list = element.querySelector<HTMLElement>(`[id="${instance.idPrefix}-list-Satisfied"]`);
     expect(list?.hidden).toBeTrue();
 
+    // Drawn, not just flagged: an author display rule once beat the browser's [hidden], so Show did nothing.
+    expect(getComputedStyle(list!).display).toBe('none');
+
     instance.toggleGroup('Satisfied');
     fixture.detectChanges();
     expect(list?.hidden).toBeFalse();
+    expect(getComputedStyle(list!).display).not.toBe('none');
+  });
+
+  it('keeps closed groups close together rather than a heading’s height apart', async () => {
+    const element = await render();
+    const instance = fixture.componentInstance;
+    // The specs load no design tokens, and an undefined spacing token measures as no space at all.
+    element.style.setProperty('--cp-space-3', '12px');
+    element.style.setProperty('--cp-space-4', '16px');
+    element.style.setProperty('--cp-space-5', '20px');
+
+    const heading = (group: string) =>
+      element.querySelector<HTMLElement>(`section[aria-labelledby="${instance.idPrefix}-group-${group}"]`)!;
+    const satisfied = heading('Satisfied');
+    const notApplicable = heading('NotApplicable');
+    expect(satisfied.querySelector<HTMLElement>('.findings')!.hidden).toBeTrue();
+    expect(notApplicable.querySelector<HTMLElement>('.findings')!.hidden).toBeTrue();
+
+    const between = notApplicable.getBoundingClientRect().top - satisfied.getBoundingClientRect().bottom;
+    const openBetween =
+      heading('Recommendation').getBoundingClientRect().top - heading('Blocker').getBoundingClientRect().bottom;
+    // Closed headings sit closer than the room an open list is given above it.
+    expect(between).toBeLessThan(openBetween);
+    expect(between).toBeLessThan(20);
+
+    // Opening the lower one shows its list without moving its heading away from the closed one above.
+    instance.toggleGroup('NotApplicable');
+    fixture.detectChanges();
+    expect(notApplicable.getBoundingClientRect().top - satisfied.getBoundingClientRect().bottom).toBeCloseTo(
+      between,
+      0,
+    );
   });
 
   it('names an AI proposal’s cautions as text, not as controls that do nothing', async () => {
@@ -409,6 +449,17 @@ describe('RecipeReadinessComponent', () => {
 
     expect(element.querySelector('.evidence-note')).toBeNull();
     expect(element.querySelector('.evidence-plain')).toBeNull();
+  });
+
+  it('names every record as text, with the host’s note above them, when the host cannot open them', async () => {
+    const element = await render('ReadyForReview', 'token-1', false);
+
+    const items = Array.from(element.querySelectorAll('.evidence li'));
+    expect(items.length).toBeGreaterThan(0);
+    expect(element.querySelector('.evidence button')).toBeNull();
+    expect(items[0].querySelector('.evidence-plain')!.textContent).toContain('1 glug of oil');
+    // The host says where they are dealt with, so the panel's own "nothing here opens them" note stays out.
+    expect(element.querySelector('.evidence-note')).toBeNull();
   });
 
   it('emits the evidence a reader activated rather than linking it itself', async () => {

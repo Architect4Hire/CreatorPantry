@@ -156,50 +156,52 @@
     </div>
   }
 
-  @for (row of rows(); track row.id) {
-    <cp-card [interactive]="true" class="run-row">
-      <button class="run-button" type="button" (click)="testSelected.emit(row)">
-        <span class="run-main">
-          <span class="run-head">
-            <span class="version">Version {{ row.versionNumber }}</span>
-            <cp-status-pill [tone]="outcomeTone(row.outcome)">{{ outcomeLabels[row.outcome] }}</cp-status-pill>
+  <div class="runs">
+    @for (row of rows(); track row.id) {
+      <cp-card [interactive]="true" class="run-row">
+        <button class="run-button" type="button" (click)="testSelected.emit(row)">
+          <span class="run-main">
+            <span class="run-head">
+              <span class="version">Version {{ row.versionNumber }}</span>
+              <cp-status-pill [tone]="outcomeTone(row.outcome)">{{ outcomeLabels[row.outcome] }}</cp-status-pill>
 
-            @if (row.unresolvedIssueCount > 0) {
-              <cp-status-pill tone="error"> {{ row.unresolvedIssueCount }} unresolved </cp-status-pill>
-            } @else if (row.issueCount > 0) {
-              <cp-status-pill tone="success">All {{ row.issueCount }} resolved</cp-status-pill>
+              @if (row.unresolvedIssueCount > 0) {
+                <cp-status-pill tone="error"> {{ row.unresolvedIssueCount }} unresolved </cp-status-pill>
+              } @else if (row.issueCount > 0) {
+                <cp-status-pill tone="success">All {{ row.issueCount }} resolved</cp-status-pill>
+              }
+            </span>
+
+            <span class="run-meta">
+              Cooked {{ row.testedAt | date: 'mediumDate' }} by {{ testerName(row) }}
+              @if (row.rating !== null) {
+                · rated {{ row.rating }} of 5
+              }
+            </span>
+
+            @if (row.summaryNotes) {
+              <span class="run-notes">{{ row.summaryNotes }}</span>
             }
+
+            <span class="run-counts">
+              {{ row.observationCount }} {{ row.observationCount === 1 ? 'note' : 'notes' }} · {{ row.issueCount }}
+              {{ row.issueCount === 1 ? 'problem' : 'problems' }}
+              @if (row.attachmentCount > 0) {
+                · {{ row.attachmentCount }} {{ row.attachmentCount === 1 ? 'photo' : 'photos' }}
+              }
+              @if (row.actualYieldText) {
+                · made {{ row.actualYieldText }}
+              }
+              @if (row.actualTotalTimeMinutes !== null) {
+                · took {{ row.actualTotalTimeMinutes }} min
+              }
+            </span>
           </span>
-
-          <span class="run-meta">
-            Cooked {{ row.testedAt | date: 'mediumDate' }} by {{ testerName(row) }}
-            @if (row.rating !== null) {
-              · rated {{ row.rating }} of 5
-            }
-          </span>
-
-          @if (row.summaryNotes) {
-            <span class="run-notes">{{ row.summaryNotes }}</span>
-          }
-
-          <span class="run-counts">
-            {{ row.observationCount }} {{ row.observationCount === 1 ? 'note' : 'notes' }} · {{ row.issueCount }}
-            {{ row.issueCount === 1 ? 'problem' : 'problems' }}
-            @if (row.attachmentCount > 0) {
-              · {{ row.attachmentCount }} {{ row.attachmentCount === 1 ? 'photo' : 'photos' }}
-            }
-            @if (row.actualYieldText) {
-              · made {{ row.actualYieldText }}
-            }
-            @if (row.actualTotalTimeMinutes !== null) {
-              · took {{ row.actualTotalTimeMinutes }} min
-            }
-          </span>
-        </span>
-        <span class="chevron" aria-hidden="true">→</span>
-      </button>
-    </cp-card>
-  }
+          <span class="chevron" aria-hidden="true">→</span>
+        </button>
+      </cp-card>
+    }
+  </div>
 
   <div cpListShellPagination class="pager">
     @if (hasPreviousPage() || hasNextPage()) {

@@ -21,6 +21,7 @@ import {
 import { RecipeTestRunService, ResolveTestIssueOutcome } from '../../services/recipe-test-run.service';
 import { WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import { roleAllows } from '../../models/recipe-readiness.models';
+import { numberText } from './recipe-test-run-form.component';
 
 type ResolveState =
   | { readonly status: 'idle' }
@@ -126,6 +127,7 @@ export class RecipeTestIssuesComponent {
   readonly kind = signal<TestIssueResolutionKind | ''>('');
   readonly notes = signal('');
   readonly versionNumber = signal('');
+  protected readonly numberText = numberText;
   readonly overrideReason = signal('');
 
   private readonly stateSignal = signal<ResolveState>({ status: 'idle' });

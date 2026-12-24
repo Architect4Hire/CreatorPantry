@@ -1383,6 +1383,31 @@ describe('WorkflowShellComponent', () => {
       expect(screen.autosaves).toBe(0);
     });
 
+    it('waits on the timer while a field has focus, since saving makes the screen inert and a field loses its focus', async () => {
+      const component = await onIngredients();
+      screen.unsaved.set(true);
+      await settle();
+      const tick = () => (component as unknown as { autosave(onTimer: boolean): Promise<void> }).autosave(true);
+
+      const field = document.createElement('input');
+      document.body.appendChild(field);
+      try {
+        field.focus();
+        await tick();
+        expect(screen.autosaves).withContext('typing in a field').toBe(0);
+
+        // The same moment, but the page going away or the step being left, which are not the timer's: kept at once.
+        await attempt(component);
+        expect(screen.autosaves).withContext('not the timer’s tick').toBe(1);
+
+        field.blur();
+        await tick();
+        expect(screen.autosaves).withContext('once they have left the field').toBe(2);
+      } finally {
+        field.remove();
+      }
+    });
+
     it('asks a screen that cannot keep its work twice, then waits for the next edit', async () => {
       // An invalid form refuses every time: asking it every few seconds is noise, and on a failing network it
       // is a retry storm. The next edit is a new chance.

@@ -986,6 +986,35 @@ describe('RecipeEditorComponent', () => {
       expect(root.querySelector('#recipe-yield-quantity')).toBeTruthy();
     });
 
+    it('keeps the remove button level with the inputs when a field in the row shows a long message', async () => {
+      const recipeService = recipeServiceSpy();
+      const { harness, component } = await createHarness('/cozy-fall/recipes/new', recipeService);
+      const root = harness.routeNativeElement!;
+      // The showcase test target loads no token sheet, so give the row the tokens it measures with.
+      root.style.setProperty('--cp-space-2', '0.5rem');
+      root.style.setProperty('--cp-space-3', '0.75rem');
+      root.style.setProperty('--cp-space-4', '1rem');
+      root.style.setProperty('--cp-font-size-sm', '0.875rem');
+      revealMeasuredBatch(harness);
+
+      const removeButton = () =>
+        root.querySelector<HTMLButtonElement>('button[aria-label="Remove measured batch"]')!.getBoundingClientRect();
+      const input = () => root.querySelector('#recipe-yield-quantity')!.getBoundingClientRect();
+      const centreOf = (box: DOMRect) => box.top + box.height / 2;
+      expect(Math.abs(centreOf(removeButton()) - centreOf(input())))
+        .withContext('with no message')
+        .toBeLessThan(2);
+
+      // A message under one field makes the row taller; the bin stays on the line of the boxes, not the row's foot.
+      component.form.fieldErrors.set({
+        yieldQuantity: ['Give the yield a number as well as a unit, so that it can be saved and read back later.'],
+      });
+      harness.detectChanges();
+      expect(Math.abs(centreOf(removeButton()) - centreOf(input())))
+        .withContext('with a message')
+        .toBeLessThan(2);
+    });
+
     describe('taking it away again', () => {
       const removeButton = (root: HTMLElement) =>
         root.querySelector<HTMLButtonElement>('button[aria-label="Remove measured batch"]') ?? undefined;
@@ -1154,7 +1183,7 @@ describe('RecipeEditorComponent', () => {
         }
 
         // A text field takes the whole of its section, not a measure's worth of it.
-        for (const selector of ['#recipe-title', '#recipe-description', '#recipe-yield-text']) {
+        for (const selector of ['#recipe-title', '#recipe-description']) {
           const field = root.querySelector(selector)!.closest('cp-field')!.getBoundingClientRect();
           const section = root.querySelector(selector)!.closest('section[id^="section-"]')!.getBoundingClientRect();
           expect(Math.abs(field.width - section.width))
@@ -1449,7 +1478,7 @@ describe('RecipeEditorComponent', () => {
 
       // The same quarter of the row, wherever the row has four columns, and on the same left edge where they stack.
       const prep = box('#recipe-prep-time');
-      // Timing is the width of the form and the yield rows are held to the measure, so each is compared with its own.
+      // Timing is the width of the form and the measured-batch row is held to the measure, so each is compared with its own.
       for (const selector of ['#recipe-cook-time', '#recipe-rest-time']) {
         expect(Math.abs(box(selector).width - prep.width))
           .withContext(selector)
@@ -1458,14 +1487,14 @@ describe('RecipeEditorComponent', () => {
       expect(Math.abs(box('#recipe-serving-size').width - box('#recipe-yield-quantity').width)).toBeLessThan(1.5);
       // Four equal columns across the whole section, Total time the last of them.
       expect(Math.abs(fieldOf('#recipe-total-time').right - sectionRight('#recipe-total-time'))).toBeLessThan(1.5);
-      // Serves is the first column of its own row, under the yield wording, on the same left edge as Prep. Its row
-      // has three columns, not four, so it is a little wider than the measured-batch boxes: room for its hint.
-      expect(Math.abs(box('#recipe-serving-count').left - prep.left)).toBeLessThan(1.5);
-      expect(box('#recipe-serving-count').width).toBeGreaterThanOrEqual(box('#recipe-yield-quantity').width);
+      // The yield wording and Serves share one row on Timing's own four columns: the wording starts on Prep's left
+      // edge and spans three of them, Serves is the fourth, under Total time, and is as wide as a Timing box.
+      expect(Math.abs(box('#recipe-yield-text').left - prep.left)).toBeLessThan(1.5);
+      expect(Math.abs(box('#recipe-serving-count').left - fieldOf('#recipe-total-time').left)).toBeLessThan(1.5);
+      expect(Math.abs(box('#recipe-serving-count').width - prep.width)).toBeLessThan(1.5);
+      expect(Math.abs(box('#recipe-yield-text').top - box('#recipe-serving-count').top)).toBeLessThan(1.5);
+      expect(Math.abs(fieldOf('#recipe-yield-text').right - fieldOf('#recipe-rest-time').right)).toBeLessThan(1.5);
       expect(Math.abs(box('#recipe-yield-quantity').left - prep.left)).toBeLessThan(1.5);
-
-      // The yield wording is not in a row: it is a full-width text field above Serves.
-      expect(box('#recipe-yield-text').bottom).toBeLessThanOrEqual(box('#recipe-serving-count').top + 1);
     });
 
     it('gives a lone quantity the whole width of the form on a narrow screen, as wide as the fields around it', async () => {
@@ -4745,6 +4774,137 @@ describe('RecipeEditorComponent', () => {
       await harness.fixture.whenStable();
       expect(confirmService.isOpen).withContext('an empty step does not ask').toBeFalse();
       expect(component.form.instructionGroups()[0].steps.map((step) => step.text)).toEqual(['Preheat the oven.']);
+    });
+
+    it('draws no sheet until there is a step to put on it, only the sentence that says there are none', async () => {
+      const recipeService = recipeServiceSpy();
+      const { harness } = await createHarness('/cozy-fall/recipes/new', recipeService);
+      selectEditTab(harness, 'Instructions');
+      const root = harness.routeNativeElement!;
+
+      expect(root.textContent).toContain('No instructions yet.');
+      expect(root.querySelector('cp-sheet ol[cpRuledList]'))
+        .withContext('no empty ruled row under that sentence')
+        .toBeNull();
+
+      clickButton(harness, 'Add step');
+
+      expect(root.querySelector('cp-sheet ol[cpRuledList] .step'))
+        .withContext('the sheet arrives with its step')
+        .toBeTruthy();
+      expect(root.textContent).not.toContain('No instructions yet.');
+    });
+
+    it('keeps a step open, in the same field, when the server answers a save while it is being written', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
+      selectEditTab(harness, 'Instructions');
+      const root = harness.routeNativeElement!;
+
+      clickButton(harness, 'Add step');
+      const key = component.form.instructionGroups()[0].steps[0].key;
+      const field = root.querySelector<HTMLTextAreaElement>(`#step-text-${key}`)!;
+      field.value = 'Preheat the oven';
+      field.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+
+      // What a save answers with: the same step, now holding the server's ids.
+      component.form.load({
+        ...RECIPE_DETAIL,
+        instructionGroups: [
+          {
+            id: 'ig-server',
+            title: null,
+            sortOrder: 0,
+            steps: [
+              {
+                id: 'step-server',
+                sortOrder: 0,
+                text: 'Preheat the oven',
+                techniqueId: null,
+                durationMinutes: null,
+                temperatureValue: null,
+                temperatureUnitId: null,
+                note: null,
+              },
+            ],
+          },
+        ],
+      });
+      harness.detectChanges();
+
+      const step = component.form.instructionGroups()[0].steps[0];
+      expect(step.id).withContext('the server’s id is what is sent next time').toBe('step-server');
+      expect(step.key).withContext('the screen’s name for the line does not change').toBe(key);
+      expect(root.querySelector(`#step-text-${key}`))
+        .withContext('the very same field, so focus and caret survive')
+        .toBe(field);
+    });
+
+    it('gives a step the server’s id for its key when the lists do not line up, as a recipe read afresh does', async () => {
+      const recipeService = recipeServiceSpy();
+      recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: RECIPE_DETAIL });
+      const { harness, component } = await createHarness('/cozy-fall/recipes/r1', recipeService);
+      selectEditTab(harness, 'Instructions');
+
+      clickButton(harness, 'Add step');
+      clickButton(harness, 'Add step');
+      const [first] = component.form.instructionGroups()[0].steps;
+      component.form.updateInstructionStep(component.form.instructionGroups()[0].key, first.key, { text: 'One' });
+
+      // Two steps on screen, one written: the server keeps the written one. Matched by the written steps, in order.
+      component.form.load({
+        ...RECIPE_DETAIL,
+        instructionGroups: [
+          {
+            id: 'ig-server',
+            title: null,
+            sortOrder: 0,
+            steps: [
+              {
+                id: 'step-server',
+                sortOrder: 0,
+                text: 'One',
+                techniqueId: null,
+                durationMinutes: null,
+                temperatureValue: null,
+                temperatureUnitId: null,
+                note: null,
+              },
+            ],
+          },
+        ],
+      });
+      expect(component.form.instructionGroups()[0].steps[0].key).toBe(first.key);
+      expect(component.form.instructionGroups()[0].steps.length)
+        .withContext('the blank step the save left out is still there to be written')
+        .toBe(2);
+
+      // A different number of steps than were written is not guessed at.
+      const written = component.form.instructionGroups()[0].steps[0];
+      component.form.load({
+        ...RECIPE_DETAIL,
+        instructionGroups: [
+          {
+            id: 'ig-server',
+            title: null,
+            sortOrder: 0,
+            steps: ['a', 'b'].map((id, index) => ({
+              id,
+              sortOrder: index,
+              text: id,
+              techniqueId: null,
+              durationMinutes: null,
+              temperatureValue: null,
+              temperatureUnitId: null,
+              note: null,
+            })),
+          },
+        ],
+      });
+      expect(component.form.instructionGroups()[0].steps.map((step) => step.key)).toEqual(['a', 'b']);
+      expect(written.key).not.toBe('a');
     });
 
     it('gives the steps the full width when no nav sits beside them, and a gutter when one does', async () => {

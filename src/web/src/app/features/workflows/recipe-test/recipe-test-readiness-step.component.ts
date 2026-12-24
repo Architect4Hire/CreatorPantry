@@ -103,15 +103,6 @@ function movesLeft(offers: readonly RecipeMoveOffer[], from: RecipeStatus): numb
             </p>
           }
 
-          <!-- In the page from the start, quiet until asked: a live region added with its text is not reliably heard. -->
-          <cp-notice role="status" [quiet]="!evidenceAsked()">
-            @if (evidenceAsked()) {
-              That’s fixed on the recipe’s own page.
-              <a [routerLink]="['/', workspaceSlug(), 'recipes', recipe.id]">Open the recipe</a>, then come back here
-              and carry on.
-            }
-          </cp-notice>
-
           <cp-recipe-readiness
             [inStep]="true"
             [workspaceSlug]="workspaceSlug()"
@@ -121,9 +112,17 @@ function movesLeft(offers: readonly RecipeMoveOffer[], from: RecipeStatus): numb
             [offer]="offer()"
             heading="What’s holding it back"
             [headingLevel]="3"
+            [evidenceOpenable]="false"
             (transitioned)="onTransitioned($event)"
-            (evidenceActivated)="evidenceAsked.set(true)"
-          />
+          >
+            <!-- Every record the checks name is dealt with on the recipe's own page, which this is not: so they are named
+                 here as text, and this says where to go, above them, rather than each pretending to be a way there. -->
+            <cp-notice cpReadinessEvidenceNote>
+              These are dealt with on the recipe’s own page.
+              <a [routerLink]="['/', workspaceSlug(), 'recipes', recipe.id]">Open the recipe</a>, then come back here
+              and carry on.
+            </cp-notice>
+          </cp-recipe-readiness>
         }
       }
     }
@@ -151,7 +150,6 @@ export class RecipeTestReadinessStepComponent implements OnInit {
 
   protected readonly loaded = signal<LoadedRecipe>({ status: 'loading' });
   protected readonly noRecipe = NO_RECIPE_YET;
-  protected readonly evidenceAsked = signal(false);
 
   protected readonly offer = computed(() => OFFERS[this.mode()]);
 

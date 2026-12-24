@@ -1,8 +1,13 @@
 /* Rows sized to their content: a field in a grid row beside a taller one keeps its control at its own height. */
 :host {
   display: grid;
+  /* One column that can shrink: a track left to size itself is as wide as its control wants to be, and a date-time
+     box wants more than a short column has. The control is held to the field (width: 100% below) rather than the
+     field growing past its place and running over its neighbour. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--cp-space-2);
+  min-width: 0;
 }
 
 label {

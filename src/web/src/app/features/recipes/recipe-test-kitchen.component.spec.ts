@@ -226,6 +226,7 @@ class StubConfirmService {
 describe('RecipeTestKitchenComponent', () => {
   let service: StubTestRunService;
   let memberships: StubMembershipService;
+  let confirm: StubConfirmService;
   let fixture: ComponentFixture<RecipeTestKitchenComponent>;
   let versions: string[];
 
@@ -271,6 +272,7 @@ describe('RecipeTestKitchenComponent', () => {
   beforeEach(() => {
     service = new StubTestRunService();
     memberships = new StubMembershipService();
+    confirm = new StubConfirmService();
 
     TestBed.configureTestingModule({
       imports: [RecipeTestKitchenComponent],
@@ -278,7 +280,7 @@ describe('RecipeTestKitchenComponent', () => {
         { provide: RecipeTestRunService, useValue: service },
         { provide: WorkspaceMembershipService, useValue: memberships },
         { provide: ReferenceService, useValue: new StubReferenceService() },
-        { provide: ConfirmService, useValue: new StubConfirmService() },
+        { provide: ConfirmService, useValue: confirm },
       ],
     });
   });
@@ -720,17 +722,137 @@ describe('RecipeTestKitchenComponent', () => {
       expect(bar.textContent).toContain('Nothing recorded here changes your recipe.');
     });
 
-    it('opens the form from the bar, and leaves only the way back there', async () => {
+    const createdOnce = () => service.createCalls.length === 1;
+
+    // An open drawer moves its content to <body>, so what it holds is looked for in the document, not in the host.
+    const inDrawer = (selector: string) => document.querySelector(selector);
+
+    it('opens the form in a drawer over the history, which stays where it is', async () => {
       const element = await inStep();
 
       await click(element, 'Record a test');
 
-      expect(element.querySelector('cp-recipe-test-run-form')).not.toBeNull();
-      // The form is told it is in a step: its heading a level down, and no card of its own inside the step's.
-      expect(element.querySelector('cp-recipe-test-run-form cp-card')).toBeNull();
-      expect(element.querySelector('cp-recipe-test-run-form h3.title')).not.toBeNull();
-      expect(buttonWith(element.querySelector('.step-bar') as HTMLElement, 'Back to the history')).toBeTruthy();
-      expect(element.querySelector('.step-bar-text')).toBeNull();
+      const form = inDrawer('cp-recipe-test-run-form');
+      expect(form).withContext('the form').not.toBeNull();
+      const dialog = form!.closest('[role="dialog"]');
+      expect(dialog).withContext('in the drawer').not.toBeNull();
+      expect(dialog!.getAttribute('aria-modal')).toBe('true');
+      expect(dialog!.textContent).toContain('Record a test');
+      expect(dialog!.textContent).toContain('Testing version 3. Only the date is required.');
+      // The drawer names the task and the version once, so the form draws no legend of its own, and no card.
+      expect(form!.querySelector('.legend')).toBeNull();
+      expect(form!.querySelector('cp-card')).toBeNull();
+      // Nothing was swapped out from under the creator: the bar and the history are still there.
+      expect(buttonWith(element.querySelector('.step-bar') as HTMLElement, 'Record a test')).toBeTruthy();
+      expect(buttonWith(element.querySelector('.step-bar') as HTMLElement, 'Back to the history')).toBeUndefined();
+      expect(element.querySelector('cp-recipe-test-history')).not.toBeNull();
+    });
+
+    it('opens a past test in the same drawer, to be read or corrected, over a history that stays', async () => {
+      const element = await inStep();
+
+      await pickFirstRow(element);
+
+      const dialog = document.querySelector('[role="dialog"]');
+      expect(dialog).withContext('the drawer').not.toBeNull();
+      expect(fixture.componentInstance.drawerHeading()).toBe('Correct this test');
+      expect(dialog!.textContent).toContain('Version 3, cooked');
+      expect(element.querySelector('cp-recipe-test-history')).withContext('the history under it').not.toBeNull();
+    });
+
+    const saveInDrawer = async () => {
+      (document.querySelector('cp-recipe-test-run-form button[type="submit"]') as HTMLButtonElement).click();
+      await settle();
+    };
+
+    it('closes the drawer when a new test is saved, says so above the history, and reads the history again', async () => {
+      const element = await inStep();
+      let changed = 0;
+      fixture.componentInstance.changed.subscribe(() => (changed += 1));
+      const readsBefore = service.queries.length;
+      await click(element, 'Record a test');
+
+      await saveInDrawer();
+
+      expect(createdOnce()).toBeTrue();
+      expect(fixture.componentInstance.view()).toBe('history');
+      expect(document.querySelector('cp-recipe-test-run-form')).withContext('the drawer is closed').toBeNull();
+      expect(element.querySelector('[role="status"] .banner--success')?.textContent).toContain(
+        'Test recorded against version 3',
+      );
+      expect(service.queries.length).withContext('the list was asked again').toBeGreaterThan(readsBefore);
+      expect(changed).toBe(1);
+      // Nothing was read back for a panel that is not there.
+      expect(service.getCalls).toEqual([]);
+    });
+
+    it('closes the drawer when a correction is saved too', async () => {
+      const element = await inStep();
+      await pickFirstRow(element);
+      expect(document.querySelector('cp-recipe-test-run-form')).withContext('open to correct').not.toBeNull();
+      // Save waits for a change to a test that is already recorded.
+      const summary = document.querySelector('cp-recipe-test-run-form textarea') as HTMLTextAreaElement;
+      summary.value = 'Corrected after the second bake';
+      summary.dispatchEvent(new Event('input'));
+      await settle();
+
+      await saveInDrawer();
+
+      expect(fixture.componentInstance.view()).toBe('history');
+      expect(document.querySelector('cp-recipe-test-run-form')).toBeNull();
+      expect(element.querySelector('[role="status"] .banner--success')?.textContent).toContain('Correction saved.');
+    });
+
+    it('clears what a save said when the next test is started', async () => {
+      const element = await inStep();
+      await click(element, 'Record a test');
+      await saveInDrawer();
+      expect(element.querySelector('.banner--success')).not.toBeNull();
+
+      await click(element, 'Record a test');
+
+      expect(element.querySelector('.banner--success')).toBeNull();
+    });
+
+    it('says which version it is filed against in the drawer’s own description', async () => {
+      const element = await inStep();
+
+      await click(element, 'Record a test');
+
+      expect(fixture.componentInstance.drawerHeading()).toBe('Record a test');
+      expect(fixture.componentInstance.drawerDescription()).toBe('Testing version 3. Only the date is required.');
+    });
+
+    it('closes the drawer from its close request when nothing was written', async () => {
+      const element = await inStep();
+      await click(element, 'Record a test');
+
+      await fixture.componentInstance.requestClose();
+      await settle();
+
+      expect(fixture.componentInstance.view()).toBe('history');
+      expect(inDrawer('cp-recipe-test-run-form')).toBeNull();
+    });
+
+    it('asks before closing over words not yet saved, and stays open on "Keep writing"', async () => {
+      const element = await inStep();
+      await click(element, 'Record a test');
+      const summary = inDrawer('cp-recipe-test-run-form textarea') as HTMLTextAreaElement;
+      expect(summary).withContext('a field to write in').not.toBeNull();
+      summary.value = 'Burnt on the bottom';
+      summary.dispatchEvent(new Event('input'));
+      await settle();
+
+      confirm.answer = false;
+      await fixture.componentInstance.requestClose();
+      await settle();
+      expect(fixture.componentInstance.view()).withContext('kept').toBe('test');
+      expect(inDrawer('cp-recipe-test-run-form')).not.toBeNull();
+
+      confirm.answer = true;
+      await fixture.componentInstance.requestClose();
+      await settle();
+      expect(fixture.componentInstance.view()).withContext('discarded').toBe('history');
     });
 
     it('draws no filters over a history with nothing in it', async () => {

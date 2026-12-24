@@ -8,29 +8,25 @@
 @if (inStep()) {
   <!-- In a step: no card, no title and no introduction. The step's heading and hint have said what this is; what is
        left is what a new test is filed against and the one action, in a line. -->
+  <!-- The history is always what is under this: a test, new or opened, is written in a drawer over it, so there is
+       no second state of this bar and nothing to go "back" from. -->
   <div class="step-bar">
-    @if (view() === 'history') {
-      <p class="step-bar-text">
-        @if (versionNumber() !== null) {
-          A new test is filed against version {{ versionNumber() }}, the saved one.
-        }
-        Nothing recorded here changes your recipe.
-      </p>
-      <button
-        cpButton
-        variant="primary"
-        type="button"
-        [id]="idPrefix + '-record'"
-        [disabled]="!canRecord()"
-        (click)="startRecording()"
-      >
-        Record a test
-      </button>
-    } @else {
-      <button cpButton variant="secondary" size="sm" type="button" (click)="backToHistory()">
-        Back to the history
-      </button>
-    }
+    <p class="step-bar-text">
+      @if (versionNumber() !== null) {
+        A new test is filed against version {{ versionNumber() }}, the saved one.
+      }
+      Nothing recorded here changes your recipe.
+    </p>
+    <button
+      cpButton
+      variant="primary"
+      type="button"
+      [id]="idPrefix + '-record'"
+      [disabled]="!canRecord()"
+      (click)="startRecording()"
+    >
+      Record a test
+    </button>
   </div>
 } @else {
   <cp-card class="bar">
@@ -66,154 +62,162 @@
   </cp-card>
 }
 
-@switch (view()) {
-  @case ('history') {
-    <!-- Plain text, not a live region and not a tooltip on the disabled button: the reason is true from first
+<ng-template #historyView>
+  @if (inStep()) {
+    <!-- Always there, so what a save said when its drawer closed is announced when it arrives. -->
+    <div role="status">
+      @if (stepNotice()) {
+        <p class="banner banner--success">{{ stepNotice() }}</p>
+      }
+    </div>
+  }
+
+  <!-- Plain text, not a live region and not a tooltip on the disabled button: the reason is true from first
          render, which is exactly the case a live region announces least reliably, and a keyboard user cannot
          reach a disabled control to read anything hung on it. The same call the editor makes for its locked
          areas. -->
-    @if (recordBlockedReason()) {
-      <p class="note">
-        <span class="note-icon" aria-hidden="true">⚑</span>
-        <span>{{ recordBlockedReason() }}</span>
-      </p>
-    } @else if (versionNumber() !== null && !inStep()) {
-      <p class="cp-muted">A new test will be filed against version {{ versionNumber() }}, the saved one.</p>
-    }
-
-    <cp-recipe-test-history
-      [workspaceSlug]="workspaceSlug()"
-      [recipeId]="recipeId()"
-      [filtersWhenUseful]="inStep()"
-      (testSelected)="onTestSelected($event)"
-    />
+  @if (recordBlockedReason()) {
+    <p class="note">
+      <span class="note-icon" aria-hidden="true">⚑</span>
+      <span>{{ recordBlockedReason() }}</span>
+    </p>
+  } @else if (versionNumber() !== null && !inStep()) {
+    <p class="cp-muted">A new test will be filed against version {{ versionNumber() }}, the saved one.</p>
   }
 
-  @case ('test') {
-    <!-- The header of the test being looked at, built from the row it was opened from — which is where the
+  <cp-recipe-test-history
+    [workspaceSlug]="workspaceSlug()"
+    [recipeId]="recipeId()"
+    [filtersWhenUseful]="inStep()"
+    (testSelected)="onTestSelected($event)"
+  />
+</ng-template>
+
+<ng-template #testView>
+  <!-- The header of the test being looked at, built from the row it was opened from — which is where the
          version number and the tester's name are. Absent when recording a new one, because there is no row
          and nothing yet to head. -->
-    @if (openSummary(); as row) {
-      <cp-card
-        class="detail"
-        [id]="idPrefix + '-open'"
-        tabindex="-1"
-        role="group"
-        [attr.aria-labelledby]="idPrefix + '-open-title'"
-      >
-        <header class="detail-header">
-          <div class="heading">
-            <h3 class="detail-title" [id]="idPrefix + '-open-title'">
-              Version {{ row.versionNumber }}, cooked {{ row.testedAt | date: 'mediumDate' }}
-            </h3>
-            <p class="cp-muted">
-              by {{ testerName(row) }}
-              @if (row.rating !== null) {
-                · rated {{ row.rating }} of 5
-              }
-            </p>
-          </div>
-
-          <div class="pills">
-            <cp-status-pill [tone]="outcomeTones[row.outcome]">{{ outcomeLabels[row.outcome] }}</cp-status-pill>
-
-            @if (row.unresolvedIssueCount > 0) {
-              <cp-status-pill tone="error">{{ row.unresolvedIssueCount }} unresolved</cp-status-pill>
-            } @else if (row.issueCount > 0) {
-              <cp-status-pill tone="success">All {{ row.issueCount }} resolved</cp-status-pill>
+  @if (openSummary(); as row) {
+    <cp-card
+      class="detail"
+      [id]="idPrefix + '-open'"
+      tabindex="-1"
+      role="group"
+      [attr.aria-labelledby]="idPrefix + '-open-title'"
+    >
+      <header class="detail-header">
+        <div class="heading">
+          <h3 class="detail-title" [id]="idPrefix + '-open-title'">
+            Version {{ row.versionNumber }}, cooked {{ row.testedAt | date: 'mediumDate' }}
+          </h3>
+          <p class="cp-muted">
+            by {{ testerName(row) }}
+            @if (row.rating !== null) {
+              · rated {{ row.rating }} of 5
             }
-          </div>
-        </header>
+          </p>
+        </div>
 
-        <!-- The facts a list row has no space for: the phase times, the clock time it was cooked, and when
+        <div class="pills">
+          <cp-status-pill [tone]="outcomeTones[row.outcome]">{{ outcomeLabels[row.outcome] }}</cp-status-pill>
+
+          @if (row.unresolvedIssueCount > 0) {
+            <cp-status-pill tone="error">{{ row.unresolvedIssueCount }} unresolved</cp-status-pill>
+          } @else if (row.issueCount > 0) {
+            <cp-status-pill tone="success">All {{ row.issueCount }} resolved</cp-status-pill>
+          }
+        </div>
+      </header>
+
+      <!-- The facts a list row has no space for: the phase times, the clock time it was cooked, and when
              the write-up was filed and last changed. -->
-        <dl cpFacts layout="inline">
-          <div cpFact label="Cooked">{{ row.testedAt | date: 'medium' }}</div>
+      <dl cpFacts layout="inline">
+        <div cpFact label="Cooked">{{ row.testedAt | date: 'medium' }}</div>
 
-          @if (row.actualYieldText) {
-            <div cpFact label="Made">{{ row.actualYieldText }}</div>
-          }
+        @if (row.actualYieldText) {
+          <div cpFact label="Made">{{ row.actualYieldText }}</div>
+        }
 
-          @for (time of openTimes(); track time.label) {
-            <div cpFact [label]="time.label">{{ time.minutes }} min</div>
-          }
+        @for (time of openTimes(); track time.label) {
+          <div cpFact [label]="time.label">{{ time.minutes }} min</div>
+        }
 
-          <div cpFact label="Written up">{{ row.createdAt | date: 'medium' }}</div>
+        <div cpFact label="Written up">{{ row.createdAt | date: 'medium' }}</div>
 
-          @if (openWasCorrected()) {
-            <div cpFact label="Last corrected">{{ row.updatedAt | date: 'medium' }}</div>
-          }
-        </dl>
+        @if (openWasCorrected()) {
+          <div cpFact label="Last corrected">{{ row.updatedAt | date: 'medium' }}</div>
+        }
+      </dl>
 
-        <!-- A reader who may not write sees the tester's notes here, because the form that would otherwise
+      <!-- A reader who may not write sees the tester's notes here, because the form that would otherwise
              show them is not offered to them. A writer reads them in the form, where they can also be
              corrected; repeating them above it would be the same words twice. -->
-        @if (!showForm() && openRun(); as run) {
-          @if (run.observations.length > 0) {
-            <div class="block">
-              <h4 class="block-heading">What the tester noticed</h4>
-              <ul class="notes">
-                @for (observation of run.observations; track observation.id) {
-                  <li>
-                    <span class="note-kind">{{ observation.kind }}</span>
-                    <span>{{ observation.text }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-
-          @if (run.environmentNotes || run.equipmentNotes) {
-            <div class="block">
-              <h4 class="block-heading">Conditions</h4>
-              @if (run.environmentNotes) {
-                <p class="detail-notes">{{ run.environmentNotes }}</p>
+      @if (!showForm() && openRun(); as run) {
+        @if (run.observations.length > 0) {
+          <div class="block">
+            <h4 class="block-heading">What the tester noticed</h4>
+            <ul class="notes">
+              @for (observation of run.observations; track observation.id) {
+                <li>
+                  <span class="note-kind">{{ observation.kind }}</span>
+                  <span>{{ observation.text }}</span>
+                </li>
               }
-              @if (run.equipmentNotes) {
-                <p class="detail-notes">{{ run.equipmentNotes }}</p>
-              }
-            </div>
-          }
+            </ul>
+          </div>
         }
-      </cp-card>
+
+        @if (run.environmentNotes || run.equipmentNotes) {
+          <div class="block">
+            <h4 class="block-heading">Conditions</h4>
+            @if (run.environmentNotes) {
+              <p class="detail-notes">{{ run.environmentNotes }}</p>
+            }
+            @if (run.equipmentNotes) {
+              <p class="detail-notes">{{ run.equipmentNotes }}</p>
+            }
+          </div>
+        }
+      }
+    </cp-card>
+  }
+
+  @if (notice()) {
+    <p class="banner banner--success" role="status">{{ notice() }}</p>
+  }
+
+  <!-- Present for as long as a test is open, so its words change as it is read (AU.7). -->
+  <p class="cp-sr-only" role="status">{{ openState().status === 'loading' ? 'Opening this test…' : '' }}</p>
+  @switch (openState().status) {
+    @case ('loading') {
+      <!-- The test as it will arrive: what happened, then what to change, as a few lines. -->
+      <div aria-busy="true"><cp-skeleton shape="line" [count]="4" /></div>
     }
 
-    @if (notice()) {
-      <p class="banner banner--success" role="status">{{ notice() }}</p>
+    @case ('not_found') {
+      <p class="banner banner--warning" role="alert">
+        This test is no longer there. The history may have moved on since it was listed.
+      </p>
+      <div class="detail-actions">
+        <button cpButton variant="secondary" type="button" (click)="backToHistory()">Back to the history</button>
+      </div>
     }
 
-    <!-- Present for as long as a test is open, so its words change as it is read (AU.7). -->
-    <p class="cp-sr-only" role="status">{{ openState().status === 'loading' ? 'Opening this test…' : '' }}</p>
-    @switch (openState().status) {
-      @case ('loading') {
-        <!-- The test as it will arrive: what happened, then what to change, as a few lines. -->
-        <div aria-busy="true"><cp-skeleton shape="line" [count]="4" /></div>
-      }
-
-      @case ('not_found') {
-        <p class="banner banner--warning" role="alert">
-          This test is no longer there. The history may have moved on since it was listed.
-        </p>
-        <div class="detail-actions">
-          <button cpButton variant="secondary" type="button" (click)="backToHistory()">Back to the history</button>
-        </div>
-      }
-
-      @case ('recipe_not_found') {
-        <p class="banner banner--warning" role="alert">
-          This recipe could not be read. It may have been removed, or you may no longer have access to it.
-        </p>
-      }
-
-      @case ('unavailable') {
-        <p class="banner banner--warning" role="alert">Couldn't open this test. Nothing about it has changed.</p>
-        <div class="detail-actions">
-          <button cpButton variant="secondary" type="button" (click)="retryOpen()">Try again</button>
-        </div>
-      }
+    @case ('recipe_not_found') {
+      <p class="banner banner--warning" role="alert">
+        This recipe could not be read. It may have been removed, or you may no longer have access to it.
+      </p>
     }
 
-    <!--
+    @case ('unavailable') {
+      <p class="banner banner--warning" role="alert">Couldn't open this test. Nothing about it has changed.</p>
+      <div class="detail-actions">
+        <button cpButton variant="secondary" type="button" (click)="retryOpen()">Try again</button>
+      </div>
+    }
+  }
+
+  <!--
       One form for both jobs. `testRun` null records a new test; a loaded one corrects it — the form reseeds
       itself from whichever it is handed, which is also how a re-read after a conflict replaces what is on
       screen.
@@ -221,37 +225,67 @@
       `versionForForm()` is non-null here: startRecording() refuses while recordBlockedReason() has anything to
       say, and an opened row always carries its own version number.
     -->
-    @if (showForm()) {
-      @if (versionForForm(); as version) {
-        <cp-recipe-test-run-form
-          [workspaceSlug]="workspaceSlug()"
-          [recipeId]="recipeId()"
-          [versionNumber]="version"
-          [inStep]="inStep()"
-          [headingLevel]="headingLevel()"
-          [testRun]="openRun()"
-          (saved)="onSaved($event)"
-          (cancelled)="onCancelled()"
-          (reloadRequested)="onReloadRequested()"
-        />
-      }
-    } @else if (openRun() !== null && !canWrite()) {
-      <p class="cp-muted"> Correcting a write-up needs the Contributor role or above in this workspace. </p>
+  @if (showForm()) {
+    @if (versionForForm(); as version) {
+      <cp-recipe-test-run-form
+        [workspaceSlug]="workspaceSlug()"
+        [recipeId]="recipeId()"
+        [versionNumber]="version"
+        [inStep]="inStep()"
+        [inDrawer]="inStep()"
+        [headingLevel]="headingLevel()"
+        [testRun]="openRun()"
+        (saved)="onSaved($event)"
+        (cancelled)="onCancelled()"
+        (reloadRequested)="onReloadRequested()"
+      />
     }
+  } @else if (openRun() !== null && !canWrite()) {
+    <p class="cp-muted"> Correcting a write-up needs the Contributor role or above in this workspace. </p>
+  }
 
-    <!-- Shown whenever the test in hand found something, to a reader as well as a writer: the panel gates
+  <!-- Shown whenever the test in hand found something, to a reader as well as a writer: the panel gates
          recording a decision on the Editor role itself, so a Viewer gets the list and none of the controls. -->
-    @if (openRun(); as run) {
-      @if (run.issues.length > 0) {
-        <cp-recipe-test-issues
-          [workspaceSlug]="workspaceSlug()"
-          [recipeId]="recipeId()"
-          [testRun]="run"
-          [testedVersionNumber]="versionForForm()"
-          (resolved)="onIssueResolved()"
-          (versionActivated)="versionActivated.emit($event)"
-        />
-      }
+  @if (openRun(); as run) {
+    @if (run.issues.length > 0) {
+      <cp-recipe-test-issues
+        [workspaceSlug]="workspaceSlug()"
+        [recipeId]="recipeId()"
+        [testRun]="run"
+        [testedVersionNumber]="versionForForm()"
+        (resolved)="onIssueResolved()"
+        (versionActivated)="versionActivated.emit($event)"
+      />
+    }
+  }
+</ng-template>
+
+@if (inStep()) {
+  <ng-container *ngTemplateOutlet="historyView" />
+
+  <!-- Writing a test up, or reading one, is a task about the history behind it, so it opens over it. Escape, the
+       scrim and the close control ask first when the write-up holds words not yet saved. -->
+  <cp-drawer
+    [open]="view() === 'test'"
+    [heading]="drawerHeading()"
+    [description]="drawerDescription()"
+    size="wide"
+    (closeRequested)="requestClose()"
+  >
+    @if (view() === 'test') {
+      <!-- An open drawer is moved out of this component's own element, so the gap between the panels is its own. -->
+      <div class="drawer-stack">
+        <ng-container *ngTemplateOutlet="testView" />
+      </div>
+    }
+  </cp-drawer>
+} @else {
+  @switch (view()) {
+    @case ('history') {
+      <ng-container *ngTemplateOutlet="historyView" />
+    }
+    @case ('test') {
+      <ng-container *ngTemplateOutlet="testView" />
     }
   }
 }

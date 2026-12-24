@@ -212,6 +212,15 @@ export class RecipeReadinessComponent {
    */
   readonly evidenceActivated = output<RecipeReadinessEvidence>();
 
+  /**
+   * Whether the records a check names can be opened from here. On the recipe page they can: pressing one asks the host
+   * to go to it. A host with nowhere to take them — a guided step, where every one is fixed on the recipe's own page,
+   * which is not this one — turns it off, and they are named as text instead, with the host's one line (the
+   * `cpReadinessEvidenceNote` content) saying where they are dealt with. A button that only reveals a sentence
+   * somewhere else on the page is a link that does nothing.
+   */
+  readonly evidenceOpenable = input(true);
+
   readonly idPrefix = `cp-readiness-${nextInstance++}`;
   readonly reasonMaxLength = TRANSITION_REASON_MAX_LENGTH;
   readonly groupOrder = GROUP_ORDER;
@@ -369,12 +378,18 @@ export class RecipeReadinessComponent {
 
   /** Whether a piece of evidence has anywhere to go. One that does not is text, not a button that does nothing. */
   evidenceOpens(evidence: RecipeReadinessEvidence): boolean {
-    return !EVIDENCE_WITHOUT_SURFACE.has(evidence.kind);
+    return this.evidenceOpenable() && !EVIDENCE_WITHOUT_SURFACE.has(evidence.kind);
   }
+
+  /** Whether any check in the list names a record, so a host's line about where they are dealt with has a use. */
+  readonly hasEvidence = computed(() =>
+    (this.readiness()?.findings ?? []).some((finding) => finding.evidence.length > 0),
+  );
 
   /** Whether any of a finding's evidence is named but cannot be opened, so the finding can say so once. */
   hasUnopenableEvidence(finding: RecipeReadinessFinding): boolean {
-    return finding.evidence.some((item) => !this.evidenceOpens(item));
+    // Only the records nothing in the app can open. When the host has turned opening off, it says why itself.
+    return this.evidenceOpenable() && finding.evidence.some((item) => !this.evidenceOpens(item));
   }
 
   activateEvidence(evidence: RecipeReadinessEvidence): void {

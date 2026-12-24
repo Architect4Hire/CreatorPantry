@@ -64,6 +64,7 @@ const PROVENANCE: Partial<Record<RecipeVersionSource, ProvenanceLabel>> = {
   Restore: { text: 'Restored', icon: '↺' },
   Duplicate: { text: 'Copied', icon: '⧉' },
   Import: { text: 'Imported', icon: '↓' },
+  ReadinessApproval: { text: 'Approved', icon: '✓' },
 };
 
 /** Makes each panel's radio groups unique, so two panels on one page cannot share a selection. */
