@@ -10,597 +10,610 @@
     <cp-shell-nav-icon cpPageHeadIcon name="ai" />
   </cp-page-head>
 }
-<!-- Hosted in a workflow, nothing is said here: the step's hint already says nothing is kept until it is. -->
+<cp-page-body [scrolls]="!host">
+  <!-- Hosted in a workflow, nothing is said here: the step's hint already says nothing is kept until it is. -->
 
-<!-- Always in the page, so the words are announced when they change: a live region created already holding its
+  <!-- Always in the page, so the words are announced when they change: a live region created already holding its
      text may never be read. The skeleton below is aria-hidden, so this is the one thing said while it shows. -->
-<p class="cp-sr-only draft-loading-status" role="status">{{
-  state() === 'loading' ? 'Looking for your draft…' : ''
-}}</p>
+  <p class="cp-sr-only draft-loading-status" role="status">{{
+    state() === 'loading' ? 'Looking for your draft…' : ''
+  }}</p>
 
-<div class="draft-review">
-  @if (state() === 'idle') {
-    <cp-empty-state
-      variant="first-use"
-      title="No draft to review"
-      description="Open this page from a draft request to review what came back."
-      illustration="recipe"
-    />
-  } @else if (state() === 'discarded') {
-    <div class="draft-notice" role="status">
-      <p>
-        Draft discarded. It was cleared from this page and left to expire on its own — nothing was sent anywhere, and no
-        recipe was created.
-      </p>
-      <button cpButton type="button" variant="secondary" size="sm" (click)="watchRequest(null)">
-        {{ host ? 'Back to your ideas' : 'Review another draft' }}
-      </button>
-    </div>
-  } @else if (state() === 'gone') {
-    <p class="cp-sr-only" role="alert">We couldn't find that draft request.</p>
-    <cp-empty-state
-      variant="no-results"
-      title="We couldn't find that draft request"
-      description="It has gone, or it belongs to a workspace you can't see. Nothing was changed."
-      illustration="search"
-    />
-    @if (host) {
-      <button cpButton type="button" variant="secondary" size="sm" (click)="watchRequest(null)"
-        >Back to your ideas</button
-      >
-    }
-  } @else if (state() === 'forbidden') {
-    <p class="draft-notice" role="alert">This draft can't be read with your role in this workspace.</p>
-  } @else if (state() === 'loading') {
-    <!-- The shape of what is coming (APP-003): the request's status line, then the draft's parts. Said by the
-         status line above the page, outside this busy region. -->
-    <div class="draft-loading" aria-busy="true">
-      <cp-skeleton shape="line" />
-      <cp-skeleton shape="block" />
-      <cp-skeleton shape="line" [count]="6" />
-    </div>
-    <!--
-      The watch controls belong here too, not only once a status has arrived. A request whose very first poll
-      never lands would otherwise sit on "Looking for your draft…" for good, with nothing to press.
-    -->
-    <ng-container *ngTemplateOutlet="watchControls" />
-  } @else if (operation(); as op) {
-    <!-- In the preview, a draft that has arrived needs no status line: the "Drafted by AI" mark and the decision say
-         it. The line stays for everything else — on its way, failed, expired — where it is the news. -->
-    @if (!(compact && state() === 'proposed')) {
-      <cp-ai-operation-status
-        [status]="op.status"
-        [failureCategory]="op.failureCategory"
-        [requestedAt]="op.requestedAt"
-        [statusChangedAt]="op.statusChangedAt"
-        [connection]="connection()"
+  <div class="draft-review">
+    @if (state() === 'idle') {
+      <cp-empty-state
+        variant="first-use"
+        title="No draft to review"
+        description="Open this page from a draft request to review what came back."
+        illustration="recipe"
       />
-    }
-
-    <!-- While the draft is being written, its shape under the status that says so (APP-003): a sentence alone gave no
-         sign that anything was happening. The status line is what is read. -->
-    @if (state() === 'watching') {
-      <div class="draft-loading" aria-hidden="true">
+    } @else if (state() === 'discarded') {
+      <div class="draft-notice" role="status">
+        <p>
+          Draft discarded. It was cleared from this page and left to expire on its own — nothing was sent anywhere, and
+          no recipe was created.
+        </p>
+        <button cpButton type="button" variant="secondary" size="sm" (click)="watchRequest(null)">
+          {{ host ? 'Back to your ideas' : 'Review another draft' }}
+        </button>
+      </div>
+    } @else if (state() === 'gone') {
+      <p class="cp-sr-only" role="alert">We couldn't find that draft request.</p>
+      <cp-empty-state
+        variant="no-results"
+        title="We couldn't find that draft request"
+        description="It has gone, or it belongs to a workspace you can't see. Nothing was changed."
+        illustration="search"
+      />
+      @if (host) {
+        <button cpButton type="button" variant="secondary" size="sm" (click)="watchRequest(null)"
+          >Back to your ideas</button
+        >
+      }
+    } @else if (state() === 'forbidden') {
+      <p class="draft-notice" role="alert">This draft can't be read with your role in this workspace.</p>
+    } @else if (state() === 'loading') {
+      <!-- The shape of what is coming (APP-003): the request's status line, then the draft's parts. Said by the
+         status line above the page, outside this busy region. -->
+      <div class="draft-loading" aria-busy="true">
         <cp-skeleton shape="line" />
         <cp-skeleton shape="block" />
         <cp-skeleton shape="line" [count]="6" />
       </div>
-    }
-
-    <ng-container *ngTemplateOutlet="watchControls" />
-
-    @if ((state() === 'failed' || state() === 'expired') && canAskAgain()) {
-      <p class="draft-notice" role="status">Asking again usually works. Start a new draft request to try.</p>
-    }
-
-    @if (state() === 'proposed' && compact) {
-      <ng-container *ngTemplateOutlet="preview" />
-    } @else if (state() === 'proposed') {
-      <!-- The whole page below is the draft, and it has an edge of its own in every card, so the mark alone,
-           at the top, before the first part of it (APP-006). The detail is "How this was made", at the end. -->
-      <cp-generated-label class="draft-generated" [provenance]="provenance()" />
-
-      <cp-anchor-nav
-        class="draft-nav"
-        [items]="sections()"
-        ariaLabel="Parts of this draft"
-        [activeTargetId]="activeSection()"
-        (activated)="onSectionActivated($event)"
-      />
-
       <!--
-        Missing required fields, stated before the draft rather than discovered at the end. AIREC-002's
-        restriction is that an unresolved value stays explicit.
-      -->
-      @if (missingRequired().length > 0) {
-        <div class="draft-missing" role="status">
-          <p>
-            <strong>Not complete enough to become a recipe yet.</strong>
-            Still missing: {{ missingRequired().join(', ') }}. You can write the missing parts in below.
-          </p>
+      The watch controls belong here too, not only once a status has arrived. A request whose very first poll
+      never lands would otherwise sit on "Looking for your draft…" for good, with nothing to press.
+    -->
+      <ng-container *ngTemplateOutlet="watchControls" />
+    } @else if (operation(); as op) {
+      <!-- In the preview, a draft that has arrived needs no status line: the "Drafted by AI" mark and the decision say
+         it. The line stays for everything else — on its way, failed, expired — where it is the news. -->
+      @if (!(compact && state() === 'proposed')) {
+        <cp-ai-operation-status
+          [status]="op.status"
+          [failureCategory]="op.failureCategory"
+          [requestedAt]="op.requestedAt"
+          [statusChangedAt]="op.statusChangedAt"
+          [connection]="connection()"
+        />
+      }
+
+      <!-- While the draft is being written, its shape under the status that says so (APP-003): a sentence alone gave no
+         sign that anything was happening. The status line is what is read. -->
+      @if (state() === 'watching') {
+        <div class="draft-loading" aria-hidden="true">
+          <cp-skeleton shape="line" />
+          <cp-skeleton shape="block" />
+          <cp-skeleton shape="line" [count]="6" />
         </div>
       }
 
-      @if (unresolvedQuestions().length > 0) {
-        <section class="draft-section draft-unresolved" aria-labelledby="cp-draft-unresolved">
-          <h3 id="cp-draft-unresolved" tabindex="-1">Unresolved questions</h3>
-          <p class="draft-section-note">
-            The model wouldn't guess at these. They're questions for you, not problems with the draft.
-          </p>
-          <!--
+      <ng-container *ngTemplateOutlet="watchControls" />
+
+      @if ((state() === 'failed' || state() === 'expired') && canAskAgain()) {
+        <p class="draft-notice" role="status">Asking again usually works. Start a new draft request to try.</p>
+      }
+
+      @if (state() === 'proposed' && compact) {
+        <ng-container *ngTemplateOutlet="preview" />
+      } @else if (state() === 'proposed') {
+        <!-- The whole page below is the draft, and it has an edge of its own in every card, so the mark alone,
+           at the top, before the first part of it (APP-006). The detail is "How this was made", at the end. -->
+        <cp-generated-label class="draft-generated" [provenance]="provenance()" />
+
+        <cp-anchor-nav
+          class="draft-nav"
+          [items]="sections()"
+          ariaLabel="Parts of this draft"
+          [activeTargetId]="activeSection()"
+          (activated)="onSectionActivated($event)"
+        />
+
+        <!--
+        Missing required fields, stated before the draft rather than discovered at the end. AIREC-002's
+        restriction is that an unresolved value stays explicit.
+      -->
+        @if (missingRequired().length > 0) {
+          <div class="draft-missing" role="status">
+            <p>
+              <strong>Not complete enough to become a recipe yet.</strong>
+              Still missing: {{ missingRequired().join(', ') }}. You can write the missing parts in below.
+            </p>
+          </div>
+        }
+
+        @if (unresolvedQuestions().length > 0) {
+          <section class="draft-section draft-unresolved" aria-labelledby="cp-draft-unresolved">
+            <h3 id="cp-draft-unresolved" tabindex="-1">Unresolved questions</h3>
+            <p class="draft-section-note">
+              The model wouldn't guess at these. They're questions for you, not problems with the draft.
+            </p>
+            <!--
             Nothing here takes an answer, and saying so is the point: an answer is the edited line or step it is
             about, so this says where, and how many are still open. The count falls as the creator types them in.
           -->
-          <p class="draft-section-note draft-answer-guide">
-            You answer them by editing the line or step each one is about: use Edit beside it in
-            <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-ingredients')"
-              >Ingredients</button
-            >
-            or
-            <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-method')"
-              >Method</button
-            >. A line or step still carrying a question is marked <cp-icon name="warning" class="draft-flag-icon" />,
-            and the mark goes once you've replaced the words.
-            @if (openInLines(); as open) {
-              @if (open.lines + open.steps > 0) {
-                {{ open.lines }} {{ open.lines === 1 ? 'ingredient line' : 'ingredient lines' }} and {{ open.steps }}
-                {{ open.steps === 1 ? 'step' : 'steps' }} still to answer.
-              } @else {
-                None are left in the lines or steps.
+            <p class="draft-section-note draft-answer-guide">
+              You answer them by editing the line or step each one is about: use Edit beside it in
+              <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-ingredients')"
+                >Ingredients</button
+              >
+              or
+              <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-method')"
+                >Method</button
+              >. A line or step still carrying a question is marked <cp-icon name="warning" class="draft-flag-icon" />,
+              and the mark goes once you've replaced the words.
+              @if (openInLines(); as open) {
+                @if (open.lines + open.steps > 0) {
+                  {{ open.lines }} {{ open.lines === 1 ? 'ingredient line' : 'ingredient lines' }} and {{ open.steps }}
+                  {{ open.steps === 1 ? 'step' : 'steps' }} still to answer.
+                } @else {
+                  None are left in the lines or steps.
+                }
               }
-            }
-          </p>
-          <ul class="draft-flags" role="list">
-            @for (question of unresolvedQuestions(); track $index) {
-              <li class="draft-flag" data-kind="UnresolvedQuestion">
-                <span class="draft-flag-label">Needs your answer</span>
-                <span class="draft-flag-text">{{ question.message }}</span>
-              </li>
-            }
-          </ul>
-        </section>
-      }
+            </p>
+            <ul class="draft-flags" role="list">
+              @for (question of unresolvedQuestions(); track $index) {
+                <li class="draft-flag" data-kind="UnresolvedQuestion">
+                  <span class="draft-flag-label">Needs your answer</span>
+                  <span class="draft-flag-text">{{ question.message }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
-      @if (warnings().length > 0) {
-        <section class="draft-section draft-warnings" aria-labelledby="cp-draft-warnings">
-          <h3 id="cp-draft-warnings" tabindex="-1">Worth checking</h3>
-          <ul class="draft-flags" role="list">
-            @for (warning of warnings(); track $index) {
-              <li class="draft-flag" [attr.data-kind]="warning.kind">
-                <span class="draft-flag-label">{{ warningLabel(warning.kind) }}</span>
-                <span class="draft-flag-text">{{ warning.message }}</span>
-              </li>
-            }
-          </ul>
-          <!--
+        @if (warnings().length > 0) {
+          <section class="draft-section draft-warnings" aria-labelledby="cp-draft-warnings">
+            <h3 id="cp-draft-warnings" tabindex="-1">Worth checking</h3>
+            <ul class="draft-flags" role="list">
+              @for (warning of warnings(); track $index) {
+                <li class="draft-flag" [attr.data-kind]="warning.kind">
+                  <span class="draft-flag-label">{{ warningLabel(warning.kind) }}</span>
+                  <span class="draft-flag-text">{{ warning.message }}</span>
+                </li>
+              }
+            </ul>
+            <!--
             Said whether or not anything is flagged: an empty flag list is not a clean bill of health, and
             ai.md asks for uncertainty to be surfaced rather than implied away.
           -->
-          <p class="draft-section-note"> Anything not flagged here simply wasn't flagged — it hasn't been checked. </p>
+            <p class="draft-section-note">
+              Anything not flagged here simply wasn't flagged — it hasn't been checked.
+            </p>
+          </section>
+        }
+
+        <!-- Overview -->
+        <section class="draft-section" aria-labelledby="cp-draft-overview">
+          <h3 id="cp-draft-overview" tabindex="-1">Overview</h3>
+          <!-- The `*` convention, stated once for the page rather than left as an unexplained glyph. -->
+          <p class="draft-section-note">Fields marked * are needed before this can become a recipe.</p>
+          <cp-card>
+            <dl class="draft-fields">
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'title', 'Title', d.title),
+                    label: 'Title',
+                    required: true,
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'description', 'Description', d.description),
+                    label: 'Description',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { $implicit: editTarget('recipe', 'notes', 'Notes', d.notes), label: 'Notes' }
+                "
+              />
+            </dl>
+          </cp-card>
         </section>
-      }
 
-      <!-- Overview -->
-      <section class="draft-section" aria-labelledby="cp-draft-overview">
-        <h3 id="cp-draft-overview" tabindex="-1">Overview</h3>
-        <!-- The `*` convention, stated once for the page rather than left as an unexplained glyph. -->
-        <p class="draft-section-note">Fields marked * are needed before this can become a recipe.</p>
-        <cp-card>
-          <dl class="draft-fields">
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: { $implicit: editTarget('recipe', 'title', 'Title', d.title), label: 'Title', required: true }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'description', 'Description', d.description),
-                  label: 'Description',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: { $implicit: editTarget('recipe', 'notes', 'Notes', d.notes), label: 'Notes' }
-              "
-            />
-          </dl>
-        </cp-card>
-      </section>
+        <!-- Yield and timing -->
+        <section class="draft-section" aria-labelledby="cp-draft-yield">
+          <h3 id="cp-draft-yield" tabindex="-1">Yield and timing</h3>
+          <cp-card>
+            <dl class="draft-fields draft-fields-grid">
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { $implicit: editTarget('recipe', 'yieldText', 'Yield', d.yield.yieldText), label: 'Yield' }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'yieldQuantity', 'Yield quantity', d.yield.yieldQuantity),
+                    label: 'Yield quantity',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'yieldUnitText', 'Yield unit', d.yield.yieldUnitText),
+                    label: 'Yield unit',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'servingCount', 'Servings', d.yield.servingCount),
+                    label: 'Servings',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'servingSize', 'Serving size', d.yield.servingSize),
+                    label: 'Serving size',
+                  }
+                "
+              />
+            </dl>
 
-      <!-- Yield and timing -->
-      <section class="draft-section" aria-labelledby="cp-draft-yield">
-        <h3 id="cp-draft-yield" tabindex="-1">Yield and timing</h3>
-        <cp-card>
-          <dl class="draft-fields draft-fields-grid">
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: { $implicit: editTarget('recipe', 'yieldText', 'Yield', d.yield.yieldText), label: 'Yield' }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'yieldQuantity', 'Yield quantity', d.yield.yieldQuantity),
-                  label: 'Yield quantity',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'yieldUnitText', 'Yield unit', d.yield.yieldUnitText),
-                  label: 'Yield unit',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'servingCount', 'Servings', d.yield.servingCount),
-                  label: 'Servings',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'servingSize', 'Serving size', d.yield.servingSize),
-                  label: 'Serving size',
-                }
-              "
-            />
-          </dl>
-
-          <dl class="draft-fields draft-fields-grid">
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'prepTimeMinutes', 'Prep time (minutes)', d.timing.prepTimeMinutes),
-                  label: 'Prep time (minutes)',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'cookTimeMinutes', 'Cook time (minutes)', d.timing.cookTimeMinutes),
-                  label: 'Cook time (minutes)',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget('recipe', 'restTimeMinutes', 'Rest time (minutes)', d.timing.restTimeMinutes),
-                  label: 'Rest time (minutes)',
-                }
-              "
-            />
-            <ng-container
-              *ngTemplateOutlet="
-                field;
-                context: {
-                  $implicit: editTarget(
-                    'recipe',
-                    'totalTimeMinutes',
-                    'Total time (minutes)',
-                    d.timing.totalTimeMinutes
-                  ),
-                  label: 'Total time (minutes)',
-                }
-              "
-            />
-          </dl>
-          <!--
+            <dl class="draft-fields draft-fields-grid">
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'prepTimeMinutes', 'Prep time (minutes)', d.timing.prepTimeMinutes),
+                    label: 'Prep time (minutes)',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'cookTimeMinutes', 'Cook time (minutes)', d.timing.cookTimeMinutes),
+                    label: 'Cook time (minutes)',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget('recipe', 'restTimeMinutes', 'Rest time (minutes)', d.timing.restTimeMinutes),
+                    label: 'Rest time (minutes)',
+                  }
+                "
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: {
+                    $implicit: editTarget(
+                      'recipe',
+                      'totalTimeMinutes',
+                      'Total time (minutes)',
+                      d.timing.totalTimeMinutes
+                    ),
+                    label: 'Total time (minutes)',
+                  }
+                "
+              />
+            </dl>
+            <!--
             Shown exactly as proposed, including where it disagrees with prep + cook + rest. recipes.md stores
             total time independently and no write path sums it; reconciling the two is the recipe editor's job
             at acceptance, and a number quietly corrected here would be this page inventing one.
           -->
-          <p class="draft-section-note">
-            Total time is whatever the model proposed — it isn't added up from the others.
-          </p>
-        </cp-card>
-      </section>
-
-      <!-- Ingredients -->
-      <section class="draft-section" aria-labelledby="cp-draft-ingredients">
-        <h3 id="cp-draft-ingredients" tabindex="-1">Ingredients</h3>
-
-        @if (ingredientCount() === 0) {
-          <p class="draft-notice" role="status">The draft didn't propose any ingredients.</p>
-        } @else {
-          <!-- Named while every line is still editable, for the reason missingRequired is: a gap met at
-               acceptance has been told too late. Goes as soon as the amounts are typed in. -->
-          @if (linesWithoutAmount().length; as count) {
-            <cp-notice tone="warning" role="status">
-              {{ count === 1 ? 'One line does not say how much' : count + ' lines do not say how much' }}:
-              {{ linesWithoutAmount().join('; ') }}. Write {{ count === 1 ? 'the amount' : 'the amounts' }} in below
-              before you accept this draft — a line without one cannot be scaled or converted.
-            </cp-notice>
-          }
-          <!-- Advice, not a bar: the unit is its own field, which this review does not edit, so the line keeps its
-               word and the creator picks a unit for it in the recipe's ingredients after accepting. The same check
-               acceptance makes, so these are exactly the lines the recipe will flag. -->
-          @if (linesWithUnrecognisedUnit(); as lines) {
-            @if (lines.length > 0) {
-              <cp-notice class="unit-notice" tone="warning" role="status">
-                {{
-                  lines.length === 1
-                    ? 'One line uses a unit CreatorPantry doesn’t recognise'
-                    : lines.length + ' lines use units CreatorPantry doesn’t recognise'
-                }}:
-                @for (line of lines; track $index; let last = $last) {
-                  “{{ line.unit }}” in “{{ line.text }}”{{ last ? '.' : ';' }}
-                }
-                You can still accept this draft. {{ lines.length === 1 ? 'That line' : 'Those lines' }} won’t scale or
-                convert until you pick a unit for {{ lines.length === 1 ? 'it' : 'each' }} in the recipe’s ingredients.
-              </cp-notice>
-            }
-          }
-          @for (group of d.ingredientGroups; track group.changeId; let gi = $index) {
-            <cp-card>
-              @if (groupHeading(group, gi, d.ingredientGroups.length); as heading) {
-                <h4 class="draft-group-title">
-                  {{ heading }}
-                  @if (group.isOptional) {
-                    <cp-badge tone="orange">Optional</cp-badge>
-                  }
-                </h4>
-              }
-
-              @if (group.items.length === 0) {
-                <p class="draft-section-note">No lines in this group.</p>
-              } @else {
-                <ul class="draft-lines" role="list">
-                  @for (line of group.items; track line.changeId) {
-                    <li class="draft-line">
-                      <div class="draft-line-main">
-                        @if (hasOpenQuestion(valueOf(line.changeId + ':displayText', line.displayText))) {
-                          <cp-icon name="warning" class="draft-flag-icon" />
-                        }
-                        <span class="draft-line-text">{{
-                          valueOf(line.changeId + ':displayText', line.displayText)
-                        }}</span>
-                        @if (line.isOptional) {
-                          <cp-badge tone="orange">Optional</cp-badge>
-                        }
-                        @if (isEdited(line.changeId + ':displayText')) {
-                          <cp-badge tone="blue">Your wording</cp-badge>
-                        }
-                        @if (unitIsUnrecognised(line.unitText)) {
-                          <cp-status-pill tone="warning"
-                            >Unit “{{ line.unitText?.trim() }}” not recognised</cp-status-pill
-                          >
-                        }
-                      </div>
-
-                      @if (preparationNoteShown(line); as note) {
-                        <p class="draft-line-note">{{ note }}</p>
-                      }
-
-                      <ng-container
-                        *ngTemplateOutlet="
-                          editor;
-                          context: {
-                            $implicit: editTarget(
-                              line.changeId,
-                              'displayText',
-                              ingredientLabel(line),
-                              line.displayText
-                            ),
-                          }
-                        "
-                      />
-                    </li>
-                  }
-                </ul>
-              }
-            </cp-card>
-          }
-        }
-      </section>
-
-      <!-- Method -->
-      <section class="draft-section" aria-labelledby="cp-draft-method">
-        <h3 id="cp-draft-method" tabindex="-1">Method</h3>
-
-        @if (stepCount() === 0) {
-          <p class="draft-notice" role="status">The draft didn't propose any steps.</p>
-        } @else {
-          @for (group of d.instructionGroups; track group.changeId; let gi = $index) {
-            <cp-card>
-              @if (groupHeading(group, gi, d.instructionGroups.length); as heading) {
-                <h4 class="draft-group-title">
-                  {{ heading }}
-                  @if (group.isOptional) {
-                    <cp-badge tone="orange">Optional</cp-badge>
-                  }
-                </h4>
-              }
-
-              @if (group.items.length === 0) {
-                <p class="draft-section-note">No steps in this group.</p>
-              } @else {
-                <ol class="draft-steps">
-                  @for (step of group.items; track step.changeId; let si = $index) {
-                    <li class="draft-step">
-                      <div class="draft-step-main">
-                        @if (hasOpenQuestion(valueOf(step.changeId + ':text', step.text))) {
-                          <cp-icon name="warning" class="draft-flag-icon" />
-                        }
-                        <span class="draft-step-text">{{ valueOf(step.changeId + ':text', step.text) }}</span>
-                        @if (isEdited(step.changeId + ':text')) {
-                          <cp-badge tone="blue">Your wording</cp-badge>
-                        }
-                      </div>
-
-                      @if (step.note) {
-                        <p class="draft-line-note">{{ step.note }}</p>
-                      }
-                      @if (step.durationMinutes) {
-                        <p class="draft-line-note">About {{ step.durationMinutes }} minutes.</p>
-                      }
-
-                      <ng-container
-                        *ngTemplateOutlet="
-                          editor;
-                          context: { $implicit: editTarget(step.changeId, 'text', stepLabel(step, si), step.text) }
-                        "
-                      />
-                    </li>
-                  }
-                </ol>
-              }
-            </cp-card>
-          }
-        }
-      </section>
-
-      <!-- Equipment -->
-      @if (d.equipment.length > 0) {
-        <section class="draft-section" aria-labelledby="cp-draft-equipment">
-          <h3 id="cp-draft-equipment" tabindex="-1">Equipment</h3>
-          <cp-card>
-            <ul class="draft-lines" role="list">
-              @for (item of d.equipment; track item.changeId) {
-                <li class="draft-line">
-                  <div class="draft-line-main">
-                    <span class="draft-line-text">{{ valueOf(item.changeId + ':displayText', item.displayText) }}</span>
-                    @if (item.isOptional) {
-                      <cp-badge tone="orange">Optional</cp-badge>
-                    }
-                    @if (isEdited(item.changeId + ':displayText')) {
-                      <cp-badge tone="blue">Your wording</cp-badge>
-                    }
-                  </div>
-                  @if (item.note) {
-                    <p class="draft-line-note">{{ item.note }}</p>
-                  }
-
-                  <ng-container
-                    *ngTemplateOutlet="
-                      editor;
-                      context: {
-                        $implicit: editTarget(item.changeId, 'displayText', equipmentLabel(item), item.displayText),
-                      }
-                    "
-                  />
-                </li>
-              }
-            </ul>
+            <p class="draft-section-note">
+              Total time is whatever the model proposed — it isn't added up from the others.
+            </p>
           </cp-card>
         </section>
-      }
 
-      <!--
+        <!-- Ingredients -->
+        <section class="draft-section" aria-labelledby="cp-draft-ingredients">
+          <h3 id="cp-draft-ingredients" tabindex="-1">Ingredients</h3>
+
+          @if (ingredientCount() === 0) {
+            <p class="draft-notice" role="status">The draft didn't propose any ingredients.</p>
+          } @else {
+            <!-- Named while every line is still editable, for the reason missingRequired is: a gap met at
+               acceptance has been told too late. Goes as soon as the amounts are typed in. -->
+            @if (linesWithoutAmount().length; as count) {
+              <cp-notice tone="warning" role="status">
+                {{ count === 1 ? 'One line does not say how much' : count + ' lines do not say how much' }}:
+                {{ linesWithoutAmount().join('; ') }}. Write {{ count === 1 ? 'the amount' : 'the amounts' }} in below
+                before you accept this draft — a line without one cannot be scaled or converted.
+              </cp-notice>
+            }
+            <!-- Advice, not a bar: the unit is its own field, which this review does not edit, so the line keeps its
+               word and the creator picks a unit for it in the recipe's ingredients after accepting. The same check
+               acceptance makes, so these are exactly the lines the recipe will flag. -->
+            @if (linesWithUnrecognisedUnit(); as lines) {
+              @if (lines.length > 0) {
+                <cp-notice class="unit-notice" tone="warning" role="status">
+                  {{
+                    lines.length === 1
+                      ? 'One line uses a unit CreatorPantry doesn’t recognise'
+                      : lines.length + ' lines use units CreatorPantry doesn’t recognise'
+                  }}:
+                  @for (line of lines; track $index; let last = $last) {
+                    “{{ line.unit }}” in “{{ line.text }}”{{ last ? '.' : ';' }}
+                  }
+                  You can still accept this draft. {{ lines.length === 1 ? 'That line' : 'Those lines' }} won’t scale or
+                  convert until you pick a unit for {{ lines.length === 1 ? 'it' : 'each' }} in the recipe’s
+                  ingredients.
+                </cp-notice>
+              }
+            }
+            @for (group of d.ingredientGroups; track group.changeId; let gi = $index) {
+              <cp-card>
+                @if (groupHeading(group, gi, d.ingredientGroups.length); as heading) {
+                  <h4 class="draft-group-title">
+                    {{ heading }}
+                    @if (group.isOptional) {
+                      <cp-badge tone="orange">Optional</cp-badge>
+                    }
+                  </h4>
+                }
+
+                @if (group.items.length === 0) {
+                  <p class="draft-section-note">No lines in this group.</p>
+                } @else {
+                  <ul class="draft-lines" role="list">
+                    @for (line of group.items; track line.changeId) {
+                      <li class="draft-line">
+                        <div class="draft-line-main">
+                          @if (hasOpenQuestion(valueOf(line.changeId + ':displayText', line.displayText))) {
+                            <cp-icon name="warning" class="draft-flag-icon" />
+                          }
+                          <span class="draft-line-text">{{
+                            valueOf(line.changeId + ':displayText', line.displayText)
+                          }}</span>
+                          @if (line.isOptional) {
+                            <cp-badge tone="orange">Optional</cp-badge>
+                          }
+                          @if (isEdited(line.changeId + ':displayText')) {
+                            <cp-badge tone="blue">Your wording</cp-badge>
+                          }
+                          @if (unitIsUnrecognised(line.unitText)) {
+                            <cp-status-pill tone="warning"
+                              >Unit “{{ line.unitText?.trim() }}” not recognised</cp-status-pill
+                            >
+                          }
+                        </div>
+
+                        @if (preparationNoteShown(line); as note) {
+                          <p class="draft-line-note">{{ note }}</p>
+                        }
+
+                        <ng-container
+                          *ngTemplateOutlet="
+                            editor;
+                            context: {
+                              $implicit: editTarget(
+                                line.changeId,
+                                'displayText',
+                                ingredientLabel(line),
+                                line.displayText
+                              ),
+                            }
+                          "
+                        />
+                      </li>
+                    }
+                  </ul>
+                }
+              </cp-card>
+            }
+          }
+        </section>
+
+        <!-- Method -->
+        <section class="draft-section" aria-labelledby="cp-draft-method">
+          <h3 id="cp-draft-method" tabindex="-1">Method</h3>
+
+          @if (stepCount() === 0) {
+            <p class="draft-notice" role="status">The draft didn't propose any steps.</p>
+          } @else {
+            @for (group of d.instructionGroups; track group.changeId; let gi = $index) {
+              <cp-card>
+                @if (groupHeading(group, gi, d.instructionGroups.length); as heading) {
+                  <h4 class="draft-group-title">
+                    {{ heading }}
+                    @if (group.isOptional) {
+                      <cp-badge tone="orange">Optional</cp-badge>
+                    }
+                  </h4>
+                }
+
+                @if (group.items.length === 0) {
+                  <p class="draft-section-note">No steps in this group.</p>
+                } @else {
+                  <ol class="draft-steps">
+                    @for (step of group.items; track step.changeId; let si = $index) {
+                      <li class="draft-step">
+                        <div class="draft-step-main">
+                          @if (hasOpenQuestion(valueOf(step.changeId + ':text', step.text))) {
+                            <cp-icon name="warning" class="draft-flag-icon" />
+                          }
+                          <span class="draft-step-text">{{ valueOf(step.changeId + ':text', step.text) }}</span>
+                          @if (isEdited(step.changeId + ':text')) {
+                            <cp-badge tone="blue">Your wording</cp-badge>
+                          }
+                        </div>
+
+                        @if (step.note) {
+                          <p class="draft-line-note">{{ step.note }}</p>
+                        }
+                        @if (step.durationMinutes) {
+                          <p class="draft-line-note">About {{ step.durationMinutes }} minutes.</p>
+                        }
+
+                        <ng-container
+                          *ngTemplateOutlet="
+                            editor;
+                            context: { $implicit: editTarget(step.changeId, 'text', stepLabel(step, si), step.text) }
+                          "
+                        />
+                      </li>
+                    }
+                  </ol>
+                }
+              </cp-card>
+            }
+          }
+        </section>
+
+        <!-- Equipment -->
+        @if (d.equipment.length > 0) {
+          <section class="draft-section" aria-labelledby="cp-draft-equipment">
+            <h3 id="cp-draft-equipment" tabindex="-1">Equipment</h3>
+            <cp-card>
+              <ul class="draft-lines" role="list">
+                @for (item of d.equipment; track item.changeId) {
+                  <li class="draft-line">
+                    <div class="draft-line-main">
+                      <span class="draft-line-text">{{
+                        valueOf(item.changeId + ':displayText', item.displayText)
+                      }}</span>
+                      @if (item.isOptional) {
+                        <cp-badge tone="orange">Optional</cp-badge>
+                      }
+                      @if (isEdited(item.changeId + ':displayText')) {
+                        <cp-badge tone="blue">Your wording</cp-badge>
+                      }
+                    </div>
+                    @if (item.note) {
+                      <p class="draft-line-note">{{ item.note }}</p>
+                    }
+
+                    <ng-container
+                      *ngTemplateOutlet="
+                        editor;
+                        context: {
+                          $implicit: editTarget(item.changeId, 'displayText', equipmentLabel(item), item.displayText),
+                        }
+                      "
+                    />
+                  </li>
+                }
+              </ul>
+            </cp-card>
+          </section>
+        }
+
+        <!--
         Anything this view could not place. A field added server-side shows up as text the day it ships,
         rather than vanishing until someone remembers to style it.
       -->
-      @if (d.unrecognisedFields.length > 0) {
-        <section class="draft-section" aria-labelledby="cp-draft-extra">
-          <h3 id="cp-draft-extra" tabindex="-1">Also suggested</h3>
-          <cp-card>
-            <ul class="draft-lines" role="list">
-              @for (extra of d.unrecognisedFields; track extra.changeId) {
-                <li class="draft-line">
-                  <span class="draft-line-text">{{ extra.fieldName ?? extra.targetKind }}: {{ extra.afterValue }}</span>
-                </li>
-              }
-            </ul>
-          </cp-card>
-        </section>
-      }
-
-      <!-- Provenance -->
-      <section class="draft-section" aria-labelledby="cp-draft-provenance">
-        <h3 id="cp-draft-provenance" tabindex="-1">How this was made</h3>
-        @if (op.proposal; as proposal) {
-          <!-- A strip of short values with no control beside any of them, which is what `across` is for (AU.4.3).
-               The yield and timing above keep their grid: each of those values opens an editor in place. -->
-          <cp-card>
-            <dl cpFacts layout="across">
-              <div cpFact label="Model">{{ proposal.modelName }}</div>
-              <div cpFact label="Provider">{{ proposal.providerName }}</div>
-              <div cpFact label="Prompt">{{ proposal.promptTemplateId }} {{ proposal.promptTemplateVersion }}</div>
-              <div cpFact label="Answer shape">{{ proposal.outputSchemaVersion }}</div>
-            </dl>
-          </cp-card>
+        @if (d.unrecognisedFields.length > 0) {
+          <section class="draft-section" aria-labelledby="cp-draft-extra">
+            <h3 id="cp-draft-extra" tabindex="-1">Also suggested</h3>
+            <cp-card>
+              <ul class="draft-lines" role="list">
+                @for (extra of d.unrecognisedFields; track extra.changeId) {
+                  <li class="draft-line">
+                    <span class="draft-line-text"
+                      >{{ extra.fieldName ?? extra.targetKind }}: {{ extra.afterValue }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            </cp-card>
+          </section>
         }
-      </section>
 
-      <!--
+        <!-- Provenance -->
+        <section class="draft-section" aria-labelledby="cp-draft-provenance">
+          <h3 id="cp-draft-provenance" tabindex="-1">How this was made</h3>
+          @if (op.proposal; as proposal) {
+            <!-- A strip of short values with no control beside any of them, which is what `across` is for (AU.4.3).
+               The yield and timing above keep their grid: each of those values opens an editor in place. -->
+            <cp-card>
+              <dl cpFacts layout="across">
+                <div cpFact label="Model">{{ proposal.modelName }}</div>
+                <div cpFact label="Provider">{{ proposal.providerName }}</div>
+                <div cpFact label="Prompt">{{ proposal.promptTemplateId }} {{ proposal.promptTemplateVersion }}</div>
+                <div cpFact label="Answer shape">{{ proposal.outputSchemaVersion }}</div>
+              </dl>
+            </cp-card>
+          }
+        </section>
+
+        <!--
         The end of the review: keep it or leave it. A named region so it can be found from anywhere in a long
         draft, with whatever stands in the way of creating the recipe said directly above the action.
       -->
-      <section class="draft-actions" aria-labelledby="draft-actions-heading">
-        <h3 class="draft-actions-heading" id="draft-actions-heading">Keep this draft?</h3>
+        <section class="draft-actions" aria-labelledby="draft-actions-heading">
+          <h3 class="draft-actions-heading" id="draft-actions-heading">Keep this draft?</h3>
 
-        @if (acceptBlocker(); as blocker) {
-          <cp-notice tone="warning" role="status" class="draft-accept-blocker" id="draft-accept-blocker">
-            {{ blocker }}
-          </cp-notice>
-        }
+          @if (acceptBlocker(); as blocker) {
+            <cp-notice tone="warning" role="status" class="draft-accept-blocker" id="draft-accept-blocker">
+              {{ blocker }}
+            </cp-notice>
+          }
 
-        @if (acceptProblem(); as problem) {
-          <cp-notice tone="error" role="alert" class="draft-accept-problem">{{ problem }}</cp-notice>
-        }
+          @if (acceptProblem(); as problem) {
+            <cp-notice tone="error" role="alert" class="draft-accept-problem">{{ problem }}</cp-notice>
+          }
 
-        <div class="draft-actions-buttons">
-          <!--
+          <div class="draft-actions-buttons">
+            <!--
             aria-disabled rather than disabled: a disabled button drops focus to the body the moment it is
             pressed, and the reason it is unavailable is the notice it points at.
           -->
-          <button
-            cpButton
-            [busy]="accepting()"
-            type="button"
-            variant="primary"
-            class="draft-accept"
-            [attr.aria-disabled]="canAccept() ? null : 'true'"
-            [attr.aria-describedby]="acceptBlocker() ? 'draft-accept-blocker' : 'draft-actions-note'"
-            (click)="accept()"
-          >
-            {{ accepting() ? 'Creating your recipe…' : 'Create recipe from this draft' }}
-          </button>
-          <button cpButton type="button" variant="danger" class="draft-discard" (click)="discard()">
-            Discard draft
-          </button>
+            <button
+              cpButton
+              [busy]="accepting()"
+              type="button"
+              variant="primary"
+              class="draft-accept"
+              [attr.aria-disabled]="canAccept() ? null : 'true'"
+              [attr.aria-describedby]="acceptBlocker() ? 'draft-accept-blocker' : 'draft-actions-note'"
+              (click)="accept()"
+            >
+              {{ accepting() ? 'Creating your recipe…' : 'Create recipe from this draft' }}
+            </button>
+            <button cpButton type="button" variant="danger" class="draft-discard" (click)="discard()">
+              Discard draft
+            </button>
+          </div>
+
+          <p class="draft-actions-note" id="draft-actions-note">
+            Creating the recipe adds it to your library with your rewrites, and you will be asked to confirm first.
+            Discarding clears the draft from this page and leaves it to expire — nothing is sent anywhere.
+          </p>
+        </section>
+      }
+
+      @if (state() === 'accepted') {
+        <div class="draft-notice" role="status">
+          <p>This draft has already become a recipe, so there is nothing left to decide here.</p>
+          <a cpButton variant="secondary" size="sm" [routerLink]="['/', workspaceSlug, 'recipes']">
+            Open your recipe library
+          </a>
         </div>
+      }
 
-        <p class="draft-actions-note" id="draft-actions-note">
-          Creating the recipe adds it to your library with your rewrites, and you will be asked to confirm first.
-          Discarding clears the draft from this page and leaves it to expire — nothing is sent anywhere.
-        </p>
-      </section>
+      @if (state() === 'rejected') {
+        <p class="draft-notice" role="status">This draft was turned down, and no recipe was created from it.</p>
+      }
     }
-
-    @if (state() === 'accepted') {
-      <div class="draft-notice" role="status">
-        <p>This draft has already become a recipe, so there is nothing left to decide here.</p>
-        <a cpButton variant="secondary" size="sm" [routerLink]="['/', workspaceSlug, 'recipes']">
-          Open your recipe library
-        </a>
-      </div>
-    }
-
-    @if (state() === 'rejected') {
-      <p class="draft-notice" role="status">This draft was turned down, and no recipe was created from it.</p>
-    }
-  }
-</div>
+  </div>
+</cp-page-body>
 
 <!--
   Keeping watch, or being told this page has stopped. Rendered both before a status has arrived and after,

@@ -6,236 +6,237 @@
     <button cpButton cpPageHeadActions type="button" (click)="openUpload()">Upload example</button>
   </cp-page-head>
 }
-
-<!-- The search, the status chips and the four narrower filters, each written once: on the page they sit in the
+<cp-page-body [scrolls]="!embedded">
+  <!-- The search, the status chips and the four narrower filters, each written once: on the page they sit in the
      toolbar, and in a drawer they are laid out for a narrow, tall panel — the search the full width of it, the
      chips under it, the narrower four behind "More filters". -->
-<ng-template #search>
-  <cp-search-field label="Search examples by name or filename">
-    <input
-      type="search"
-      name="search"
-      placeholder="Search examples"
-      autocomplete="off"
-      [value]="searchText()"
-      (input)="onSearchInput($event)"
-    />
-  </cp-search-field>
-</ng-template>
+  <ng-template #search>
+    <cp-search-field label="Search examples by name or filename">
+      <input
+        type="search"
+        name="search"
+        placeholder="Search examples"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+      />
+    </cp-search-field>
+  </ng-template>
 
-<ng-template #statuses>
-  <div cpChipGroup label="Filter by status">
-    @for (option of statusOptions; track option) {
-      <button cpChip [pressed]="isStatusSelected(option)" (click)="setStatus(option)">{{ option }}</button>
-    }
-  </div>
-</ng-template>
+  <ng-template #statuses>
+    <div cpChipGroup label="Filter by status">
+      @for (option of statusOptions; track option) {
+        <button cpChip [pressed]="isStatusSelected(option)" (click)="setStatus(option)">{{ option }}</button>
+      }
+    </div>
+  </ng-template>
 
-<!-- The four narrower filters, written once. On the page they sit in the toolbar with the rest; in a drawer
+  <!-- The four narrower filters, written once. On the page they sit in the toolbar with the rest; in a drawer
      they sit behind "More filters", so the first thing there is the search and not a wall of controls. -->
-<ng-template #narrowing>
-  <cp-select-field label="Filter by kind of example">
-    <select name="documentType" (change)="setDocumentType($event)">
-      <option value="" [selected]="documentType() === ''">Any kind</option>
-      @for (type of documentTypeOptions; track type) {
-        <option [value]="type" [selected]="type === documentType()">{{ typeLabels[type] }}</option>
-      }
-    </select>
-  </cp-select-field>
-
-  <cp-select-field label="Filter by what the example is evidence of">
-    <select name="purpose" (change)="setPurpose($event)">
-      <option value="" [selected]="purpose() === ''">Any evidence</option>
-      @for (option of purposeOptions; track option) {
-        <option [value]="option" [selected]="option === purpose()">{{ purposeLabels[option] }}</option>
-      }
-    </select>
-  </cp-select-field>
-
-  <!-- Rendered only when the catalog could be read. A channel filter with nothing in it is a dead end, and
-       the rest of the library works without it. -->
-  @if (channels().length > 0) {
-    <cp-select-field label="Filter by channel">
-      <select name="channelKey" (change)="setChannel($event)">
-        <option value="" [selected]="channelKey() === ''">Any channel</option>
-        @for (channel of channels(); track channel.key) {
-          <option [value]="channel.key" [selected]="channel.key === channelKey()">{{ channel.displayName }}</option>
+  <ng-template #narrowing>
+    <cp-select-field label="Filter by kind of example">
+      <select name="documentType" (change)="setDocumentType($event)">
+        <option value="" [selected]="documentType() === ''">Any kind</option>
+        @for (type of documentTypeOptions; track type) {
+          <option [value]="type" [selected]="type === documentType()">{{ typeLabels[type] }}</option>
         }
       </select>
     </cp-select-field>
+
+    <cp-select-field label="Filter by what the example is evidence of">
+      <select name="purpose" (change)="setPurpose($event)">
+        <option value="" [selected]="purpose() === ''">Any evidence</option>
+        @for (option of purposeOptions; track option) {
+          <option [value]="option" [selected]="option === purpose()">{{ purposeLabels[option] }}</option>
+        }
+      </select>
+    </cp-select-field>
+
+    <!-- Rendered only when the catalog could be read. A channel filter with nothing in it is a dead end, and
+       the rest of the library works without it. -->
+    @if (channels().length > 0) {
+      <cp-select-field label="Filter by channel">
+        <select name="channelKey" (change)="setChannel($event)">
+          <option value="" [selected]="channelKey() === ''">Any channel</option>
+          @for (channel of channels(); track channel.key) {
+            <option [value]="channel.key" [selected]="channel.key === channelKey()">{{ channel.displayName }}</option>
+          }
+        </select>
+      </cp-select-field>
+    }
+
+    <cp-select-field label="Filter by whether the text has been read">
+      <select name="extractionState" (change)="setExtractionState($event)">
+        <option value="" [selected]="extractionState() === ''">Any text state</option>
+        @for (option of extractionStateOptions; track option) {
+          <option [value]="option" [selected]="option === extractionState()">{{ extractionLabels[option] }}</option>
+        }
+      </select>
+    </cp-select-field>
+  </ng-template>
+
+  @if (embedded) {
+    <div
+      class="drawer-filters"
+      role="search"
+      aria-label="Brand library filters"
+      [attr.aria-busy]="phase() === 'loading' ? true : null"
+    >
+      <ng-container [ngTemplateOutlet]="search" />
+      <div class="drawer-status">
+        <ng-container [ngTemplateOutlet]="statuses" />
+        @if (hasActiveFilters()) {
+          <button cpButton variant="text" size="sm" type="button" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    </div>
+
+    <details class="cp-disclosure more-filters" [open]="narrowingCount() > 0">
+      <summary>More filters{{ narrowingCount() > 0 ? ' (' + narrowingCount() + ' on)' : '' }}</summary>
+      <cp-field-row minColumn="11rem">
+        <ng-container [ngTemplateOutlet]="narrowing" />
+      </cp-field-row>
+    </details>
+  } @else {
+    <cp-toolbar ariaLabel="Brand library filters" [loading]="phase() === 'loading'">
+      <div cpToolbarSearch class="slot"><ng-container [ngTemplateOutlet]="search" /></div>
+      <div cpToolbarFilters class="slot"><ng-container [ngTemplateOutlet]="statuses" /></div>
+      <div cpToolbarFilters class="slot"><ng-container [ngTemplateOutlet]="narrowing" /></div>
+
+      @if (hasActiveFilters()) {
+        <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
+      }
+    </cp-toolbar>
   }
 
-  <cp-select-field label="Filter by whether the text has been read">
-    <select name="extractionState" (change)="setExtractionState($event)">
-      <option value="" [selected]="extractionState() === ''">Any text state</option>
-      @for (option of extractionStateOptions; track option) {
-        <option [value]="option" [selected]="option === extractionState()">{{ extractionLabels[option] }}</option>
-      }
-    </select>
-  </cp-select-field>
-</ng-template>
-
-@if (embedded) {
-  <div
-    class="drawer-filters"
-    role="search"
-    aria-label="Brand library filters"
-    [attr.aria-busy]="phase() === 'loading' ? true : null"
+  <cp-list-shell
+    [heading]="embedded ? 'Examples' : 'Brand library'"
+    [state]="listShellState()"
+    loadingLayout="cards"
+    [errorMessage]="errorMessage()"
+    emptyMessage="No examples yet."
   >
-    <ng-container [ngTemplateOutlet]="search" />
-    <div class="drawer-status">
-      <ng-container [ngTemplateOutlet]="statuses" />
-      @if (hasActiveFilters()) {
-        <button cpButton variant="text" size="sm" type="button" (click)="clearFilters()">Clear filters</button>
+    <div cpListShellActions>
+      @if (phase() === 'error' || degradedMessage()) {
+        <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
       }
     </div>
-  </div>
 
-  <details class="cp-disclosure more-filters" [open]="narrowingCount() > 0">
-    <summary>More filters{{ narrowingCount() > 0 ? ' (' + narrowingCount() + ' on)' : '' }}</summary>
-    <cp-field-row minColumn="11rem">
-      <ng-container [ngTemplateOutlet]="narrowing" />
-    </cp-field-row>
-  </details>
-} @else {
-  <cp-toolbar ariaLabel="Brand library filters" [loading]="phase() === 'loading'">
-    <div cpToolbarSearch class="slot"><ng-container [ngTemplateOutlet]="search" /></div>
-    <div cpToolbarFilters class="slot"><ng-container [ngTemplateOutlet]="statuses" /></div>
-    <div cpToolbarFilters class="slot"><ng-container [ngTemplateOutlet]="narrowing" /></div>
-
-    @if (hasActiveFilters()) {
-      <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
-    }
-  </cp-toolbar>
-}
-
-<cp-list-shell
-  [heading]="embedded ? 'Examples' : 'Brand library'"
-  [state]="listShellState()"
-  loadingLayout="cards"
-  [errorMessage]="errorMessage()"
-  emptyMessage="No examples yet."
->
-  <div cpListShellActions>
-    @if (phase() === 'error' || degradedMessage()) {
-      <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
-    }
-  </div>
-
-  <div cpListShellEmpty>
-    @if (hasActiveFilters()) {
-      <cp-empty-state
-        title="No examples match these filters"
-        description="Try a different search, or clear the filters to see your whole library."
-        variant="no-results"
-        illustration="search"
-      >
-        <div cpEmptyStateActions>
-          <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
-        </div>
-      </cp-empty-state>
-    } @else {
-      <cp-empty-state
-        title="No examples yet"
-        description="Add a piece of your own writing, a style guide, or an image that looks like your brand. The library learns your voice from what you put here."
-        variant="first-use"
-        illustration="brand"
-      >
-        @if (!embedded) {
+    <div cpListShellEmpty>
+      @if (hasActiveFilters()) {
+        <cp-empty-state
+          title="No examples match these filters"
+          description="Try a different search, or clear the filters to see your whole library."
+          variant="no-results"
+          illustration="search"
+        >
           <div cpEmptyStateActions>
-            <button cpButton type="button" (click)="openUpload()">Upload example</button>
+            <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
           </div>
-        }
-      </cp-empty-state>
-    }
-  </div>
-
-  <ul cpCardGrid>
-    @for (row of items(); track row.id) {
-      <li [attr.data-example-id]="row.id">
-        <!-- No picture is projected: an example is listed by what it is, not shown, so every card takes the panel. -->
-        <cp-media-card glyph="◆">
-          @if (embedded) {
-            <a cpMediaCardTitle href="#" (click)="choose($event, row.id)">{{ row.title }}</a>
-          } @else {
-            <a cpMediaCardTitle [routerLink]="[row.id]">{{ row.title }}</a>
+        </cp-empty-state>
+      } @else {
+        <cp-empty-state
+          title="No examples yet"
+          description="Add a piece of your own writing, a style guide, or an image that looks like your brand. The library learns your voice from what you put here."
+          variant="first-use"
+          illustration="brand"
+        >
+          @if (!embedded) {
+            <div cpEmptyStateActions>
+              <button cpButton type="button" (click)="openUpload()">Upload example</button>
+            </div>
           }
+        </cp-empty-state>
+      }
+    </div>
 
-          <!-- What state it is in, then what it is. -->
-          <cp-status-pill cpMediaCardBadges [tone]="row.status === 'Archived' ? 'stale' : 'neutral'">{{
-            row.status
-          }}</cp-status-pill>
-          <cp-status-pill cpMediaCardBadges [tone]="extractionTone(row.extraction.state)">
-            {{ extractionLabels[row.extraction.state] }}
-          </cp-status-pill>
-          <cp-badge cpMediaCardBadges tone="purple">{{ typeLabels[row.documentType] }}</cp-badge>
-          <cp-badge cpMediaCardBadges tone="blue">{{ purposeLabels[row.purpose] }}</cp-badge>
-          @if (row.channelKey) {
-            <cp-badge cpMediaCardBadges tone="pink">{{ channelLabel(row.channelKey) }}</cp-badge>
-          }
-
-          <dl cpFacts layout="inline">
-            <div cpFact label="Version">v{{ row.versionNumber }}</div>
-            <div cpFact label="File">{{ row.fileName }} · {{ fileSize(row.sizeBytes) }}</div>
-            @if (row.tags.length > 0) {
-              <div cpFact label="Tags">{{ row.tags.join(', ') }}</div>
+    <ul cpCardGrid>
+      @for (row of items(); track row.id) {
+        <li [attr.data-example-id]="row.id">
+          <!-- No picture is projected: an example is listed by what it is, not shown, so every card takes the panel. -->
+          <cp-media-card glyph="◆">
+            @if (embedded) {
+              <a cpMediaCardTitle href="#" (click)="choose($event, row.id)">{{ row.title }}</a>
+            } @else {
+              <a cpMediaCardTitle [routerLink]="[row.id]">{{ row.title }}</a>
             }
-            <div cpFact label="Updated">{{ row.updatedAt | date: 'mediumDate' }}</div>
-          </dl>
 
-          <!-- Only in a host's drawer, where the card has no page to open: the title is the link, and a card says
+            <!-- What state it is in, then what it is. -->
+            <cp-status-pill cpMediaCardBadges [tone]="row.status === 'Archived' ? 'stale' : 'neutral'">{{
+              row.status
+            }}</cp-status-pill>
+            <cp-status-pill cpMediaCardBadges [tone]="extractionTone(row.extraction.state)">
+              {{ extractionLabels[row.extraction.state] }}
+            </cp-status-pill>
+            <cp-badge cpMediaCardBadges tone="purple">{{ typeLabels[row.documentType] }}</cp-badge>
+            <cp-badge cpMediaCardBadges tone="blue">{{ purposeLabels[row.purpose] }}</cp-badge>
+            @if (row.channelKey) {
+              <cp-badge cpMediaCardBadges tone="pink">{{ channelLabel(row.channelKey) }}</cp-badge>
+            }
+
+            <dl cpFacts layout="inline">
+              <div cpFact label="Version">v{{ row.versionNumber }}</div>
+              <div cpFact label="File">{{ row.fileName }} · {{ fileSize(row.sizeBytes) }}</div>
+              @if (row.tags.length > 0) {
+                <div cpFact label="Tags">{{ row.tags.join(', ') }}</div>
+              }
+              <div cpFact label="Updated">{{ row.updatedAt | date: 'mediumDate' }}</div>
+            </dl>
+
+            <!-- Only in a host's drawer, where the card has no page to open: the title is the link, and a card says
                nothing of that on its own, so the way in is also said as a button. -->
-          @if (embedded) {
-            <button
-              cpMediaCardActions
-              cpButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              (click)="choose($event, row.id)"
-            >
-              Read this example<span class="cp-sr-only">: {{ row.title }}</span>
-            </button>
-          }
-        </cp-media-card>
-      </li>
-    }
-  </ul>
+            @if (embedded) {
+              <button
+                cpMediaCardActions
+                cpButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                (click)="choose($event, row.id)"
+              >
+                Read this example<span class="cp-sr-only">: {{ row.title }}</span>
+              </button>
+            }
+          </cp-media-card>
+        </li>
+      }
+    </ul>
 
-  <div cpListShellPagination class="pager">
-    <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
+    <div cpListShellPagination class="pager">
+      <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
 
-    <!-- The degraded state (audit 11A.24a): the cards above are the last ones that loaded and are still the
+      <!-- The degraded state (audit 11A.24a): the cards above are the last ones that loaded and are still the
          creator's to use, so only the newest read is reported. Assertive, because it explains why what they
          just asked for is not what they are looking at. -->
-    @if (degradedMessage(); as degraded) {
-      <cp-notice tone="warning" role="alert">{{ degraded }}</cp-notice>
-    }
+      @if (degradedMessage(); as degraded) {
+        <cp-notice tone="warning" role="alert">{{ degraded }}</cp-notice>
+      }
 
-    @if (moreFailed()) {
-      <cp-notice tone="error" role="alert">Couldn't load more examples. The ones above are still here.</cp-notice>
-    }
+      @if (moreFailed()) {
+        <cp-notice tone="error" role="alert">Couldn't load more examples. The ones above are still here.</cp-notice>
+      }
 
-    @if (hasMore()) {
-      <button
-        cpButton
-        [busy]="loadingMore()"
-        variant="secondary"
-        type="button"
-        [disabled]="loadingMore()"
-        (click)="loadMore()"
-      >
-        {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
-      </button>
-    }
-  </div>
-</cp-list-shell>
+      @if (hasMore()) {
+        <button
+          cpButton
+          [busy]="loadingMore()"
+          variant="secondary"
+          type="button"
+          [disabled]="loadingMore()"
+          (click)="loadMore()"
+        >
+          {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
+        </button>
+      }
+    </div>
+  </cp-list-shell>
 
-@if (!embedded) {
-  <cp-brand-library-upload
-    [open]="uploadOpen()"
-    [workspaceSlug]="workspaceSlug"
-    (closed)="closeUpload()"
-    (uploaded)="onUploaded()"
-  />
-}
+  @if (!embedded) {
+    <cp-brand-library-upload
+      [open]="uploadOpen()"
+      [workspaceSlug]="workspaceSlug"
+      (closed)="closeUpload()"
+      (uploaded)="onUploaded()"
+    />
+  }
+</cp-page-body>

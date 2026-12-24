@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { CpEmptyStateComponent, CpPageHeadComponent } from '@creator-pantry/ui';
+import { CpEmptyStateComponent, CpPageBodyComponent, CpPageHeadComponent } from '@creator-pantry/ui';
 
 /** Generic stand-in for a shell section whose feature hasn't been built yet — parametrized entirely by route `data`. */
 @Component({
   selector: 'cp-placeholder-section',
   standalone: true,
-  imports: [CpEmptyStateComponent, CpPageHeadComponent],
-  template: `<cp-page-head [heading]="title" /><cp-empty-state [title]="title" [description]="description" icon="✦" />`,
+  imports: [CpEmptyStateComponent, CpPageBodyComponent, CpPageHeadComponent],
+  template: `<cp-page-head [heading]="title" />
+    <cp-page-body><cp-empty-state [title]="title" [description]="description" icon="✦" /> </cp-page-body>`,
   styles: [
     `
       :host {

@@ -3,134 +3,135 @@
        could be read, so a failed search never takes it away. -->
   <a cpButton cpPageHeadActions routerLink="new">New recipe</a>
 </cp-page-head>
+<cp-page-body>
+  <cp-toolbar ariaLabel="Recipe filters" [loading]="phase() === 'loading'">
+    <cp-search-field cpToolbarSearch label="Search recipes">
+      <input
+        type="search"
+        name="search"
+        placeholder="Search recipes"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+      />
+    </cp-search-field>
 
-<cp-toolbar ariaLabel="Recipe filters" [loading]="phase() === 'loading'">
-  <cp-search-field cpToolbarSearch label="Search recipes">
-    <input
-      type="search"
-      name="search"
-      placeholder="Search recipes"
-      autocomplete="off"
-      [value]="searchText()"
-      (input)="onSearchInput($event)"
-    />
-  </cp-search-field>
+    <div cpChipGroup cpToolbarFilters label="Filter by status">
+      @for (status of statusOptions; track status) {
+        <button cpChip [pressed]="isStatusSelected(status)" (click)="toggleStatus(status)">
+          {{ statusLabels[status] }}
+        </button>
+      }
 
-  <div cpChipGroup cpToolbarFilters label="Filter by status">
-    @for (status of statusOptions; track status) {
-      <button cpChip [pressed]="isStatusSelected(status)" (click)="toggleStatus(status)">
-        {{ statusLabels[status] }}
-      </button>
-    }
+      <button cpChip [pressed]="mine()" (click)="toggleMine()">Mine</button>
+    </div>
 
-    <button cpChip [pressed]="mine()" (click)="toggleMine()">Mine</button>
-  </div>
+    <cp-select-field cpToolbarActions label="Sort recipes">
+      <select name="sort" (change)="setSort($event)">
+        <option value="RecentlyUpdated" [selected]="sort() === 'RecentlyUpdated'">Recently updated</option>
+        <option value="Title" [selected]="sort() === 'Title'">Title</option>
+      </select>
+    </cp-select-field>
 
-  <cp-select-field cpToolbarActions label="Sort recipes">
-    <select name="sort" (change)="setSort($event)">
-      <option value="RecentlyUpdated" [selected]="sort() === 'RecentlyUpdated'">Recently updated</option>
-      <option value="Title" [selected]="sort() === 'Title'">Title</option>
-    </select>
-  </cp-select-field>
-
-  @if (hasActiveFilters()) {
-    <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
-  }
-</cp-toolbar>
-
-<cp-list-shell
-  heading="Recipes"
-  [state]="listShellState()"
-  loadingLayout="cards"
-  [errorMessage]="errorMessage()"
-  emptyMessage="No recipes yet."
->
-  <div cpListShellActions>
-    @if (phase() === 'error') {
-      <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
-    }
-  </div>
-
-  <div cpListShellEmpty>
     @if (hasActiveFilters()) {
-      <cp-empty-state
-        title="No recipes match these filters"
-        description="Try a different search, or clear the filters to see your whole library."
-        variant="no-results"
-        illustration="search"
-      >
-        <div cpEmptyStateActions>
-          <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
-        </div>
-      </cp-empty-state>
-    } @else {
-      <cp-empty-state
-        title="No recipes yet"
-        description="Create your first recipe to start building your library."
-        variant="first-use"
-        illustration="recipe"
-      >
-        <div cpEmptyStateActions>
-          <a cpButton routerLink="new">New recipe</a>
-        </div>
-      </cp-empty-state>
+      <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
     }
-  </div>
+  </cp-toolbar>
 
-  <ul cpCardGrid>
-    @for (recipe of items(); track recipe.id) {
-      <li [attr.data-recipe-id]="recipe.id">
-        <cp-media-card illustration="recipe" [description]="recipe.description ?? ''">
-          <!-- Only when there is one to show. With the slot empty the card draws its own panel instead, which
+  <cp-list-shell
+    heading="Recipes"
+    [state]="listShellState()"
+    loadingLayout="cards"
+    [errorMessage]="errorMessage()"
+    emptyMessage="No recipes yet."
+  >
+    <div cpListShellActions>
+      @if (phase() === 'error') {
+        <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
+      }
+    </div>
+
+    <div cpListShellEmpty>
+      @if (hasActiveFilters()) {
+        <cp-empty-state
+          title="No recipes match these filters"
+          description="Try a different search, or clear the filters to see your whole library."
+          variant="no-results"
+          illustration="search"
+        >
+          <div cpEmptyStateActions>
+            <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
+          </div>
+        </cp-empty-state>
+      } @else {
+        <cp-empty-state
+          title="No recipes yet"
+          description="Create your first recipe to start building your library."
+          variant="first-use"
+          illustration="recipe"
+        >
+          <div cpEmptyStateActions>
+            <a cpButton routerLink="new">New recipe</a>
+          </div>
+        </cp-empty-state>
+      }
+    </div>
+
+    <ul cpCardGrid>
+      @for (recipe of items(); track recipe.id) {
+        <li [attr.data-recipe-id]="recipe.id">
+          <cp-media-card illustration="recipe" [description]="recipe.description ?? ''">
+            <!-- Only when there is one to show. With the slot empty the card draws its own panel instead, which
                is the same answer for a recipe with no hero and one whose picture has left the library. -->
-          @if (pictures().get(recipe.id); as picture) {
-            <cp-dam-asset-thumbnail
-              cpMediaCardPicture
-              [workspaceSlug]="workspaceSlug"
-              [asset]="picture"
-              [versionNumber]="recipe.heroAsset?.versionNumber ?? null"
-              [announce]="false"
-            />
-          }
+            @if (pictures().get(recipe.id); as picture) {
+              <cp-dam-asset-thumbnail
+                cpMediaCardPicture
+                [workspaceSlug]="workspaceSlug"
+                [asset]="picture"
+                [versionNumber]="recipe.heroAsset?.versionNumber ?? null"
+                [announce]="false"
+              />
+            }
 
-          <a cpMediaCardTitle [routerLink]="[recipe.id]">{{ recipe.title }}</a>
+            <a cpMediaCardTitle [routerLink]="[recipe.id]">{{ recipe.title }}</a>
 
-          <cp-status-pill cpMediaCardBadges [tone]="statusTone(recipe.status)">
-            {{ statusLabels[recipe.status] }}
-          </cp-status-pill>
-          @if (versionLabel(recipe); as version) {
-            <cp-badge cpMediaCardBadges [tone]="versionTone(recipe)">{{ version }}</cp-badge>
-          }
-          @if (recipe.hasUnmatchedIngredients) {
-            <cp-status-pill cpMediaCardBadges tone="warning">Ingredients need review</cp-status-pill>
-          }
+            <cp-status-pill cpMediaCardBadges [tone]="statusTone(recipe.status)">
+              {{ statusLabels[recipe.status] }}
+            </cp-status-pill>
+            @if (versionLabel(recipe); as version) {
+              <cp-badge cpMediaCardBadges [tone]="versionTone(recipe)">{{ version }}</cp-badge>
+            }
+            @if (recipe.hasUnmatchedIngredients) {
+              <cp-status-pill cpMediaCardBadges tone="warning">Ingredients need review</cp-status-pill>
+            }
 
-          <dl cpFacts layout="inline">
-            <div cpFact label="Updated">{{ recipe.updatedAt | date: 'mediumDate' }}</div>
-          </dl>
-        </cp-media-card>
-      </li>
-    }
-  </ul>
+            <dl cpFacts layout="inline">
+              <div cpFact label="Updated">{{ recipe.updatedAt | date: 'mediumDate' }}</div>
+            </dl>
+          </cp-media-card>
+        </li>
+      }
+    </ul>
 
-  <div cpListShellPagination class="pager">
-    <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
+    <div cpListShellPagination class="pager">
+      <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
 
-    @if (moreFailed()) {
-      <cp-notice tone="error" role="alert">Couldn't load more recipes. The ones above are still here.</cp-notice>
-    }
+      @if (moreFailed()) {
+        <cp-notice tone="error" role="alert">Couldn't load more recipes. The ones above are still here.</cp-notice>
+      }
 
-    @if (hasMore()) {
-      <button
-        cpButton
-        [busy]="loadingMore()"
-        variant="secondary"
-        type="button"
-        [disabled]="loadingMore()"
-        (click)="loadMore()"
-      >
-        {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
-      </button>
-    }
-  </div>
-</cp-list-shell>
+      @if (hasMore()) {
+        <button
+          cpButton
+          [busy]="loadingMore()"
+          variant="secondary"
+          type="button"
+          [disabled]="loadingMore()"
+          (click)="loadMore()"
+        >
+          {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
+        </button>
+      }
+    </div>
+  </cp-list-shell>
+</cp-page-body>

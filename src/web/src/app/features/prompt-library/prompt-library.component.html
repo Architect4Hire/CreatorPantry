@@ -2,133 +2,134 @@
   [heading]="pageTitle"
   lede="Every picture prompt saved in this workspace. Open one to read it in full, copy it, download it, or start something new from it."
 />
-
-<cp-toolbar ariaLabel="Prompt filters" [loading]="phase() === 'loading'">
-  <cp-search-field cpToolbarSearch label="Search prompts">
-    <input
-      type="search"
-      name="search"
-      placeholder="Search prompts"
-      autocomplete="off"
-      [value]="searchText()"
-      (input)="onSearchInput($event)"
-    />
-  </cp-search-field>
-
-  <cp-select-field cpToolbarFilters label="Filter by channel">
-    <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
-      <option value="" [selected]="channel() === null">All channels</option>
-      @for (option of channelOptions(); track option.key) {
-        <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
-      }
-    </select>
-  </cp-select-field>
-
-  @if (hasActiveFilters()) {
-    <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
-  }
-</cp-toolbar>
-
-@if (channelPhase() === 'unavailable') {
-  <cp-notice class="degraded" tone="warning" role="status">
-    Channel names couldn't be loaded, so the channel filter is off for now. Your prompts are still listed.
-    <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
-  </cp-notice>
-}
-
-<cp-list-shell
-  heading="Saved prompts"
-  [state]="listShellState()"
-  loadingLayout="cards"
-  [errorMessage]="errorMessage"
-  emptyMessage="No prompts saved yet."
->
-  <div cpListShellActions>
-    @if (phase() === 'error') {
-      <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
-    }
-  </div>
-
-  <div cpListShellEmpty>
-    @if (hasActiveFilters()) {
-      <cp-empty-state
-        title="No prompts match these filters"
-        description="Try a different search, or clear the filters to see every saved prompt."
-        variant="no-results"
-        illustration="search"
-      >
-        <div cpEmptyStateActions>
-          <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
-        </div>
-      </cp-empty-state>
-    } @else {
-      <cp-empty-state
-        title="No prompts saved yet"
-        description="Prompts you save from Image Studio are kept here, newest first."
-        variant="first-use"
-        illustration="prompt"
+<cp-page-body>
+  <cp-toolbar ariaLabel="Prompt filters" [loading]="phase() === 'loading'">
+    <cp-search-field cpToolbarSearch label="Search prompts">
+      <input
+        type="search"
+        name="search"
+        placeholder="Search prompts"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
       />
+    </cp-search-field>
+
+    <cp-select-field cpToolbarFilters label="Filter by channel">
+      <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
+        <option value="" [selected]="channel() === null">All channels</option>
+        @for (option of channelOptions(); track option.key) {
+          <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
+        }
+      </select>
+    </cp-select-field>
+
+    @if (hasActiveFilters()) {
+      <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
     }
-  </div>
+  </cp-toolbar>
 
-  <!-- Wider than a picture card's floor: what a prompt card shows is a few lines of the prompt itself. -->
-  <ul cpCardGrid minColumn="20rem">
-    @for (prompt of items(); track prompt.promptRecordId) {
-      <li [attr.data-prompt-id]="prompt.promptRecordId">
-        <!-- No picture is projected: a prompt is words, so every card takes the panel. -->
-        <cp-media-card glyph="❝" [description]="preview(prompt)">
-          <a cpMediaCardTitle [routerLink]="[prompt.promptRecordId]">{{ title(prompt) }}</a>
+  @if (channelPhase() === 'unavailable') {
+    <cp-notice class="degraded" tone="warning" role="status">
+      Channel names couldn't be loaded, so the channel filter is off for now. Your prompts are still listed.
+      <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
+    </cp-notice>
+  }
 
-          <cp-badge cpMediaCardBadges tone="blue">{{ channelName(prompt) }}</cp-badge>
-          <cp-badge cpMediaCardBadges>{{ kindLabel(prompt) }}</cp-badge>
-          <!-- A prompt a model had a hand in carries the product's one mark for it (AU.6.3); the detail page says
+  <cp-list-shell
+    heading="Saved prompts"
+    [state]="listShellState()"
+    loadingLayout="cards"
+    [errorMessage]="errorMessage"
+    emptyMessage="No prompts saved yet."
+  >
+    <div cpListShellActions>
+      @if (phase() === 'error') {
+        <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
+      }
+    </div>
+
+    <div cpListShellEmpty>
+      @if (hasActiveFilters()) {
+        <cp-empty-state
+          title="No prompts match these filters"
+          description="Try a different search, or clear the filters to see every saved prompt."
+          variant="no-results"
+          illustration="search"
+        >
+          <div cpEmptyStateActions>
+            <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
+          </div>
+        </cp-empty-state>
+      } @else {
+        <cp-empty-state
+          title="No prompts saved yet"
+          description="Prompts you save from Image Studio are kept here, newest first."
+          variant="first-use"
+          illustration="prompt"
+        />
+      }
+    </div>
+
+    <!-- Wider than a picture card's floor: what a prompt card shows is a few lines of the prompt itself. -->
+    <ul cpCardGrid minColumn="20rem">
+      @for (prompt of items(); track prompt.promptRecordId) {
+        <li [attr.data-prompt-id]="prompt.promptRecordId">
+          <!-- No picture is projected: a prompt is words, so every card takes the panel. -->
+          <cp-media-card glyph="❝" [description]="preview(prompt)">
+            <a cpMediaCardTitle [routerLink]="[prompt.promptRecordId]">{{ title(prompt) }}</a>
+
+            <cp-badge cpMediaCardBadges tone="blue">{{ channelName(prompt) }}</cp-badge>
+            <cp-badge cpMediaCardBadges>{{ kindLabel(prompt) }}</cp-badge>
+            <!-- A prompt a model had a hand in carries the product's one mark for it (AU.6.3); the detail page says
                which hand. Only one the creator wrote says where it came from here. -->
-          @if (prompt.source === 'Manual') {
-            <cp-badge cpMediaCardBadges>{{ sourceLabel(prompt) }}</cp-badge>
-          } @else {
-            <cp-generated-label cpMediaCardBadges />
-          }
+            @if (prompt.source === 'Manual') {
+              <cp-badge cpMediaCardBadges>{{ sourceLabel(prompt) }}</cp-badge>
+            } @else {
+              <cp-generated-label cpMediaCardBadges />
+            }
 
-          <dl cpFacts layout="inline">
-            <div cpFact label="Saved">{{ prompt.createdAt | date: 'mediumDate' }}</div>
-          </dl>
+            <dl cpFacts layout="inline">
+              <div cpFact label="Saved">{{ prompt.createdAt | date: 'mediumDate' }}</div>
+            </dl>
 
-          <button
-            cpMediaCardActions
-            cpButton
-            variant="secondary"
-            size="sm"
-            type="button"
-            [attr.aria-label]="'Preview ' + title(prompt)"
-            (click)="openPreview(prompt, $event)"
-          >
-            Preview
-          </button>
-        </cp-media-card>
-      </li>
-    }
-  </ul>
+            <button
+              cpMediaCardActions
+              cpButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              [attr.aria-label]="'Preview ' + title(prompt)"
+              (click)="openPreview(prompt, $event)"
+            >
+              Preview
+            </button>
+          </cp-media-card>
+        </li>
+      }
+    </ul>
 
-  <div cpListShellPagination class="pager">
-    <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
+    <div cpListShellPagination class="pager">
+      <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
 
-    @if (moreFailed()) {
-      <cp-notice tone="error" role="alert">Couldn't load more prompts. The ones above are still here.</cp-notice>
-    }
+      @if (moreFailed()) {
+        <cp-notice tone="error" role="alert">Couldn't load more prompts. The ones above are still here.</cp-notice>
+      }
 
-    @if (hasMore()) {
-      <button
-        cpButton
-        [busy]="loadingMore()"
-        variant="secondary"
-        type="button"
-        [disabled]="loadingMore()"
-        (click)="loadMore()"
-      >
-        {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
-      </button>
-    }
-  </div>
-</cp-list-shell>
+      @if (hasMore()) {
+        <button
+          cpButton
+          [busy]="loadingMore()"
+          variant="secondary"
+          type="button"
+          [disabled]="loadingMore()"
+          (click)="loadMore()"
+        >
+          {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
+        </button>
+      }
+    </div>
+  </cp-list-shell>
 
-<cp-prompt-preview [workspaceSlug]="workspaceSlug()" [summary]="previewing()" (closed)="closePreview()" />
+  <cp-prompt-preview [workspaceSlug]="workspaceSlug()" [summary]="previewing()" (closed)="closePreview()" />
+</cp-page-body>

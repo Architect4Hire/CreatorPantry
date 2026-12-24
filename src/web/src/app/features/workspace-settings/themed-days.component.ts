@@ -21,6 +21,7 @@ import {
   CpFieldComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
@@ -133,6 +134,7 @@ function orNull(value: string): string | null {
   selector: 'cp-themed-days',
   standalone: true,
   imports: [
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpButtonComponent,
     CpCardComponent,

@@ -60,12 +60,17 @@ import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@an
         border-color: color-mix(in srgb, var(--cp-primary) 45%, var(--cp-border));
         box-shadow: var(--cp-shadow-md);
       }
+      @media (prefers-reduced-motion: reduce) {
+        :host.cp-card--interactive:hover {
+          transform: none;
+        }
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CpCardComponent {
-  readonly interactive = input(false);
+  readonly interactive = input(false, { transform: booleanAttribute });
   readonly flush = input(false);
   /** The one topic on the page that matters most. At most one per page. A bare `featured` attribute turns it on. */
   readonly featured = input(false, { transform: booleanAttribute });

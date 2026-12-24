@@ -62,6 +62,13 @@ const SHARED_STYLES = `
         min-width: min(14rem, 100%);
         max-width: 100%;
       }
+      /* In a toolbar's search slot, long enough for a whole title. Elsewhere it takes what its page gives it. */
+      :host([cpToolbarSearch]) {
+        width: min(32rem, 100%);
+      }
+      :host([cpToolbarSearch]) ::ng-deep input {
+        width: 100%;
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

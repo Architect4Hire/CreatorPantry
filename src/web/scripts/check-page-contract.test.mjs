@@ -47,7 +47,12 @@ test('one-h1: no template prints its own h1', () => {
 
 test('page-head: a routed page opens with cp-page-head and draws no header', () => {
   assert.deepEqual(rules(pageTemplateViolations('<header><p>Recipes</p></header>')), ['page-head', 'page-head']);
-  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-toolbar />'), []);
+  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-page-body><cp-toolbar /></cp-page-body>'), []);
+});
+
+test('page-body: what is under a page head is inside cp-page-body', () => {
+  assert.deepEqual(rules(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-toolbar />')), ['page-body']);
+  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="R" /><cp-page-body [scrolls]="!embedded()"></cp-page-body>'), []);
 });
 
 test('page-head: no stylesheet draws a page header or a back link', () => {

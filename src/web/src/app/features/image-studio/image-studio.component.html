@@ -9,80 +9,81 @@
     <cp-workflow-return-notice [workspaceSlug]="workspaceSlug()" [runId]="workflowRun" />
   }
 }
-
-<div class="studio">
-  <div class="cp-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
-  <!-- Always in the page, so it is announced when its words change: a live region created already holding its
+<cp-page-body [scrolls]="!hosted">
+  <div class="studio">
+    <div class="cp-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
+    <!-- Always in the page, so it is announced when its words change: a live region created already holding its
        text may never be read. The skeleton below is aria-hidden, so this is the one thing said while it shows. -->
-  <p class="cp-sr-only loading-status" role="status">{{ phase() === 'loading' ? 'Loading your studio…' : '' }}</p>
+    <p class="cp-sr-only loading-status" role="status">{{ phase() === 'loading' ? 'Loading your studio…' : '' }}</p>
 
-  @if (phase() !== 'ready') {
-    <!-- Hosted, the step's own card holds these; on the studio's page each is a card of its own. -->
-    @if (hosted) {
-      <ng-container [ngTemplateOutlet]="states" />
-    } @else {
-      <cp-card>
+    @if (phase() !== 'ready') {
+      <!-- Hosted, the step's own card holds these; on the studio's page each is a card of its own. -->
+      @if (hosted) {
         <ng-container [ngTemplateOutlet]="states" />
-      </cp-card>
+      } @else {
+        <cp-card>
+          <ng-container [ngTemplateOutlet]="states" />
+        </cp-card>
+      }
     }
-  }
 
-  @switch (phase()) {
-    @case ('ready') {
-      @if (!hosted) {
-        <!--
+    @switch (phase()) {
+      @case ('ready') {
+        @if (!hosted) {
+          <!--
           A flow, as the "Create food images" workflow is (AU.5.2): the progress and the steps beside one wide card
           headed by the step's name, holding that step's sections and Back / Continue. The same three parts as the
           workflow's first three steps, so making pictures reads the same wherever it is started.
         -->
-        <div class="layout">
-          <div class="progress">
-            <cp-progress label="Image Studio progress" tone="tool" [value]="percent()" [valueText]="progressText()" />
-            <nav aria-label="Image Studio progress">
-              <cp-stepper label="Image Studio steps" [steps]="stepperSteps()" />
-            </nav>
-          </div>
-
-          <!-- The heading takes focus when the step changes. -->
-          <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
-            <!-- Optional extras, out of the way of what the step asks of everyone. -->
-            @if (menuItems().length > 0) {
-              <cp-overflow-menu
-                cpTopicCardMenu
-                [label]="menuLabel"
-                [items]="menuItems()"
-                (itemChosen)="chooseMenuItem($event)"
-              />
-            }
-
-            <details class="help cp-disclosure">
-              <summary>Need help with this step?</summary>
-              <p class="cp-muted">{{ currentStep().help }}</p>
-            </details>
-
-            <ng-container [ngTemplateOutlet]="work" />
-
-            <div cpTopicCardActions class="cp-actions">
-              @if (!isFirst()) {
-                <button cpButton type="button" variant="secondary" (click)="back()">Back</button>
-              }
-              <!-- Nothing is required to move on: only the prompt is needed, and only to make pictures. -->
-              @if (!isLast()) {
-                <button cpButton type="button" variant="primary" (click)="continue()">Continue</button>
-              }
-              <button cpButton type="button" variant="text" [disabled]="!canStartOver()" (click)="startOver()">
-                Start over
-              </button>
+          <div class="layout">
+            <div class="progress">
+              <cp-progress label="Image Studio progress" tone="tool" [value]="percent()" [valueText]="progressText()" />
+              <nav aria-label="Image Studio progress">
+                <cp-stepper label="Image Studio steps" [steps]="stepperSteps()" />
+              </nav>
             </div>
-          </cp-topic-card>
-        </div>
-      } @else {
-        <!-- Hosted, the workflow's own card holds the part: a second card inside it would be a card in a card. -->
-        <ng-container [ngTemplateOutlet]="work" />
+
+            <!-- The heading takes focus when the step changes. -->
+            <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
+              <!-- Optional extras, out of the way of what the step asks of everyone. -->
+              @if (menuItems().length > 0) {
+                <cp-overflow-menu
+                  cpTopicCardMenu
+                  [label]="menuLabel"
+                  [items]="menuItems()"
+                  (itemChosen)="chooseMenuItem($event)"
+                />
+              }
+
+              <details class="help cp-disclosure">
+                <summary>Need help with this step?</summary>
+                <p class="cp-muted">{{ currentStep().help }}</p>
+              </details>
+
+              <ng-container [ngTemplateOutlet]="work" />
+
+              <div cpTopicCardActions class="cp-actions">
+                @if (!isFirst()) {
+                  <button cpButton type="button" variant="secondary" (click)="back()">Back</button>
+                }
+                <!-- Nothing is required to move on: only the prompt is needed, and only to make pictures. -->
+                @if (!isLast()) {
+                  <button cpButton type="button" variant="primary" (click)="continue()">Continue</button>
+                }
+                <button cpButton type="button" variant="text" [disabled]="!canStartOver()" (click)="startOver()">
+                  Start over
+                </button>
+              </div>
+            </cp-topic-card>
+          </div>
+        } @else {
+          <!-- Hosted, the workflow's own card holds the part: a second card inside it would be a card in a card. -->
+          <ng-container [ngTemplateOutlet]="work" />
+        }
       }
     }
-  }
-</div>
+  </div>
+</cp-page-body>
 
 <ng-template #work>
   <!-- Keyed on the owner and on Start over: a change of workspace, of who is signed in, or of the draft itself

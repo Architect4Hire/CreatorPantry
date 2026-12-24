@@ -4,171 +4,172 @@
     <button cpButton cpPageHeadActions type="button" (click)="uploadOpen.set(true)">Upload a picture</button>
   }
 </cp-page-head>
-
-@if (canUpload()) {
-  <cp-dam-asset-upload
-    [open]="uploadOpen()"
-    [workspaceSlug]="workspaceSlug()"
-    (uploaded)="onUploaded($event)"
-    (cancelled)="onUploadCancelled()"
-    (closed)="uploadOpen.set(false)"
-  />
-}
-
-<cp-toolbar ariaLabel="Library filters" [loading]="phase() === 'loading'">
-  <!-- The placeholder is short enough to show whole at the toolbar's width, and begins the announced name. -->
-  <cp-search-field cpToolbarSearch label="Search pictures by title or description">
-    <input
-      type="search"
-      name="search"
-      placeholder="Search pictures"
-      autocomplete="off"
-      [value]="searchText()"
-      (input)="onSearchInput($event)"
+<cp-page-body>
+  @if (canUpload()) {
+    <cp-dam-asset-upload
+      [open]="uploadOpen()"
+      [workspaceSlug]="workspaceSlug()"
+      (uploaded)="onUploaded($event)"
+      (cancelled)="onUploadCancelled()"
+      (closed)="uploadOpen.set(false)"
     />
-  </cp-search-field>
-
-  <cp-select-field cpToolbarFilters label="Filter by channel">
-    <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
-      <option value="" [selected]="channel() === null">All channels</option>
-      @for (option of channelOptions(); track option.key) {
-        <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
-      }
-    </select>
-  </cp-select-field>
-
-  <cp-select-field cpToolbarFilters label="Filter by day">
-    <select name="day" (change)="setDay($event)">
-      <option value="" [selected]="day() === null">Any day</option>
-      @for (option of dayOptions; track option) {
-        <option [value]="option" [selected]="option === day()">{{ option }}</option>
-      }
-    </select>
-  </cp-select-field>
-
-  <cp-select-field cpToolbarActions label="Sort the library">
-    <select name="sort" (change)="setSort($event)">
-      <option value="RecentlyAdded" [selected]="sort() === 'RecentlyAdded'">Newest first</option>
-      <option value="Title" [selected]="sort() === 'Title'">Title</option>
-    </select>
-  </cp-select-field>
-
-  @if (hasActiveFilters()) {
-    <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
   }
-</cp-toolbar>
 
-@if (channelPhase() === 'unavailable') {
-  <cp-notice class="degraded" tone="warning" role="status">
-    Channel names couldn't be loaded, so the channel filter is off for now. Your pictures are still listed.
-    <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
-  </cp-notice>
-}
+  <cp-toolbar ariaLabel="Library filters" [loading]="phase() === 'loading'">
+    <!-- The placeholder is short enough to show whole at the toolbar's width, and begins the announced name. -->
+    <cp-search-field cpToolbarSearch label="Search pictures by title or description">
+      <input
+        type="search"
+        name="search"
+        placeholder="Search pictures"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+      />
+    </cp-search-field>
 
-<cp-list-shell
-  heading="Library"
-  [state]="listShellState()"
-  loadingLayout="cards"
-  [errorMessage]="errorMessage()"
-  emptyMessage="No pictures in the library yet."
->
-  <div cpListShellActions>
-    @if (phase() === 'error') {
-      <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
-      @if (hasActiveFilters()) {
-        <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
-      }
-    }
-  </div>
-
-  <div cpListShellEmpty>
-    @if (hasActiveFilters()) {
-      <cp-empty-state
-        title="No pictures match these filters"
-        description="Try a different search, or clear the filters to see the whole library."
-        variant="no-results"
-        illustration="search"
-      >
-        <div cpEmptyStateActions>
-          <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
-        </div>
-      </cp-empty-state>
-    } @else {
-      <cp-empty-state
-        title="No pictures in the library yet"
-        description="Pictures uploaded here, or saved from the Image Studio, are listed newest first."
-        variant="first-use"
-        illustration="picture"
-      >
-        @if (canUpload()) {
-          <div cpEmptyStateActions>
-            <button cpButton variant="primary" type="button" (click)="uploadOpen.set(true)">Upload a picture</button>
-          </div>
+    <cp-select-field cpToolbarFilters label="Filter by channel">
+      <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
+        <option value="" [selected]="channel() === null">All channels</option>
+        @for (option of channelOptions(); track option.key) {
+          <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
         }
-      </cp-empty-state>
+      </select>
+    </cp-select-field>
+
+    <cp-select-field cpToolbarFilters label="Filter by day">
+      <select name="day" (change)="setDay($event)">
+        <option value="" [selected]="day() === null">Any day</option>
+        @for (option of dayOptions; track option) {
+          <option [value]="option" [selected]="option === day()">{{ option }}</option>
+        }
+      </select>
+    </cp-select-field>
+
+    <cp-select-field cpToolbarActions label="Sort the library">
+      <select name="sort" (change)="setSort($event)">
+        <option value="RecentlyAdded" [selected]="sort() === 'RecentlyAdded'">Newest first</option>
+        <option value="Title" [selected]="sort() === 'Title'">Title</option>
+      </select>
+    </cp-select-field>
+
+    @if (hasActiveFilters()) {
+      <button cpButton cpToolbarActions variant="text" type="button" (click)="clearFilters()">Clear filters</button>
     }
-  </div>
+  </cp-toolbar>
 
-  <ul cpCardGrid>
-    @for (asset of items(); track asset.id) {
-      <li [attr.data-asset-id]="asset.id">
-        <!-- While its picture is on its way the card shows its own panel, drawn as a picture (AU.6.1). -->
-        <cp-media-card illustration="picture" [description]="asset.description ?? ''">
-          <cp-dam-asset-thumbnail
-            cpMediaCardPicture
-            [workspaceSlug]="workspaceSlug()"
-            [asset]="asset"
-            [announce]="false"
-          />
+  @if (channelPhase() === 'unavailable') {
+    <cp-notice class="degraded" tone="warning" role="status">
+      Channel names couldn't be loaded, so the channel filter is off for now. Your pictures are still listed.
+      <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
+    </cp-notice>
+  }
 
-          <a cpMediaCardTitle [routerLink]="[asset.id]">{{ asset.title }}</a>
+  <cp-list-shell
+    heading="Library"
+    [state]="listShellState()"
+    loadingLayout="cards"
+    [errorMessage]="errorMessage()"
+    emptyMessage="No pictures in the library yet."
+  >
+    <div cpListShellActions>
+      @if (phase() === 'error') {
+        <button cpButton variant="secondary" type="button" (click)="retry()">Try again</button>
+        @if (hasActiveFilters()) {
+          <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
+        }
+      }
+    </div>
 
-          <!-- What a model made carries the product's one mark for it; every other kind says where it came from. -->
-          @if (asset.kind === 'AiGenerated') {
-            <cp-generated-label cpMediaCardBadges kind="picture" />
-          } @else {
-            <cp-badge cpMediaCardBadges>{{ kindLabel(asset) }}</cp-badge>
+    <div cpListShellEmpty>
+      @if (hasActiveFilters()) {
+        <cp-empty-state
+          title="No pictures match these filters"
+          description="Try a different search, or clear the filters to see the whole library."
+          variant="no-results"
+          illustration="search"
+        >
+          <div cpEmptyStateActions>
+            <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
+          </div>
+        </cp-empty-state>
+      } @else {
+        <cp-empty-state
+          title="No pictures in the library yet"
+          description="Pictures uploaded here, or saved from the Image Studio, are listed newest first."
+          variant="first-use"
+          illustration="picture"
+        >
+          @if (canUpload()) {
+            <div cpEmptyStateActions>
+              <button cpButton variant="primary" type="button" (click)="uploadOpen.set(true)">Upload a picture</button>
+            </div>
           }
-          @if (channelName(asset); as name) {
-            <cp-badge cpMediaCardBadges tone="blue">{{ name }}</cp-badge>
-          }
-          @if (asset.day; as weekday) {
-            <cp-badge cpMediaCardBadges>{{ weekday }}</cp-badge>
-          }
+        </cp-empty-state>
+      }
+    </div>
 
-          <dl cpFacts layout="inline">
-            @if (facts(asset); as file) {
-              <div cpFact label="File">{{ file }}</div>
+    <ul cpCardGrid>
+      @for (asset of items(); track asset.id) {
+        <li [attr.data-asset-id]="asset.id">
+          <!-- While its picture is on its way the card shows its own panel, drawn as a picture (AU.6.1). -->
+          <cp-media-card illustration="picture" [description]="asset.description ?? ''">
+            <cp-dam-asset-thumbnail
+              cpMediaCardPicture
+              [workspaceSlug]="workspaceSlug()"
+              [asset]="asset"
+              [announce]="false"
+            />
+
+            <a cpMediaCardTitle [routerLink]="[asset.id]">{{ asset.title }}</a>
+
+            <!-- What a model made carries the product's one mark for it; every other kind says where it came from. -->
+            @if (asset.kind === 'AiGenerated') {
+              <cp-generated-label cpMediaCardBadges kind="picture" />
+            } @else {
+              <cp-badge cpMediaCardBadges>{{ kindLabel(asset) }}</cp-badge>
             }
-            <div cpFact label="Versions">{{ versions(asset) }}</div>
-            @if (usage(asset); as used) {
-              <div cpFact label="Usage">{{ used }}</div>
+            @if (channelName(asset); as name) {
+              <cp-badge cpMediaCardBadges tone="blue">{{ name }}</cp-badge>
             }
-            <div cpFact label="Added">{{ asset.createdAt | date: 'mediumDate' }}</div>
-          </dl>
-        </cp-media-card>
-      </li>
-    }
-  </ul>
+            @if (asset.day; as weekday) {
+              <cp-badge cpMediaCardBadges>{{ weekday }}</cp-badge>
+            }
 
-  <div cpListShellPagination class="pager">
-    <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
+            <dl cpFacts layout="inline">
+              @if (facts(asset); as file) {
+                <div cpFact label="File">{{ file }}</div>
+              }
+              <div cpFact label="Versions">{{ versions(asset) }}</div>
+              @if (usage(asset); as used) {
+                <div cpFact label="Usage">{{ used }}</div>
+              }
+              <div cpFact label="Added">{{ asset.createdAt | date: 'mediumDate' }}</div>
+            </dl>
+          </cp-media-card>
+        </li>
+      }
+    </ul>
 
-    @if (moreFailed()) {
-      <cp-notice tone="error" role="alert">Couldn't load more pictures. The ones above are still here.</cp-notice>
-    }
+    <div cpListShellPagination class="pager">
+      <p class="result-summary" role="status" aria-live="polite">{{ resultSummary() }}</p>
 
-    @if (hasMore()) {
-      <button
-        cpButton
-        [busy]="loadingMore()"
-        variant="secondary"
-        type="button"
-        [disabled]="loadingMore()"
-        (click)="loadMore()"
-      >
-        {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
-      </button>
-    }
-  </div>
-</cp-list-shell>
+      @if (moreFailed()) {
+        <cp-notice tone="error" role="alert">Couldn't load more pictures. The ones above are still here.</cp-notice>
+      }
+
+      @if (hasMore()) {
+        <button
+          cpButton
+          [busy]="loadingMore()"
+          variant="secondary"
+          type="button"
+          [disabled]="loadingMore()"
+          (click)="loadMore()"
+        >
+          {{ loadingMore() ? 'Loading more…' : moreFailed() ? 'Try loading more again' : 'Load more' }}
+        </button>
+      }
+    </div>
+  </cp-list-shell>
+</cp-page-body>

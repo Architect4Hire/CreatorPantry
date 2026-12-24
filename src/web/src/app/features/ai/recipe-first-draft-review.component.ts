@@ -38,6 +38,7 @@ import {
   CpIconComponent,
   CpGeneratedLabelComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
@@ -157,6 +158,7 @@ interface EditTarget {
   selector: 'cp-recipe-first-draft-review',
   standalone: true,
   imports: [
+    CpPageBodyComponent,
     CpPageHeadComponent,
     FormsModule,
     NgTemplateOutlet,
