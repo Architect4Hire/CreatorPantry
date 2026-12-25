@@ -909,7 +909,7 @@ reference: the real input stays in the DOM, focusable and in the accessibility t
 replaced by a box beside it, so keyboard behaviour and what a screen reader announces stay the browser's. Its label is control-sized; a surface read from further away sets `--cp-checkbox-font-size` on the host to a type token.
 
 `CpChoiceGroupComponent` is the same rule applied to a _set_ of answers, and the shape to reach for whenever a
-form asks the creator to choose rather than to type. Two or three short answers that switch a form between modes — the scaling tool's Factor or Yield — take `layout="segmented"`: one joined bar, the picked segment filled and edged. Not a switch: a switch is on or off, and names only one of two answers. Its options are **tiles**: the whole option is the target,
+form asks the creator to choose rather than to type. Two or three short answers that switch a form between modes — the scaling tool's Factor or Yield — take `layout="segmented"`: one joined bar, the picked segment a solid primary pill with no edge of its own, so the bar keeps the only outline. Not a switch: a switch is on or off, and names only one of two answers. Its options are **tiles**: the whole option is the target,
 which is what keeps an option carrying a label, a line about what it means and a sample sentence scannable, and
 what gets it past 40px without each feature inventing padding. A picked tile fills `--cp-primary-soft` behind an
 evergreen border and answers the pointer with the interactive card's own lift, so choosing reads as the same

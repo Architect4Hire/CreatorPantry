@@ -14,7 +14,7 @@ export interface CpChoiceOption {
 
 /**
  * `stack`: one tile to a line. `fit`: as many short tiles across as fit. `segmented`: two or three short answers
- * joined in one bar, the picked one filled and edged — a mode a form switches between ("Factor" or "Yield"). The
+ * joined in one bar, the picked one a solid primary pill — a mode a form switches between ("Factor" or "Yield"). The
  * same radios underneath, so arrow keys and announcements are unchanged; give its options a label and no hint.
  */
 export type CpChoiceLayout = 'stack' | 'fit' | 'segmented';
@@ -208,7 +208,7 @@ let cpChoiceGroupUid = 0;
         background: var(--cp-surface-subtle);
       }
       /* Segmented: the answers joined in one bar with an edge a creator can find, each a 40px segment. The picked
-         one takes the tile's picked fill and edge. Wraps rather than overflow at a narrow width. */
+         one is filled with the primary, edgeless. Wraps rather than overflow at a narrow width. */
       .tiles.segmented {
         display: inline-flex;
         flex-wrap: wrap;
@@ -232,12 +232,24 @@ let cpChoiceGroupUid = 0;
         transform: none;
         border-color: transparent;
         box-shadow: none;
+      }
+      /* Only an unpicked segment takes the hover surface: that selector out-ranks the picked rule below, and a
+         picked pill hovered would otherwise keep its ink but lose its fill. */
+      .segmented .tile:not(.picked):hover:not(:has(input:disabled)) {
         background: var(--cp-surface);
       }
+      /* The picked pill deepens a step instead, so hover still answers the pointer. */
+      .segmented .tile.picked:hover:not(:has(input:disabled)) {
+        background: var(--cp-primary-hover);
+      }
+      /* The picked segment is a solid pill with no edge of its own: the bar already has the one outline, and a
+         second ring inside it read as a double border. Fill and ink carry the state (>= 4.5:1 in both themes). */
       .segmented .tile.picked,
       .segmented .tile.picked:hover {
-        border-color: var(--cp-primary-text);
-        background: var(--cp-primary-soft);
+        border-color: transparent;
+        background: var(--cp-primary);
+        color: var(--cp-primary-ink);
+        box-shadow: none;
       }
       .segmented .tile:has(input:disabled) {
         border-color: transparent;
