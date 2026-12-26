@@ -25,6 +25,7 @@ import {
   CpStatusPillComponent,
   CpStatusPillTone,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import {
@@ -115,6 +116,7 @@ let nextInstance = 0;
     CpListShellComponent,
     CpStatusPillComponent,
     CpToolbarComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './recipe-test-history.component.html',
   styleUrl: './recipe-test-history.component.scss',
@@ -142,6 +144,11 @@ export class RecipeTestHistoryComponent {
   readonly outcomeOptions = OUTCOME_ORDER;
   readonly outcomeLabels = TEST_OUTCOME_LABELS;
   readonly issueFilterLabels = ISSUE_FILTER_LABELS;
+  readonly issueChoices = [
+    { id: '', label: 'Any problems' },
+    { id: 'HasUnresolved', label: ISSUE_FILTER_LABELS['HasUnresolved'] },
+    { id: 'AllResolved', label: ISSUE_FILTER_LABELS['AllResolved'] },
+  ];
 
   private readonly stateSignal = signal<HistoryState>({ status: 'loading' });
   readonly state = this.stateSignal.asReadonly();

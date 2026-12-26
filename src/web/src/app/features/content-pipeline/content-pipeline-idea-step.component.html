@@ -3,18 +3,13 @@
     <cp-field-row>
       @for (facet of statableFacets; track facet) {
         <cp-field [label]="facetLabels[facet]" [forId]="'cp-pipeline-stated-' + facet" [hint]="facetHints()[facet]">
-          <select
-            [id]="'cp-pipeline-stated-' + facet"
-            [name]="'pipelineStated' + facet"
+          <cp-combobox
+            [inputId]="'cp-pipeline-stated-' + facet"
+            [options]="statedChoices()[facet]"
             [disabled]="vocabulary().status !== 'ready'"
-            [ngModel]="stated()[facet]"
-            (ngModelChange)="setStated(facet, $event)"
-          >
-            <option value="">Suggest one</option>
-            @for (entry of facetOptions()[facet]; track entry.code) {
-              <option [value]="entry.code">{{ entry.displayName }}</option>
-            }
-          </select>
+            [selectedId]="stated()[facet]"
+            (selectedIdChange)="setStated(facet, $event)"
+          />
         </cp-field>
       }
     </cp-field-row>
@@ -205,17 +200,14 @@
               <!-- The library's own select, so it is drawn as every other one is. It names the select for a screen
                    reader, so the label beside it is not read a second time. -->
               <span class="facet-label" aria-hidden="true">{{ row.label }}</span>
-              <cp-select-field class="facet-value" [label]="row.label">
-                <select
-                  [id]="'cp-pipeline-facet-' + row.name"
-                  [name]="'pipelineFacet' + row.name"
-                  [ngModel]="row.key"
-                  (ngModelChange)="setFacet(row.name, $event)"
-                >
-                  @for (option of row.options; track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
-                  }
-                </select>
+              <cp-select-field class="facet-value" [forId]="'cp-pipeline-facet-' + row.name" [label]="row.label">
+                <cp-combobox
+                  [inputId]="'cp-pipeline-facet-' + row.name"
+                  [searchable]="row.options.length > 10"
+                  [options]="row.options"
+                  [selectedId]="row.key"
+                  (selectedIdChange)="setFacet(row.name, $event)"
+                />
               </cp-select-field>
             } @else {
               <span class="facet-label">{{ row.label }}</span>

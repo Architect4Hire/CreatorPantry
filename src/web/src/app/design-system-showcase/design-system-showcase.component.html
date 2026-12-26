@@ -75,11 +75,12 @@
         <input id="showcase-disabled" value="cozy-fall-soups" disabled />
       </cp-field>
       <cp-field label="Content type" forId="showcase-select">
-        <select id="showcase-select">
-          <option>Blog post</option>
-          <option>Recipe card</option>
-          <option>Social copy</option>
-        </select>
+        <cp-combobox
+          inputId="showcase-select"
+          [searchable]="false"
+          [options]="contentTypeOptions"
+          [(selectedId)]="contentType"
+        />
       </cp-field>
     </div>
   </section>
@@ -732,6 +733,19 @@
       >.
     </p>
 
+    <cp-field label="Rounding" forId="showcase-dropdown" hint="A short list: nothing to type, one click to open">
+      <cp-combobox
+        inputId="showcase-dropdown"
+        [searchable]="false"
+        [options]="roundingOptions"
+        [(selectedId)]="rounding"
+      />
+    </cp-field>
+    <p class="section-note">
+      With <code>searchable</code> off it is the dropdown that stands where a native select would: Space or Enter opens
+      it, a letter jumps to an answer, and the answer is the page's own <code>selectedId</code>.
+    </p>
+
     <cp-field label="Unit (unavailable)" forId="showcase-unit-disabled" hint="Disabled while a save is in flight">
       <cp-combobox inputId="showcase-unit-disabled" [options]="unitOptions" [disabled]="true" />
     </cp-field>
@@ -1153,17 +1167,22 @@
       <cp-search-field cpToolbarSearch label="Search the library">
         <input type="search" name="showcase-search" placeholder="Search by title or description" autocomplete="off" />
       </cp-search-field>
-      <cp-select-field cpToolbarFilters label="Filter by channel">
-        <select name="showcase-channel">
-          <option value="">All channels</option>
-          <option value="instagram">Instagram</option>
-          <option value="newsletter">Newsletter</option>
-        </select>
+      <cp-select-field cpToolbarFilters forId="showcase-channel" label="Filter by channel">
+        <cp-combobox
+          inputId="showcase-channel"
+          [searchable]="false"
+          [options]="showcaseChannelOptions"
+          [(selectedId)]="showcaseChannel"
+        />
       </cp-select-field>
-      <cp-select-field cpToolbarActions label="Sort the library">
-        <select name="showcase-sort" disabled>
-          <option>Newest first</option>
-        </select>
+      <cp-select-field cpToolbarActions forId="showcase-sort" label="Sort the library">
+        <cp-combobox
+          inputId="showcase-sort"
+          [searchable]="false"
+          [options]="showcaseSortOptions"
+          selectedId="newest"
+          [disabled]="true"
+        />
       </cp-select-field>
     </cp-toolbar>
   </section>
@@ -1274,37 +1293,13 @@
     </cp-toolbar>
   </section>
 
-  <section aria-labelledby="menu-select-heading">
-    <h2 id="menu-select-heading">Menu select</h2>
-    <p class="section-note">
-      A choice among a few named answers where the control sits on a surface the creator looks at all day, drawn in the
-      theme rather than by the operating system: a native select's open list is painted in the OS's blue and cannot be
-      themed. It follows the menu-button pattern — arrow keys, Home and End, Escape returns focus to the button — and
-      keeps no value of its own, so it shows a new answer only when the page passes it back. An entry in
-      <code>actions</code> does something rather than choosing a value.
-    </p>
-    <div class="showcase-stack">
-      <cp-menu-select
-        label="Switch workspace"
-        [options]="menuSelectOptions"
-        [value]="menuSelectValue()"
-        [actions]="menuSelectActions"
-        (selected)="menuSelectValue.set($event)"
-        (actionChosen)="menuSelectLastAction.set($event)"
-      />
-      <p class="cp-muted" role="status">
-        {{ menuSelectLastAction() ? 'Chose the “' + menuSelectLastAction() + '” action.' : '' }}
-      </p>
-    </div>
-  </section>
-
   <section aria-labelledby="overflow-menu-heading">
     <h2 id="overflow-menu-heading">Overflow menu</h2>
     <p class="section-note">
       A few extras for the card it sits in, behind one three-dot button in its top-right corner — a brief to attach,
       settings to adjust — so the step itself holds only what it asks of everyone. Nothing in it is a value being chosen
-      (that is the menu select); each item does something, usually opens a drawer, and the menu closes as it does. The
-      button is named by its <code>label</code> because three dots say nothing, and it follows the menu-button pattern:
+      (that is a dropdown); each item does something, usually opens a drawer, and the menu closes as it does. The button
+      is named by its <code>label</code> because three dots say nothing, and it follows the menu-button pattern:
       ArrowDown or ArrowUp open it, arrow keys, Home and End move, Escape returns focus to the button. It draws nothing
       when it has no items.
     </p>

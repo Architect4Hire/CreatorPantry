@@ -7,6 +7,7 @@ import {
   RecipeExportSummaryOutcome,
 } from '../../services/recipe-export.service';
 import { RecipePublishPanelComponent } from './recipe-publish-panel.component';
+import { chooseOption } from '../../testing/combobox';
 
 const GATEWAY = 'https://gateway.example/api/v1/workspaces/cozy-fall/recipes/r1/exports';
 
@@ -229,15 +230,9 @@ describe('RecipePublishPanelComponent', () => {
     it('rebuilds the links from the layout choices', async () => {
       await create();
 
-      const template = el().querySelector<HTMLSelectElement>('#publish-template')!;
-      template.value = 'compact';
-      template.dispatchEvent(new Event('change'));
-      const units = el().querySelector<HTMLSelectElement>('#publish-units')!;
-      units.value = 'metric';
-      units.dispatchEvent(new Event('change'));
-      const pageSize = el().querySelector<HTMLSelectElement>('#publish-page-size')!;
-      pageSize.value = 'letter';
-      pageSize.dispatchEvent(new Event('change'));
+      chooseOption(fixture, 'publish-template', 'compact');
+      chooseOption(fixture, 'publish-units', 'metric');
+      chooseOption(fixture, 'publish-page-size', 'letter');
       fixture.detectChanges();
 
       const pdf = links().find((a) => a.getAttribute('href')!.includes('/pdf'))!;
@@ -299,7 +294,7 @@ describe('RecipePublishPanelComponent', () => {
       }
     });
 
-    it('gives every select a programmatic label', async () => {
+    it('gives every dropdown a programmatic label', async () => {
       await create();
 
       for (const id of ['publish-template', 'publish-units', 'publish-page-size']) {

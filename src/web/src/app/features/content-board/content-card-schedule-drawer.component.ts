@@ -18,6 +18,7 @@ import {
   CpDrawerComponent,
   CpFieldComponent,
   CpNoticeComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -86,6 +87,7 @@ const PROBLEMS = {
     CpDrawerComponent,
     CpFieldComponent,
     CpNoticeComponent,
+    CpComboboxComponent,
   ],
   template: `@if (inline()) {
       <ng-container [ngTemplateOutlet]="body" />
@@ -143,18 +145,14 @@ const PROBLEMS = {
           [required]="true"
           [error]="errorFor('publishingProfileId')"
         >
-          <select
-            id="content-card-schedule-profile"
-            name="profile"
+          <cp-combobox
+            inputId="content-card-schedule-profile"
+            [searchable]="false"
+            [options]="profileChoices()"
+            [selectedId]="profileId()"
+            (selectedIdChange)="profileId.set($event)"
             [disabled]="saving() || selectable().length === 0"
-            [ngModel]="profileId()"
-            (ngModelChange)="profileId.set($event)"
-          >
-            <option value="">Choose a profile…</option>
-            @for (profile of selectable(); track profile.id) {
-              <option [value]="profile.id">{{ profile.displayName }} · {{ profile.platform }}</option>
-            }
-          </select>
+          />
         </cp-field>
 
         @if (unselectable().length > 0) {
@@ -281,6 +279,10 @@ export class ContentCardScheduleDrawerComponent {
   protected readonly TEXT_MAX = TEXT_MAX;
 
   protected readonly profileId = signal('');
+  protected readonly profileChoices = computed(() => [
+    { id: '', label: 'Choose a profile…' },
+    ...this.selectable().map((profile) => ({ id: profile.id, label: `${profile.displayName} · ${profile.platform}` })),
+  ]);
   protected readonly text = signal('');
   protected readonly date = signal('');
   protected readonly time = signal('');

@@ -19,6 +19,7 @@ import {
   LongFormPlanWriteOutcome,
 } from '../../services/long-form-draft.service';
 import { LongFormPlanReviewComponent } from './long-form-plan-review.component';
+import { chooseOption, optionIds } from '../../testing/combobox';
 
 const HEALTHY: AiAllowanceState = { kind: 'unknown' };
 
@@ -212,6 +213,9 @@ let service: FakeLongFormDraftService;
 let confirmService: StubConfirmService;
 
 /** Drains promises and renders, without waiting on a poll timer that a watched request leaves running. */
+/** The "Add a section" picker's id: its prefix is the component's own. */
+const addRolePicker = (): string => el.querySelector('input[id$="-add-role"]')!.id;
+
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 8; turn += 1) {
     fixture.detectChanges();
@@ -554,14 +558,13 @@ describe('LongFormPlanReviewComponent', () => {
   it('adds a section of a kind the plan has room for, at the end, and focuses its heading', async () => {
     await create();
 
-    const select = el.querySelector<HTMLSelectElement>('select')!;
-    const offered = Array.from(select.options).map((option) => option.value);
+    const picker = addRolePicker();
+    const offered = optionIds(fixture, picker);
     expect(offered).not.toContain('Hook');
     expect(offered).not.toContain('Tips');
     expect(offered).toContain('Body');
 
-    select.value = 'Body';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, picker, 'Body');
     await settle();
     await click('Add section');
 
@@ -584,9 +587,7 @@ describe('LongFormPlanReviewComponent', () => {
 
     expect(removeButton(sections()[1]!)).toBeNull();
     expect(moveButton(sections()[1]!, 'up')).not.toBeNull();
-    expect(Array.from(el.querySelector<HTMLSelectElement>('select')!.options).map((o) => o.value)).not.toContain(
-      'Item',
-    );
+    expect(optionIds(fixture, addRolePicker())).not.toContain('Item');
 
     await clickMove(sections()[1]!, 'up');
     await saveIt();
@@ -917,7 +918,7 @@ describe('LongFormPlanReviewComponent', () => {
     await create();
 
     const row = el.querySelector('[data-testid="add-section"]')!;
-    expect(row.querySelector('select')).not.toBeNull();
+    expect(row.querySelector('input[role="combobox"]')).not.toBeNull();
     expect(row.querySelector('button')?.textContent?.trim()).toBe('Add section');
     // Not a form section: nothing to head and nothing to introduce.
     expect(row.closest('cp-form-section')).toBeNull();
@@ -927,9 +928,7 @@ describe('LongFormPlanReviewComponent', () => {
   it('says where an added section went, since the row no longer does', async () => {
     await create();
 
-    const select = el.querySelector<HTMLSelectElement>('select')!;
-    select.value = 'Body';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, addRolePicker(), 'Body');
     await settle();
     await click('Add section');
 

@@ -91,12 +91,13 @@
       />
 
       <cp-field label="How long will it take?" forId="cp-quick-capture-estimate">
-        <select id="cp-quick-capture-estimate" [value]="estimate()" (change)="estimate.set($any($event.target).value)">
-          <option value="">Not sure</option>
-          @for (option of estimates; track option.minutes) {
-            <option [value]="option.minutes" [selected]="estimate() === '' + option.minutes">{{ option.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="cp-quick-capture-estimate"
+          [searchable]="false"
+          [options]="estimateChoices"
+          [selectedId]="estimate()"
+          (selectedIdChange)="estimate.set($event)"
+        />
       </cp-field>
 
       @switch (tagsState().status) {

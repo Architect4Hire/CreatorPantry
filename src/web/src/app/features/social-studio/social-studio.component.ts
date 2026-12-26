@@ -29,6 +29,7 @@ import {
   CpStep,
   CpStepperComponent,
   CpTopicCardComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -229,6 +230,7 @@ function memoryFiling(): CreativeContextFilingStore {
     SocialStudioRecentComponent,
     ThemedDaysDrawerComponent,
     WorkflowReturnNoticeComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './social-studio.component.html',
   styleUrl: './social-studio.component.scss',
@@ -728,8 +730,15 @@ export class SocialStudioComponent {
   }
 
   /** A themed day is a day and its theme together; choosing none clears both. */
-  protected onTheme(event: Event): void {
-    const key = (event.target as HTMLSelectElement).value;
+  protected readonly themeChoices = computed(() => [
+    { id: '', label: 'No themed day' },
+    ...this.themeOptions().map((theme) => ({
+      id: theme.key,
+      label: `${theme.day} — ${theme.displayName}${theme.retiredAt === null ? '' : ' (retired)'}`,
+    })),
+  ]);
+
+  protected onTheme(key: string): void {
     const theme = this.themeOptions().find((option) => option.key === key) ?? null;
 
     this.answer(theme === null ? { day: null, weeklyThemeKey: null } : { day: theme.day, weeklyThemeKey: theme.key });

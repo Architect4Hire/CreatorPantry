@@ -214,12 +214,14 @@
           <!-- One row: the kind and the button that adds it. It goes at the end; the announcement says so. -->
           <div class="add-section" data-testid="add-section">
             <cp-field label="Add a section" [forId]="idPrefix() + '-add-role'">
-              <select [id]="idPrefix() + '-add-role'" [disabled]="readOnly()" (change)="onRoleChosen($event)">
-                <option value="" [selected]="roleToAdd() === ''">Choose a kind</option>
-                @for (role of rolesAvailable(); track role) {
-                  <option [value]="role" [selected]="roleToAdd() === role">{{ roleLabels[role] }}</option>
-                }
-              </select>
+              <cp-combobox
+                [inputId]="idPrefix() + '-add-role'"
+                [searchable]="false"
+                [options]="roleChoices()"
+                [selectedId]="roleToAdd()"
+                (selectedIdChange)="onRoleChosen($event)"
+                [disabled]="readOnly()"
+              />
             </cp-field>
             <button
               cpButton

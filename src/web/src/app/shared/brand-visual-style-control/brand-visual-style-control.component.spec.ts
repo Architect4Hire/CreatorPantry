@@ -7,6 +7,7 @@ import {
 } from '../../models/brand-guide-control.models';
 import { BrandVisualReference, BrandVisualStyleLine } from '../../models/brand-visual-style-control.models';
 import { BrandVisualStyleControlComponent } from './brand-visual-style-control.component';
+import { chooseOption, optionLabels } from '../../testing/combobox';
 
 function guide(overrides: Partial<BrandGuideChoice> = {}): BrandGuideChoice {
   return { guideId: 'g1', name: 'Bright table', versionNumber: 3, isStale: false, ...overrides };
@@ -271,14 +272,14 @@ describe('BrandVisualStyleControlComponent', () => {
     it('keeps the picker closed until asked, and says so with aria-expanded', async () => {
       const host = await render({ choices: [other] });
 
-      expect(host.querySelector('select')).toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).toBeNull();
       expect(button(host, 'Change').getAttribute('aria-expanded')).toBe('false');
 
       button(host, 'Change').click();
       fixture.detectChanges();
 
       expect(button(host, 'Change').getAttribute('aria-expanded')).toBe('true');
-      expect(host.querySelector('select')).not.toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).not.toBeNull();
     });
 
     it('labels the select and lists default, others and no visual style', async () => {
@@ -286,10 +287,10 @@ describe('BrandVisualStyleControlComponent', () => {
       button(host, 'Change').click();
       fixture.detectChanges();
 
-      const select = host.querySelector('select')!;
+      const box = host.querySelector('input[role="combobox"]')!;
 
-      expect(host.querySelector(`label[for="${select.id}"]`)?.textContent).toContain('Visual style for this piece');
-      expect([...select.options].map((o) => o.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      expect(host.querySelector(`label[for="${box.id}"]`)?.textContent).toContain('Visual style for this piece');
+      expect(optionLabels(fixture, box.id)).toEqual([
         'My visual style: Bright table, version 3 (default)',
         'Winter set, version 2',
         'No visual style',
@@ -304,13 +305,11 @@ describe('BrandVisualStyleControlComponent', () => {
 
       button(host, 'Change').click();
       fixture.detectChanges();
-      const select = host.querySelector('select')!;
-      select.value = 'g2@2';
-      select.dispatchEvent(new Event('change'));
+      chooseOption(fixture, host.querySelector('input[role="combobox"]')!.id, 'g2@2');
       fixture.detectChanges();
 
       expect(events).toEqual(['ack:false', { kind: 'override', guideId: 'g2', versionNumber: 2 }]);
-      expect(host.querySelector('select')).toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).toBeNull();
     });
   });
 

@@ -340,7 +340,7 @@ describe('ContentCardDetailComponent', () => {
       expect(document.body.querySelector<HTMLTextAreaElement>('#content-card-edit-description')!.value).toBe(
         'Hero shot.\nThen the three posts.',
       );
-      expect(document.body.querySelector<HTMLSelectElement>('#content-card-edit-channel')!.value).toBe('instagram');
+      expect(document.body.querySelector<HTMLInputElement>('#content-card-edit-channel')!.value).toBe('Instagram');
       expect(drawer()!.textContent).toContain('No changes');
       expect(button('Save changes', document.body).disabled).toBe(true);
     });

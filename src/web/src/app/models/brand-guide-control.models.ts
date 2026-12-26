@@ -96,7 +96,7 @@ function guideUse(source: 'default' | 'override', guide: BrandGuideChoice, stale
   return { kind: 'guide', source, guide, stale: guide.isStale, blocked: guide.isStale && !staleAcknowledged };
 }
 
-/** The key a `<select>` option carries for a guide version. */
+/** The id a guide version has as an option of its picker. */
 export function brandGuideChoiceKey(choice: Pick<BrandGuideChoice, 'guideId' | 'versionNumber'>): string {
   return `${choice.guideId}@${choice.versionNumber}`;
 }

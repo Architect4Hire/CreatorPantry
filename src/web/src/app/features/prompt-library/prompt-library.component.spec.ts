@@ -11,6 +11,7 @@ import { PromptDetail, PromptSearchPage, PromptSearchQuery, PromptSummary } from
 import { BrandProfileService, ContentChannelsOutcome } from '../../services/brand-profile.service';
 import { PromptDetailOutcome, PromptLibraryService, PromptSearchOutcome } from '../../services/prompt-library.service';
 import { PromptLibraryComponent } from './prompt-library.component';
+import { chooseOption, chosenId, combobox, optionLabels } from '../../testing/combobox';
 
 @Component({ selector: 'cp-test-prompt-detail', template: '<p>a prompt</p>' })
 class DetailStubComponent {}
@@ -131,8 +132,8 @@ describe('PromptLibraryComponent', () => {
     await settle();
   }
 
-  function channelSelect(): HTMLSelectElement {
-    return root().querySelector('select[name="channel"]') as HTMLSelectElement;
+  function channelSelect(): HTMLInputElement {
+    return combobox(harness.fixture, 'prompt-library-channel');
   }
 
   function searchInput(): HTMLInputElement {
@@ -278,7 +279,7 @@ describe('PromptLibraryComponent', () => {
     searchSpy = jasmine.createSpy('search').and.returnValue(found(TWO));
     await create();
 
-    expect(root().querySelector('select[name="sort"]')).toBeNull();
+    expect(root().querySelector('[id="prompt-library-sort"]')).toBeNull();
     expect(Object.keys(lastQuery())).not.toContain('sort');
   });
 
@@ -333,7 +334,7 @@ describe('PromptLibraryComponent', () => {
 
     expect(lastQuery()).toEqual({ search: 'chili', channel: 'pinterest', cursor: null });
     expect(searchInput().value).toBe('chili');
-    expect(channelSelect().value).toBe('pinterest');
+    expect(chosenId(harness.fixture, 'prompt-library-channel')).toBe('pinterest');
   });
 
   it('debounces typing into one server search and writes it to the URL', async () => {
@@ -357,8 +358,7 @@ describe('PromptLibraryComponent', () => {
     searchSpy = jasmine.createSpy('search').and.returnValue(found(TWO));
     await create();
 
-    channelSelect().value = 'pinterest';
-    channelSelect().dispatchEvent(new Event('change'));
+    chooseOption(harness.fixture, 'prompt-library-channel', 'pinterest');
     await settle();
 
     expect(lastQuery()).toEqual({ search: '', channel: 'pinterest', cursor: null });
@@ -378,7 +378,7 @@ describe('PromptLibraryComponent', () => {
     searchSpy = jasmine.createSpy('search').and.returnValue(found(TWO));
     await create(`/${SLUG}/prompt-library?channel=myspace`);
 
-    const labels = Array.from(channelSelect().options).map((option) => option.textContent?.trim());
+    const labels = optionLabels(harness.fixture, 'prompt-library-channel');
     expect(labels).toEqual(['All channels', 'Instagram', 'Pinterest', 'Vine (retired)', 'myspace']);
     expect(channelSelect().value).toBe('myspace');
   });
@@ -484,8 +484,7 @@ describe('PromptLibraryComponent', () => {
       .and.returnValue(found(page(TWO.items, { nextCursor: 'c1', totalCount: 9 })));
     await create();
 
-    channelSelect().value = 'pinterest';
-    channelSelect().dispatchEvent(new Event('change'));
+    chooseOption(harness.fixture, 'prompt-library-channel', 'pinterest');
     await settle();
 
     expect(lastQuery()).toEqual({ search: '', channel: 'pinterest', cursor: null });
@@ -620,7 +619,7 @@ describe('PromptLibraryComponent', () => {
     expect(root().querySelectorAll('h1').length).toBe(1);
     expect(root().querySelector('cp-page-head h1')?.textContent).toContain('Prompt Library');
     expect(searchInput().closest('label')?.textContent).toContain('Search prompts');
-    expect(channelSelect().closest('label')?.textContent).toContain('Filter by channel');
+    expect(channelSelect().labels?.[0]?.textContent).toContain('Filter by channel');
 
     const list = root().querySelector('cp-list-shell section') as HTMLElement;
     const headingId = list.getAttribute('aria-labelledby') as string;

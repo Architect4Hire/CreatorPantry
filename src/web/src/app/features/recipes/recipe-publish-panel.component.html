@@ -88,11 +88,13 @@
 
         <cp-form-section heading="Layout" intro="These choices shape Markdown and PDF. Structured data has none.">
           <cp-field label="Template" forId="publish-template">
-            <select id="publish-template" name="template" [ngModel]="template()" (ngModelChange)="template.set($event)">
-              @for (option of templateOptions; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <cp-combobox
+              inputId="publish-template"
+              [searchable]="false"
+              [options]="templateChoices"
+              [selectedId]="template()"
+              (selectedIdChange)="setTemplate($event)"
+            />
           </cp-field>
 
           <cp-field
@@ -100,24 +102,23 @@
             forId="publish-units"
             hint="A converted amount is added beside yours. Your own line is never replaced."
           >
-            <select id="publish-units" name="units" [ngModel]="units()" (ngModelChange)="units.set($event)">
-              @for (option of unitsOptions; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <cp-combobox
+              inputId="publish-units"
+              [searchable]="false"
+              [options]="unitsChoices"
+              [selectedId]="units()"
+              (selectedIdChange)="setUnits($event)"
+            />
           </cp-field>
 
           <cp-field label="PDF page size" forId="publish-page-size">
-            <select
-              id="publish-page-size"
-              name="pageSize"
-              [ngModel]="pageSize()"
-              (ngModelChange)="pageSize.set($event)"
-            >
-              @for (option of pageSizeOptions; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <cp-combobox
+              inputId="publish-page-size"
+              [searchable]="false"
+              [options]="pageSizeChoices"
+              [selectedId]="pageSize()"
+              (selectedIdChange)="setPageSize($event)"
+            />
           </cp-field>
         </cp-form-section>
 

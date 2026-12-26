@@ -456,10 +456,10 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
         const search = filters.querySelector('cp-search-field')!;
         const pills = filters.querySelector('[cpchipgroup], .drawer-status')!;
         expect(search.compareDocumentPosition(pills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(filters.querySelectorAll('select').length).toBe(0);
+        expect(filters.querySelectorAll('[role="combobox"]').length).toBe(0);
         const more = document.body.querySelector<HTMLDetailsElement>('cp-brand-library details.more-filters')!;
         // Kind, evidence and text state; the channel filter joins them once the channels have loaded.
-        expect(more.querySelectorAll('select').length).toBe(3);
+        expect(more.querySelectorAll('[role="combobox"]').length).toBe(3);
         expect(more.open).toBeFalse();
         expect(TestBed.inject(Router).url).toBe('/');
         // Read for the workspace the step was given, not for whichever route the drawer happens to sit on.

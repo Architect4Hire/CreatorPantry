@@ -12,6 +12,7 @@ import {
   frameViolations,
   inlineParts,
   judge,
+  nativeSelectViolations,
   pageTemplateViolations,
   publicStylesheetViolations,
   publicTemplateViolations,
@@ -125,6 +126,13 @@ test('toolbar-field: a search input sits in cp-search-field, or in cp-field when
   assert.deepEqual(rules(templateViolations('<cp-search-field label="x"><input type="search" /></cp-search-field>\n<input type="search" />')), ['toolbar-field']);
   assert.deepEqual(templateViolations('<cp-search-field label="x"><input type="search" /></cp-search-field>'), []);
   assert.deepEqual(templateViolations('<cp-field label="Search"><input type="search" /></cp-field>'), []);
+});
+
+test('native-select: a dropdown is cp-combobox, never a native select', () => {
+  assert.deepEqual(rules(nativeSelectViolations('<cp-field label="x">\n<select id="x"><option>a</option></select>\n</cp-field>')), ['native-select']);
+  assert.equal(nativeSelectViolations('<p></p>\n<select\n  id="x"\n></select>')[0].line, 2);
+  assert.deepEqual(nativeSelectViolations('<cp-select-field label="x" forId="y"><cp-combobox inputId="y" /></cp-select-field>'), []);
+  assert.deepEqual(nativeSelectViolations('<!-- <select> --><cp-select-field /><selection-list />'), []);
 });
 
 test('tone: a feature neither sets a tone nor declares the tone tokens; it may read them', () => {

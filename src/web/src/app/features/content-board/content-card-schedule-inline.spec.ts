@@ -8,6 +8,7 @@ import { PublishingService, SchedulePublishingOutcome } from '../../services/pub
 import { ContentCardScheduleDrawerComponent } from './content-card-schedule-drawer.component';
 import { channelKeyForPlatform } from './publishing-presentation';
 import { scheduledLocalText, scheduledUtcText, zonedToInstant } from './publishing-time';
+import { chooseOption } from '../../testing/combobox';
 
 /** A day a month from now, as a date box holds it: well inside the booking horizon. */
 const AHEAD = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -116,9 +117,7 @@ describe('ContentCardScheduleDrawerComponent, inline on a guided step (13A.22)',
   }
 
   async function choose(profileId: string): Promise<void> {
-    const select = el().querySelector<HTMLSelectElement>('#content-card-schedule-profile')!;
-    select.value = profileId;
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'content-card-schedule-profile', profileId);
     await settle();
   }
 

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RuntimeConfigService } from '../../core/runtime-config.service';
 import { IngredientPasteReviewComponent } from './ingredient-paste-review.component';
+import { chooseOption, chosenAnswer, optionLabels } from '../../testing/combobox';
 
 async function createFixture(): Promise<{
   fixture: ComponentFixture<IngredientPasteReviewComponent>;
@@ -182,13 +183,12 @@ describe('IngredientPasteReviewComponent batch actions', () => {
     fixture.componentInstance.targetGroupKey.set('g2');
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector('#paste-target-group') as HTMLSelectElement;
-    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
+    expect(optionLabels(fixture, 'paste-target-group')).toEqual([
       'For the crust',
       'For the filling',
       'A new group at the end',
     ]);
-    expect(select.value).toBe('g2');
+    expect(chosenAnswer(fixture, 'paste-target-group')).toBe('For the filling');
 
     // The label is wired to the control, like every other field in this dialog.
     const label = fixture.nativeElement.querySelector('label[for="paste-target-group"]');
@@ -208,17 +208,11 @@ describe('IngredientPasteReviewComponent batch actions', () => {
 
   it('reads the selector back out of the DOM, so choosing a group is what actually changes the target', async () => {
     const { fixture, accepted } = await parseLines([MATCHED_LINE]);
-    const select = fixture.nativeElement.querySelector('#paste-target-group') as HTMLSelectElement;
-
-    select.value = 'g2';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseOption(fixture, 'paste-target-group', 'g2');
     expect(fixture.componentInstance.targetGroupKey()).toBe('g2');
 
     // The empty option value is the sentinel for "a new group", and must arrive as null rather than ''.
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseOption(fixture, 'paste-target-group', '');
     expect(fixture.componentInstance.targetGroupKey()).toBeNull();
 
     fixture.componentInstance.acceptAllMatched();
@@ -436,9 +430,7 @@ describe('IngredientPasteReviewComponent', () => {
     fixture.detectChanges();
 
     // By id, not the first select on the page: the batch actions bar now has a group selector above this one.
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#ingredient-choice-0');
-    expect(select).toBeTruthy();
-    expect(select.options.length).toBe(3); // placeholder + two alternates
+    expect(optionLabels(fixture, 'ingredient-choice-0').length).toBe(3); // placeholder + two alternates
 
     const accepted: { rows: { ingredientId: string | null }[] }[] = [];
     fixture.componentInstance.linesAccepted.subscribe((event) => accepted.push(event as never));

@@ -20,6 +20,7 @@ import {
   CpSkeletonComponent,
   CpStatusPillTone,
   CpUploaderComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import {
@@ -91,6 +92,7 @@ type Library = 'loading' | 'ready' | 'degraded';
     CpNoticeComponent,
     CpSkeletonComponent,
     CpUploaderComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './brand-setup-examples-step.component.html',
   styleUrl: './brand-setup-examples-step.component.scss',
@@ -114,6 +116,7 @@ export class BrandSetupExamplesStepComponent implements OnInit {
       key: option.key,
       label: option.key === 'sounds-like-me' ? 'Not sure' : option.label,
     }));
+  protected readonly writingOptions = this.writingChoices.map((choice) => ({ id: choice.key, label: choice.label }));
   protected readonly accept = BRAND_SOURCE_ACCEPT;
 
   /** "This doesn't sound like me" — filed on its own, whatever kind of writing it is. */
@@ -216,8 +219,8 @@ export class BrandSetupExamplesStepComponent implements OnInit {
     if (picked.length > 0) this.notMine.set(picked[0] === 'not-like-me');
   }
 
-  protected chooseWriting(event: Event): void {
-    this.writing.set((event.target as HTMLSelectElement).value as ExampleKind);
+  protected chooseWriting(key: string): void {
+    this.writing.set(key as ExampleKind);
   }
 
   /** Swaps the way of giving an example, and leaves nothing half-entered behind in the one that goes. */

@@ -7,6 +7,7 @@ import {
   CpFieldComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import {
@@ -82,7 +83,15 @@ let nextInstance = 0;
 @Component({
   selector: 'cp-recipe-test-issues',
   standalone: true,
-  imports: [DatePipe, FormsModule, CpButtonComponent, CpCardComponent, CpFieldComponent, CpStatusPillComponent],
+  imports: [
+    DatePipe,
+    FormsModule,
+    CpButtonComponent,
+    CpCardComponent,
+    CpFieldComponent,
+    CpStatusPillComponent,
+    CpComboboxComponent,
+  ],
   templateUrl: './recipe-test-issues.component.html',
   styleUrl: './recipe-test-issues.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,7 +125,10 @@ export class RecipeTestIssuesComponent {
   readonly idPrefix = `cp-test-issues-${nextInstance++}`;
   readonly severityLabels = TEST_ISSUE_SEVERITY_SHORT;
   readonly resolutionKindLabels = RESOLUTION_KIND_LABELS;
-  readonly resolutionKindOptions = RESOLUTION_KIND_ORDER;
+  readonly resolutionKindChoices = [
+    { id: '', label: 'Say how the issue was resolved', disabled: true },
+    ...RESOLUTION_KIND_ORDER.map((kind) => ({ id: kind, label: RESOLUTION_KIND_LABELS[kind] })),
+  ];
   readonly notesMaxLength = RESOLUTION_NOTES_MAX_LENGTH;
   readonly overrideReasonMaxLength = OVERRIDE_REASON_MAX_LENGTH;
 

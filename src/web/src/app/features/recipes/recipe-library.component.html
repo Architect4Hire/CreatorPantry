@@ -26,11 +26,14 @@
       <button cpChip [pressed]="mine()" (click)="toggleMine()">Mine</button>
     </div>
 
-    <cp-select-field cpToolbarActions label="Sort recipes">
-      <select name="sort" (change)="setSort($event)">
-        <option value="RecentlyUpdated" [selected]="sort() === 'RecentlyUpdated'">Recently updated</option>
-        <option value="Title" [selected]="sort() === 'Title'">Title</option>
-      </select>
+    <cp-select-field cpToolbarActions forId="recipe-library-sort" label="Sort recipes">
+      <cp-combobox
+        inputId="recipe-library-sort"
+        [searchable]="false"
+        [options]="sortOptions"
+        [selectedId]="sort()"
+        (selectedIdChange)="setSort($event)"
+      />
     </cp-select-field>
 
     @if (hasActiveFilters()) {

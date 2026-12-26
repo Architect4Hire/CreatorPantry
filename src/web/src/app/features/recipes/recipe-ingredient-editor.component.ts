@@ -592,7 +592,10 @@ export class RecipeIngredientEditorComponent {
   /** Announces a reorder for screen-reader users — the up/down buttons themselves are silent otherwise. */
   readonly moveAnnouncement = signal('');
 
-  protected readonly scalingOptions = SCALING_BEHAVIOR_OPTIONS;
+  protected readonly scalingChoices = SCALING_BEHAVIOR_OPTIONS.map((option) => ({
+    id: option.value,
+    label: option.label,
+  }));
 
   private readonly referenceService = inject(ReferenceService);
 
@@ -959,6 +962,24 @@ export class RecipeIngredientEditorComponent {
   }
 
   /** Template-facing wrapper: resolves the picked `<option>` value back to the candidate object it named. */
+  protected ingredientPickChoices(row: EditableIngredientRow): readonly CpComboboxOption[] {
+    return [
+      { id: '', label: '— choose or leave unmatched —' },
+      ...row.ingredientCandidates.map((candidate) => ({ id: candidate.ingredientId, label: candidate.canonicalName })),
+    ];
+  }
+
+  protected unitPickChoices(row: EditableIngredientRow): readonly CpComboboxOption[] {
+    return [
+      { id: '', label: '— choose or leave unmatched —' },
+      ...row.unitCandidates.map((candidate) => ({ id: candidate.measurementUnitId, label: candidate.displayName })),
+    ];
+  }
+
+  protected setScaling(groupKey: string, rowKey: string, value: string): void {
+    this.updateRow(groupKey, rowKey, { scalingBehavior: value as EditableIngredientRow['scalingBehavior'] });
+  }
+
   onIngredientChoiceSelected(groupKey: string, rowKey: string, ingredientId: string): void {
     const candidates = this.rowIn(groupKey, rowKey)?.ingredientCandidates ?? [];
     this.confirmIngredientMatch(

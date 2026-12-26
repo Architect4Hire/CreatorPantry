@@ -15,7 +15,7 @@ import {
   RecipeTestRunService,
   UpdateTestRunOutcome,
 } from '../../services/recipe-test-run.service';
-import { RecipeTestRunFormComponent, TestRunSaved } from './recipe-test-run-form.component';
+import { RecipeTestRunFormComponent, TEST_RUN_OUTCOME_LABELS, TestRunSaved } from './recipe-test-run-form.component';
 
 const UNITS: readonly MeasurementUnit[] = [
   {
@@ -582,8 +582,8 @@ describe('RecipeTestRunFormComponent', () => {
   it('seeds every field, note and issue from the test it was given', async () => {
     const element = await render(savedRun());
 
-    expect(control<HTMLSelectElement>(element, 'outcome').value).toBe('SucceededWithIssues');
-    expect(control<HTMLSelectElement>(element, 'rating').value).toBe('4');
+    expect(control<HTMLInputElement>(element, 'outcome').value).toBe(TEST_RUN_OUTCOME_LABELS.SucceededWithIssues);
+    expect(control<HTMLInputElement>(element, 'rating').value).toBe('4 of 5');
     expect(control<HTMLTextAreaElement>(element, 'environmentNotes').value).toBe('Fan oven, humid day');
     expect(control<HTMLInputElement>(element, 'actualYieldText').value).toBe('Got 10, not 12');
     expect(control<HTMLInputElement>(element, 'actualTotalTimeMinutes').value).toBe('55');
@@ -781,8 +781,8 @@ describe('RecipeTestRunFormComponent', () => {
     await save(element);
 
     expect(element.textContent).toContain('A rating is between 1 and 5.');
-    expect(control<HTMLSelectElement>(element, 'rating').value).toBe('4');
-    expect(control<HTMLSelectElement>(element, 'rating').getAttribute('aria-invalid')).toBe('true');
+    expect(control<HTMLInputElement>(element, 'rating').value).toBe('4 of 5');
+    expect(control<HTMLInputElement>(element, 'rating').getAttribute('aria-invalid')).toBe('true');
   });
 
   /** An indexed key names a position in the submitted list, which is resolved back to the row that was there. */
@@ -804,9 +804,7 @@ describe('RecipeTestRunFormComponent', () => {
     expect(fixture.componentInstance.rowFieldError('issues', issueKey, 'severity')).toBe(
       'Say how badly this affects the recipe.',
     );
-    expect(control<HTMLSelectElement>(element, `issues-severity-${issueKey}`).getAttribute('aria-invalid')).toBe(
-      'true',
-    );
+    expect(control<HTMLInputElement>(element, `issues-severity-${issueKey}`).getAttribute('aria-invalid')).toBe('true');
   });
 
   /** A position naming a row that has since gone is dropped rather than blamed on whatever moved into it. */
@@ -854,7 +852,7 @@ describe('RecipeTestRunFormComponent', () => {
     await save(element);
 
     // Rating comes before the summary in the form, and that order is what decides, not the order of the keys.
-    expect(document.activeElement).toBe(control<HTMLSelectElement>(element, 'rating'));
+    expect(document.activeElement).toBe(control<HTMLInputElement>(element, 'rating'));
   });
 
   it('focuses the status line when the refusal named nothing the form renders', async () => {

@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  CpComboboxComponent,
+  CpComboboxOption,
   CpDialogComponent,
-  CpMenuSelectAction,
-  CpMenuSelectComponent,
-  CpMenuSelectOption,
+  CpSelectFieldComponent,
   CpSkeletonComponent,
 } from '@creator-pantry/ui';
 
@@ -12,7 +12,8 @@ import { CreateWorkspaceFormComponent } from './create-workspace-form.component'
 import { MyWorkspaceMembership } from '../models/auth.models';
 import { WorkspaceMembershipService } from '../services/workspace-membership.service';
 
-const CREATE_ACTION_ID = 'create';
+/** The list's last entry, which creates rather than switches. No slug holds a '+', so none can collide with it. */
+const CREATE_ID = '+create';
 
 /**
  * Switching workspaces only changes the route's :workspaceSlug segment — it never sends WorkspaceId in
@@ -20,13 +21,19 @@ const CREATE_ACTION_ID = 'create';
  * workspace from here) lands on that workspace's dashboard rather than preserving the current section,
  * since the section you were on may not exist or make sense for the newly selected workspace.
  *
- * The control itself is the library's `cp-menu-select`; this component only maps memberships to its options
- * and says what choosing one, or "Create workspace…", does.
+ * The control is the library's `cp-combobox`, the one dropdown. It is controlled by the route, so choosing
+ * "Create workspace…" opens the dialog and the current workspace stays shown.
  */
 @Component({
   selector: 'cp-workspace-switcher',
   standalone: true,
-  imports: [CpDialogComponent, CpMenuSelectComponent, CpSkeletonComponent, CreateWorkspaceFormComponent],
+  imports: [
+    CpComboboxComponent,
+    CpDialogComponent,
+    CpSelectFieldComponent,
+    CpSkeletonComponent,
+    CreateWorkspaceFormComponent,
+  ],
   template: `
     <!-- Always present, outside the busy line (AU.7): the one place the switcher says it is still loading. -->
     <span class="cp-sr-only" role="status">{{ isLoading() ? 'Loading workspaces…' : '' }}</span>
@@ -36,15 +43,16 @@ const CREATE_ACTION_ID = 'create';
     } @else if (isError()) {
       <span class="status status--error">Workspaces unavailable</span>
     } @else if (memberships().length > 0) {
-      <cp-menu-select
-        label="Switch workspace"
-        placeholder="Choose a workspace"
-        [options]="options()"
-        [value]="currentSlug()"
-        [actions]="actions"
-        (selected)="onSelect($event)"
-        (actionChosen)="onAction($event)"
-      />
+      <cp-select-field label="Switch workspace" forId="cp-workspace-switcher">
+        <cp-combobox
+          inputId="cp-workspace-switcher"
+          [searchable]="false"
+          placeholder="Choose a workspace"
+          [options]="options()"
+          [selectedId]="currentSlug() ?? ''"
+          (selectedIdChange)="onSelect($event)"
+        />
+      </cp-select-field>
     } @else {
       <span class="status">No workspaces</span>
     }
@@ -85,7 +93,6 @@ export class WorkspaceSwitcherComponent {
   readonly currentSlug = input<string | null>(null);
 
   readonly creatingWorkspace = signal(false);
-  readonly actions: readonly CpMenuSelectAction[] = [{ id: CREATE_ACTION_ID, label: '+ Create workspace…' }];
 
   readonly isLoading = computed(() => this.membershipService.state().status === 'loading');
   readonly isError = computed(() => this.membershipService.state().status === 'error');
@@ -93,18 +100,17 @@ export class WorkspaceSwitcherComponent {
     const state = this.membershipService.state();
     return state.status === 'ready' ? state.memberships : [];
   });
-  readonly options = computed<readonly CpMenuSelectOption[]>(() =>
-    this.memberships().map((membership) => ({ value: membership.workspaceSlug, label: membership.workspaceName })),
-  );
+  readonly options = computed<readonly CpComboboxOption[]>(() => [
+    ...this.memberships().map((membership) => ({ id: membership.workspaceSlug, label: membership.workspaceName })),
+    { id: CREATE_ID, label: '+ Create workspace…' },
+  ]);
 
-  onSelect(workspaceSlug: string): void {
-    void this.router.navigate(['/', workspaceSlug, 'dashboard']);
-  }
-
-  onAction(id: string): void {
-    if (id === CREATE_ACTION_ID) {
+  onSelect(id: string): void {
+    if (id === CREATE_ID) {
       this.creatingWorkspace.set(true);
+      return;
     }
+    void this.router.navigate(['/', id, 'dashboard']);
   }
 
   async onWorkspaceCreated(workspaceSlug: string): Promise<void> {

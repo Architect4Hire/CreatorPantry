@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CpButtonComponent, CpFieldComponent, CpSkeletonComponent } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpFieldComponent,
+  CpSkeletonComponent,
+  CpComboboxComponent,
+  CpComboboxOption,
+} from '@creator-pantry/ui';
 
 import {
   MIDPOINT_ROUNDING_LABELS,
@@ -127,7 +133,7 @@ let nextInstance = 0;
 @Component({
   selector: 'cp-recipe-unit-conversion',
   standalone: true,
-  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpSkeletonComponent],
+  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpSkeletonComponent, CpComboboxComponent],
   templateUrl: './recipe-unit-conversion.component.html',
   styleUrl: './recipe-unit-conversion.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -457,7 +463,33 @@ export class RecipeUnitConversionComponent {
   });
 
   /** Fills the form from a saved line. A line with an unresolved reason fills nothing. */
+  readonly prefilledLineId = signal('');
+
+  // A line that cannot fill the form stays listed, disabled, with its reason in the option text: `disabled` alone
+  // announces nothing useful, and leaving the line out would read as a line the recipe does not have.
+  readonly lineChoices = computed<readonly CpComboboxOption[]>(() => [
+    { id: '', label: 'Choose a line…' },
+    ...this.ingredientLineOptions().map((line) => ({
+      id: line.id,
+      label: `${line.label}${line.unresolvedReason ? ' — ' + line.unresolvedReason : ''}`,
+      disabled: line.unresolvedReason !== null,
+    })),
+  ]);
+
+  /** Each unit says which kind of measure it is on its second line. */
+  readonly unitChoices = computed<readonly CpComboboxOption[]>(() => [
+    { id: '', label: 'Choose a unit…' },
+    ...this.unitGroups().flatMap((group) =>
+      group.units.map((unit) => ({
+        id: unit.id,
+        label: `${unit.displayName} (${unit.abbreviation})`,
+        detail: group.label,
+      })),
+    ),
+  ]);
+
   prefillFrom(lineId: string): void {
+    this.prefilledLineId.set(lineId);
     const option = this.ingredientLineOptions().find((line) => line.id === lineId);
     if (!option || option.unresolvedReason !== null) return;
 

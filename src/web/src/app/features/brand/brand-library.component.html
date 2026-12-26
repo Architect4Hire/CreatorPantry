@@ -34,44 +34,48 @@
   <!-- The four narrower filters, written once. On the page they sit in the toolbar with the rest; in a drawer
      they sit behind "More filters", so the first thing there is the search and not a wall of controls. -->
   <ng-template #narrowing>
-    <cp-select-field label="Filter by kind of example">
-      <select name="documentType" (change)="setDocumentType($event)">
-        <option value="" [selected]="documentType() === ''">Any kind</option>
-        @for (type of documentTypeOptions; track type) {
-          <option [value]="type" [selected]="type === documentType()">{{ typeLabels[type] }}</option>
-        }
-      </select>
+    <cp-select-field forId="brand-library-kind" label="Filter by kind of example">
+      <cp-combobox
+        inputId="brand-library-kind"
+        [searchable]="false"
+        [options]="documentTypeFilterOptions"
+        [selectedId]="documentType()"
+        (selectedIdChange)="setDocumentType($event)"
+      />
     </cp-select-field>
 
-    <cp-select-field label="Filter by what the example is evidence of">
-      <select name="purpose" (change)="setPurpose($event)">
-        <option value="" [selected]="purpose() === ''">Any evidence</option>
-        @for (option of purposeOptions; track option) {
-          <option [value]="option" [selected]="option === purpose()">{{ purposeLabels[option] }}</option>
-        }
-      </select>
+    <cp-select-field forId="brand-library-purpose" label="Filter by what the example is evidence of">
+      <cp-combobox
+        inputId="brand-library-purpose"
+        [searchable]="false"
+        [options]="purposeFilterOptions"
+        [selectedId]="purpose()"
+        (selectedIdChange)="setPurpose($event)"
+      />
     </cp-select-field>
 
     <!-- Rendered only when the catalog could be read. A channel filter with nothing in it is a dead end, and
        the rest of the library works without it. -->
     @if (channels().length > 0) {
-      <cp-select-field label="Filter by channel">
-        <select name="channelKey" (change)="setChannel($event)">
-          <option value="" [selected]="channelKey() === ''">Any channel</option>
-          @for (channel of channels(); track channel.key) {
-            <option [value]="channel.key" [selected]="channel.key === channelKey()">{{ channel.displayName }}</option>
-          }
-        </select>
+      <cp-select-field forId="brand-library-channel" label="Filter by channel">
+        <cp-combobox
+          inputId="brand-library-channel"
+          [searchable]="false"
+          [options]="channelFilterOptions()"
+          [selectedId]="channelKey()"
+          (selectedIdChange)="setChannel($event)"
+        />
       </cp-select-field>
     }
 
-    <cp-select-field label="Filter by whether the text has been read">
-      <select name="extractionState" (change)="setExtractionState($event)">
-        <option value="" [selected]="extractionState() === ''">Any text state</option>
-        @for (option of extractionStateOptions; track option) {
-          <option [value]="option" [selected]="option === extractionState()">{{ extractionLabels[option] }}</option>
-        }
-      </select>
+    <cp-select-field forId="brand-library-extraction" label="Filter by whether the text has been read">
+      <cp-combobox
+        inputId="brand-library-extraction"
+        [searchable]="false"
+        [options]="extractionFilterOptions"
+        [selectedId]="extractionState()"
+        (selectedIdChange)="setExtractionState($event)"
+      />
     </cp-select-field>
   </ng-template>
 

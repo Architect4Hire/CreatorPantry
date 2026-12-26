@@ -26,6 +26,8 @@ import {
   CpNoticeComponent,
   CpSelectFieldComponent,
   CpSkeletonComponent,
+  CpComboboxComponent,
+  CpComboboxOption,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -92,7 +94,7 @@ interface FacetRow {
    * Everything this part could be changed to, or empty where it cannot be changed here: the theme, a part
    * taken from the linked recipe, and a part whose catalogue could not be read.
    */
-  readonly options: readonly FacetOption[];
+  readonly options: readonly CpComboboxOption[];
   /** The server's word: true when the creator asked for this value rather than the seed choosing it. */
   readonly pinned: boolean;
   /**
@@ -102,11 +104,6 @@ interface FacetRow {
   readonly keepable: boolean;
   /** True when this is the linked recipe's own cuisine, course or method. */
   readonly fromRecipe: boolean;
-}
-
-interface FacetOption {
-  readonly value: string;
-  readonly label: string;
 }
 
 type RefusableName = ContentSeedKeepName | 'channel' | 'day';
@@ -119,12 +116,12 @@ type RefusableName = ContentSeedKeepName | 'channel' | 'day';
  * is shown as it always was, with Keep, so one unreachable catalogue costs one picker and no sentence.
  */
 interface RowCatalogues {
-  readonly photographyStyle: readonly FacetOption[] | null;
-  readonly occasion: readonly FacetOption[] | null;
-  readonly channel: readonly FacetOption[] | null;
+  readonly photographyStyle: readonly CpComboboxOption[] | null;
+  readonly occasion: readonly CpComboboxOption[] | null;
+  readonly channel: readonly CpComboboxOption[] | null;
 }
 
-const DAY_OPTIONS: readonly FacetOption[] = DAYS_OF_WEEK.map((day) => ({ value: day, label: day }));
+const DAY_OPTIONS: readonly CpComboboxOption[] = DAYS_OF_WEEK.map((day) => ({ id: day, label: day }));
 
 /**
  * The three facets a creator can state outright, before anything has been suggested.
@@ -249,6 +246,7 @@ type SubjectMismatch = 'picked_before_linking' | 'other_recipe' | 'recipe_unlink
     CpFieldRowComponent,
     CpFormSectionComponent,
     CpNoticeComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './content-pipeline-idea-step.component.html',
   styleUrl: './content-pipeline-idea-step.component.scss',
@@ -702,8 +700,8 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
   private async loadRowCatalogues(): Promise<void> {
     const active = (
       entries: readonly { key: string; displayName: string; isActive: boolean }[],
-    ): readonly FacetOption[] =>
-      entries.filter((entry) => entry.isActive).map((entry) => ({ value: entry.key, label: entry.displayName }));
+    ): readonly CpComboboxOption[] =>
+      entries.filter((entry) => entry.isActive).map((entry) => ({ id: entry.key, label: entry.displayName }));
 
     const [styles, occasions, channels] = await Promise.all([
       this.reference.listPhotographyStyles(),
@@ -795,6 +793,17 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
     this.changed.emit({ ...draft, seed: { ...draft.seed, keep } });
   }
 
+  /** Each stated facet's answers, the first being to leave it to the suggestion. */
+  protected readonly statedChoices = computed<Readonly<Record<StatableFacet, readonly CpComboboxOption[]>>>(() => {
+    const vocabulary = this.facetOptions();
+    const choices = (facet: StatableFacet): readonly CpComboboxOption[] => [
+      { id: '', label: 'Suggest one' },
+      ...vocabulary[facet].map((entry) => ({ id: entry.code, label: entry.displayName })),
+    ];
+
+    return { cuisine: choices('cuisine'), dishType: choices('dishType'), method: choices('method') };
+  });
+
   protected readonly rows = computed<readonly FacetRow[]>(() => {
     const seed = this.seed();
     if (seed === null) return [];
@@ -802,9 +811,9 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
     const rows: FacetRow[] = [];
     const vocabulary = this.facetOptions();
     const catalogues = this.rowCatalogues();
-    const entries = (list: readonly ReferenceEntry[]): readonly FacetOption[] =>
-      list.map((entry) => ({ value: entry.code, label: entry.displayName }));
-    const lists: Readonly<Record<ContentSeedKeepName | 'channel', readonly FacetOption[]>> = {
+    const entries = (list: readonly ReferenceEntry[]): readonly CpComboboxOption[] =>
+      list.map((entry) => ({ id: entry.code, label: entry.displayName }));
+    const lists: Readonly<Record<ContentSeedKeepName | 'channel', readonly CpComboboxOption[]>> = {
       cuisine: entries(vocabulary.cuisine),
       dishType: entries(vocabulary.dishType),
       method: entries(vocabulary.method),
@@ -814,8 +823,12 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
     };
     // What the part is set to now is always among its choices, even where the catalogue has since retired it:
     // a picker that could not show its own value would show a different one as chosen.
-    const withCurrent = (list: readonly FacetOption[], value: string, label: string): readonly FacetOption[] =>
-      list.length === 0 || list.some((option) => option.value === value) ? list : [{ value, label }, ...list];
+    const withCurrent = (
+      list: readonly CpComboboxOption[],
+      value: string,
+      label: string,
+    ): readonly CpComboboxOption[] =>
+      list.length === 0 || list.some((option) => option.id === value) ? list : [{ id: value, label }, ...list];
 
     const push = (name: ContentSeedKeepName | 'channel', facet: ContentSeedFacet | null): void => {
       if (facet === null) return;

@@ -84,16 +84,11 @@ export const WORKFLOW_SHELL_NARROW_QUERY = '(max-width: 40rem)';
  */
 export const WORKFLOW_AUTOSAVE_EVERY_MS = 5_000;
 
-/** Whether focus is in a control the creator types into or picks from — a field, a text area, a select, a box. */
+/** Whether focus is in a control the creator types into or picks from — a field, a text area, a dropdown, a box. */
 function creatorIsEditing(): boolean {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement)) return false;
-  return (
-    focused instanceof HTMLInputElement ||
-    focused instanceof HTMLTextAreaElement ||
-    focused instanceof HTMLSelectElement ||
-    focused.isContentEditable
-  );
+  return focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement || focused.isContentEditable;
 }
 
 /** How many refusals in a row before the timer gives up until the next edit. An invalid form is not news. */

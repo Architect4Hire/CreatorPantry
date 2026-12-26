@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { CpButtonComponent, CpDialogComponent, CpFieldComponent, CpNoticeComponent } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpDialogComponent,
+  CpFieldComponent,
+  CpNoticeComponent,
+  CpComboboxComponent,
+} from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
 import { ContentChannel } from '../../models/brand-profile.models';
@@ -50,6 +56,7 @@ const PROBLEMS = {
     CpFieldComponent,
     CpNoticeComponent,
     ContentCardFieldsComponent,
+    CpComboboxComponent,
   ],
   host: { '(document:keydown.escape)': 'onEscape()' },
   template: `<cp-dialog
@@ -74,17 +81,14 @@ const PROBLEMS = {
       />
 
       <cp-field label="Column" forId="content-card-create-column" [error]="errors()['column']?.[0] ?? ''">
-        <select
-          id="content-card-create-column"
-          name="column"
+        <cp-combobox
+          inputId="content-card-create-column"
+          [searchable]="false"
+          [options]="columnOptions"
+          [selectedId]="column()"
+          (selectedIdChange)="setColumn($event)"
           [disabled]="saving()"
-          [ngModel]="column()"
-          (ngModelChange)="column.set($event)"
-        >
-          @for (option of columnOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
+        />
       </cp-field>
     </form>
 
@@ -126,12 +130,16 @@ export class ContentCardCreateDialogComponent {
   readonly closed = output<void>();
 
   protected readonly columnOptions = CONTENT_BOARD_COLUMNS.map((value) => ({
-    value,
+    id: value,
     label: CONTENT_BOARD_COLUMN_LABELS[value],
   }));
 
   protected readonly fields = signal<ContentCardFields>(EMPTY_CARD_FIELDS);
   protected readonly column = signal<ContentBoardColumn>('ToDo');
+
+  protected setColumn(column: string): void {
+    this.column.set(column as ContentBoardColumn);
+  }
   protected readonly saving = signal(false);
   protected readonly problem = signal('');
   protected readonly errors = signal<Record<string, readonly string[]>>({});

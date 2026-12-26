@@ -117,7 +117,10 @@ export class QuickCaptureComponent {
   /** The record on the page behind, when it is one a task can point at. */
   readonly link = input<QuickCaptureLink | null>(null);
 
-  protected readonly estimates = ESTIMATES;
+  protected readonly estimateChoices = [
+    { id: '', label: 'Not sure' },
+    ...ESTIMATES.map((option) => ({ id: String(option.minutes), label: option.label })),
+  ];
   protected readonly priorityOptions = PRIORITY_OPTIONS;
 
   protected readonly isOpen = signal(false);

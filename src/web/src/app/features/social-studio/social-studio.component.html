@@ -281,14 +281,13 @@
               </p>
             } @else {
               <cp-field label="Themed day" forId="cp-social-theme">
-                <select id="cp-social-theme" (change)="onTheme($event)">
-                  <option value="" [selected]="fields().weeklyThemeKey === null">No themed day</option>
-                  @for (theme of themeOptions(); track theme.key) {
-                    <option [value]="theme.key" [selected]="fields().weeklyThemeKey === theme.key">
-                      {{ theme.day }} — {{ theme.displayName }}{{ theme.retiredAt === null ? '' : ' (retired)' }}
-                    </option>
-                  }
-                </select>
+                <cp-combobox
+                  inputId="cp-social-theme"
+                  [searchable]="false"
+                  [options]="themeChoices()"
+                  [selectedId]="fields().weeklyThemeKey ?? ''"
+                  (selectedIdChange)="onTheme($event)"
+                />
               </cp-field>
             }
           }

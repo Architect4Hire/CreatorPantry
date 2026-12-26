@@ -671,13 +671,13 @@ describe('RecipeTestHistoryComponent', () => {
   it('gives every filter control a name', async () => {
     const element = await render();
 
-    const typed = Array.from(element.querySelectorAll<HTMLInputElement>('.typed input'));
+    const typed = Array.from(element.querySelectorAll<HTMLInputElement>('.typed input:not([role="combobox"])'));
     expect(typed.length).toBe(3);
     for (const input of typed) {
       expect(input.labels?.[0]?.textContent?.trim().length).withContext(input.id).toBeGreaterThan(0);
     }
 
-    const problems = element.querySelector<HTMLSelectElement>('select[name="issues"]');
+    const problems = element.querySelector<HTMLInputElement>('input[id$="-issues"][role="combobox"]');
     expect(problems?.labels?.[0]?.textContent).toContain('Outstanding problems');
   });
 

@@ -43,13 +43,13 @@
            offers no choice: there is nothing to pick between, and the menu above already states the figure. -->
       @if (pictureClasses().length > 1) {
         <cp-field label="Picture quality" forId="landing-credits-quality" [hint]="qualityHint()">
-          <select id="landing-credits-quality" (change)="qualityChanged($event)">
-            @for (row of pictureClasses(); track row.qualityClass) {
-              <option [value]="row.qualityClass" [selected]="row.qualityClass === pricedClass()?.qualityClass">
-                {{ labelFor(row.qualityClass) }} — {{ formatCredits(row.perPicture) }} credits
-              </option>
-            }
-          </select>
+          <cp-combobox
+            inputId="landing-credits-quality"
+            [searchable]="false"
+            [options]="qualityChoices()"
+            [selectedId]="pricedClass()?.qualityClass ?? ''"
+            (selectedIdChange)="qualityChanged($event)"
+          />
         </cp-field>
       }
 

@@ -40,17 +40,12 @@
           [forId]="prefillFieldId"
           hint="Optional. Fills the amount and unit below; nothing on the line changes."
         >
-          <select #prefill [id]="prefillFieldId" (change)="prefillFrom(prefill.value)">
-            <option value="">Choose a line…</option>
-            <!-- A line that cannot fill the form stays listed, disabled, with its reason **in the option
-                 text**: `disabled` alone announces nothing useful, and quietly omitting the line would read
-                 as a line the recipe does not have. -->
-            @for (line of ingredientLineOptions(); track line.id) {
-              <option [value]="line.id" [disabled]="line.unresolvedReason !== null">
-                {{ line.label }}{{ line.unresolvedReason ? ' — ' + line.unresolvedReason : '' }}
-              </option>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="prefillFieldId"
+            [options]="lineChoices()"
+            [selectedId]="prefilledLineId()"
+            (selectedIdChange)="prefillFrom($event)"
+          />
         </cp-field>
       }
 
@@ -70,41 +65,21 @@
         </cp-field>
 
         <cp-field label="From" [forId]="fromFieldId" [error]="fromUnitError() ?? ''">
-          <select
-            [id]="fromFieldId"
-            [ngModel]="fromUnitId()"
-            (ngModelChange)="fromUnitId.set($event)"
-            [attr.aria-invalid]="fromUnitError() ? 'true' : null"
-            name="fromUnit"
-          >
-            <option value="">Choose a unit…</option>
-            @for (group of unitGroups(); track group.label) {
-              <optgroup [label]="group.label">
-                @for (unit of group.units; track unit.id) {
-                  <option [value]="unit.id">{{ unit.displayName }} ({{ unit.abbreviation }})</option>
-                }
-              </optgroup>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="fromFieldId"
+            [options]="unitChoices()"
+            [selectedId]="fromUnitId()"
+            (selectedIdChange)="fromUnitId.set($event)"
+          />
         </cp-field>
 
         <cp-field label="To" [forId]="toFieldId" [error]="toUnitError() ?? ''">
-          <select
-            [id]="toFieldId"
-            [ngModel]="toUnitId()"
-            (ngModelChange)="toUnitId.set($event)"
-            [attr.aria-invalid]="toUnitError() ? 'true' : null"
-            name="toUnit"
-          >
-            <option value="">Choose a unit…</option>
-            @for (group of unitGroups(); track group.label) {
-              <optgroup [label]="group.label">
-                @for (unit of group.units; track unit.id) {
-                  <option [value]="unit.id">{{ unit.displayName }} ({{ unit.abbreviation }})</option>
-                }
-              </optgroup>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="toFieldId"
+            [options]="unitChoices()"
+            [selectedId]="toUnitId()"
+            (selectedIdChange)="toUnitId.set($event)"
+          />
         </cp-field>
       </div>
 

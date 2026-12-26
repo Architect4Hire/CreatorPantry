@@ -12,6 +12,7 @@ import { DamAssetDetailOutcome, DamAssetPatchOutcome, DamAssetService } from '..
 import { RecipeSearchOutcome, RecipeService } from '../../services/recipe.service';
 import { WorkspaceTagService, WorkspaceTagsOutcome } from '../../services/workspace-tag.service';
 import { DamAssetEditComponent } from './dam-asset-edit.component';
+import { chooseOption, optionLabels } from '../../testing/combobox';
 
 const CHANNELS: readonly ContentChannel[] = [
   { key: 'instagram', displayName: 'Instagram', isActive: true },
@@ -148,9 +149,7 @@ describe('DamAssetEditComponent', () => {
   }
 
   function choose(id: string, value: string): void {
-    const control = field<HTMLSelectElement>(id);
-    control.value = value;
-    control.dispatchEvent(new Event('change'));
+    chooseOption(fixture, `cp-dam-edit-${id}`, value);
   }
 
   function button(label: string): HTMLButtonElement {
@@ -268,8 +267,8 @@ describe('DamAssetEditComponent', () => {
     expect(field('title').value).toBe('Soda bread hero');
     expect(field<HTMLTextAreaElement>('description').value).toBe('Overhead.');
     expect(field<HTMLTextAreaElement>('alt-text').value).toBe('A round loaf on linen.');
-    expect(field<HTMLSelectElement>('channel').value).toBe('instagram');
-    expect(field<HTMLSelectElement>('day').value).toBe('Wednesday');
+    expect(field('channel').value).toBe('Instagram');
+    expect(field('day').value).toBe('Wednesday');
     expect(field('platform').value).toBe('reels');
     expect(field('style').value).toBe('overhead-linen');
     expect(field('rights-holder').value).toBe('Sam Baker');
@@ -287,9 +286,9 @@ describe('DamAssetEditComponent', () => {
   it('offers active channels, and keeps a retired one the asset already carries', async () => {
     await create({ asset: asset({ channelKey: 'vine' }) });
 
-    const labels = Array.from(field<HTMLSelectElement>('channel').options).map((option) => option.textContent?.trim());
+    const labels = optionLabels(fixture, 'cp-dam-edit-channel');
     expect(labels).toEqual(['No channel', 'Instagram', 'Pinterest', 'Vine (retired)']);
-    expect(field<HTMLSelectElement>('channel').value).toBe('vine');
+    expect(field('channel').value).toBe('Vine (retired)');
   });
 
   it('has nothing to save until something changes', async () => {

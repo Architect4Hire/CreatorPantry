@@ -213,16 +213,13 @@
                           [forId]="'brand-link-' + link.id + '-kind'"
                           [error]="linkError(index, 'kind')"
                         >
-                          <select
-                            [id]="'brand-link-' + link.id + '-kind'"
-                            [name]="'linkKind' + link.id"
-                            [ngModel]="link.kind"
-                            (ngModelChange)="setLink(link.id, 'kind', $event)"
-                          >
-                            @for (kind of linkKinds; track kind) {
-                              <option [value]="kind">{{ kind }}</option>
-                            }
-                          </select>
+                          <cp-combobox
+                            [inputId]="'brand-link-' + link.id + '-kind'"
+                            [searchable]="false"
+                            [options]="linkKindChoices"
+                            [selectedId]="link.kind"
+                            (selectedIdChange)="setLink(link.id, 'kind', $event)"
+                          />
                         </cp-field>
 
                         <cp-field

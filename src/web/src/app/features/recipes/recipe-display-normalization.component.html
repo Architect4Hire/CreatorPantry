@@ -14,18 +14,22 @@
       <summary>Display options</summary>
       <cp-field-row class="display-more-fields" minColumn="14rem">
         <cp-field label="Decimal places" [forId]="precisionFieldId" hint="Only for an amount no kitchen fraction fits.">
-          <select [id]="precisionFieldId" [ngModel]="precision()" (ngModelChange)="setPrecision($event)">
-            @for (places of precisionOptions; track places) {
-              <option [ngValue]="places">{{ places }}</option>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="precisionFieldId"
+            [searchable]="false"
+            [options]="precisionChoices"
+            [selectedId]="'' + precision()"
+            (selectedIdChange)="setPrecision($event)"
+          />
         </cp-field>
         <cp-field label="Rounding" [forId]="roundingFieldId" hint="Only for an amount exactly halfway between two.">
-          <select [id]="roundingFieldId" [ngModel]="rounding()" (ngModelChange)="setRounding($event)">
-            @for (mode of roundingModes; track mode) {
-              <option [value]="mode">{{ roundingLabels[mode] }}</option>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="roundingFieldId"
+            [searchable]="false"
+            [options]="roundingChoices"
+            [selectedId]="rounding()"
+            (selectedIdChange)="setRounding($event)"
+          />
         </cp-field>
       </cp-field-row>
     </details>

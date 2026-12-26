@@ -20,6 +20,8 @@ import {
   CpFormSectionComponent,
   CpNoticeComponent,
   CpSkeletonComponent,
+  CpComboboxComponent,
+  CpComboboxOption,
 } from '@creator-pantry/ui';
 
 import { ContentChannel } from '../../models/brand-profile.models';
@@ -87,6 +89,7 @@ type ChannelsState =
     CpNoticeComponent,
     RouterLink,
     ThemedDaysDrawerComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './content-pipeline-setup-step.component.html',
   styleUrl: './content-pipeline-setup-step.component.scss',
@@ -167,10 +170,18 @@ export class ContentPipelineSetupStepComponent implements OnInit {
     label: count === 1 ? '1 picture' : `${count} pictures`,
   }));
 
-  protected readonly dayChoices: readonly CpChoiceOption[] = [
-    { value: '', label: 'No particular day' },
-    ...DAYS_OF_WEEK.map((day) => ({ value: day, label: day })),
+  protected readonly dayChoices: readonly CpComboboxOption[] = [
+    { id: '', label: 'No particular day' },
+    ...DAYS_OF_WEEK.map((day) => ({ id: day, label: day })),
   ];
+
+  protected readonly channelChoices = computed(() => [
+    { id: '', label: 'No particular channel' },
+    ...this.channelOptions().map((channel) => ({
+      id: channel.key,
+      label: `${channel.displayName}${channel.isActive ? '' : ' (no longer offered)'}`,
+    })),
+  ]);
 
   protected readonly channelOptions = computed(() => {
     const state = this.channels();

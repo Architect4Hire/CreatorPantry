@@ -28,29 +28,35 @@
       />
     </cp-search-field>
 
-    <cp-select-field cpToolbarFilters label="Filter by channel">
-      <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
-        <option value="" [selected]="channel() === null">All channels</option>
-        @for (option of channelOptions(); track option.key) {
-          <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="dam-library-channel" label="Filter by channel">
+      <cp-combobox
+        inputId="dam-library-channel"
+        [searchable]="false"
+        [options]="channelFilterOptions()"
+        [selectedId]="channel() ?? ''"
+        (selectedIdChange)="setChannel($event)"
+        [disabled]="channelPhase() !== 'ready'"
+      />
     </cp-select-field>
 
-    <cp-select-field cpToolbarFilters label="Filter by day">
-      <select name="day" (change)="setDay($event)">
-        <option value="" [selected]="day() === null">Any day</option>
-        @for (option of dayOptions; track option) {
-          <option [value]="option" [selected]="option === day()">{{ option }}</option>
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="dam-library-day" label="Filter by day">
+      <cp-combobox
+        inputId="dam-library-day"
+        [searchable]="false"
+        [options]="dayFilterOptions"
+        [selectedId]="day() ?? ''"
+        (selectedIdChange)="setDay($event)"
+      />
     </cp-select-field>
 
-    <cp-select-field cpToolbarActions label="Sort the library">
-      <select name="sort" (change)="setSort($event)">
-        <option value="RecentlyAdded" [selected]="sort() === 'RecentlyAdded'">Newest first</option>
-        <option value="Title" [selected]="sort() === 'Title'">Title</option>
-      </select>
+    <cp-select-field cpToolbarActions forId="dam-library-sort" label="Sort the library">
+      <cp-combobox
+        inputId="dam-library-sort"
+        [searchable]="false"
+        [options]="sortOptions"
+        [selectedId]="sort()"
+        (selectedIdChange)="setSort($event)"
+      />
     </cp-select-field>
 
     @if (hasActiveFilters()) {

@@ -10,6 +10,7 @@ import {
 import { ConfirmService } from '../../core/confirm.service';
 import { BrandSourceAddOutcome, BrandSourceDocumentService } from '../../services/brand-source-document.service';
 import { BrandLibraryUploadComponent } from './brand-library-upload.component';
+import { chooseOption, combobox } from '../../testing/combobox';
 
 type UploadArgs = [string, File, BrandSourceDescription, string, (AbortSignal | undefined)?];
 
@@ -91,10 +92,7 @@ describe('BrandLibraryUploadComponent', () => {
   }
 
   function choose(id: string, value: string): void {
-    const control = root().querySelector(`#${id}`) as HTMLSelectElement;
-    control.value = value;
-    control.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseOption(fixture, id, value);
   }
 
   /** Hands the component a file through the uploader's real output. */
@@ -351,8 +349,8 @@ describe('BrandLibraryUploadComponent', () => {
     await create();
 
     expect(input('brand-example-title').required).toBeTrue();
-    expect((root().querySelector('#brand-example-type') as HTMLSelectElement).required).toBeTrue();
-    expect((root().querySelector('#brand-example-purpose') as HTMLSelectElement).required).toBeTrue();
+    expect(combobox(fixture, 'brand-example-type').getAttribute('aria-required')).toBe('true');
+    expect(combobox(fixture, 'brand-example-purpose').getAttribute('aria-required')).toBe('true');
 
     // The one optional field is not marked.
     expect(input('brand-example-audience').required).toBeFalse();

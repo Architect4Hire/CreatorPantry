@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { combineLatest, debounceTime, switchMap, tap } from 'rxjs';
-import { CpFieldComponent } from '@creator-pantry/ui';
+import { CpFieldComponent, CpComboboxComponent } from '@creator-pantry/ui';
 
 import { GeneratedImageQualityClass } from '../../models/generated-image.models';
 import { PictureClassRate } from '../../models/plan-catalogue.models';
@@ -74,7 +74,7 @@ export const BEYOND_TOP_PLAN_CONTACT = 'robert@creatorpantry.com';
 @Component({
   selector: 'cp-landing-credits',
   standalone: true,
-  imports: [CpFieldComponent],
+  imports: [CpFieldComponent, CpComboboxComponent],
   templateUrl: './landing-credits.component.html',
   styleUrl: './landing-credits.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -144,6 +144,12 @@ export class LandingCreditsComponent {
    * the work they make and how good it has to be.
    */
   protected readonly pictureClasses = computed(() => this.catalogue().pictureClasses);
+  protected readonly qualityChoices = computed(() =>
+    this.pictureClasses().map((row) => ({
+      id: row.qualityClass,
+      label: `${this.labelFor(row.qualityClass)} — ${this.formatCredits(row.perPicture)} credits`,
+    })),
+  );
 
   /** Which quality the estimate prices, defaulting to the cheapest offered until a visitor picks another. */
   protected readonly chosenClass = signal<GeneratedImageQualityClass | null>(null);
@@ -260,8 +266,8 @@ export class LandingCreditsComponent {
     return PICTURE_CLASS_LABELS[qualityClass];
   }
 
-  protected qualityChanged(event: Event): void {
-    const picked = (event.target as HTMLSelectElement).value as GeneratedImageQualityClass;
+  protected qualityChanged(value: string): void {
+    const picked = value as GeneratedImageQualityClass;
 
     this.moveTo(() => this.chosenClass.set(picked));
   }

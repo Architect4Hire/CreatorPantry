@@ -7,6 +7,7 @@ import {
   CpFieldRowComponent,
   CpNoticeComponent,
   CpSkeletonComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { RecipeIngredientGroup } from '../../models/recipe.models';
@@ -68,6 +69,7 @@ let nextInstance = 0;
     CpFieldRowComponent,
     CpNoticeComponent,
     CpSkeletonComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './recipe-display-normalization.component.html',
   styleUrl: './recipe-display-normalization.component.scss',
@@ -89,9 +91,11 @@ export class RecipeDisplayNormalizationComponent {
   readonly precisionFieldId = `display-precision-${this.instance}`;
   readonly roundingFieldId = `display-rounding-${this.instance}`;
 
-  readonly roundingModes = ROUNDING_MODES;
-  readonly roundingLabels = MIDPOINT_ROUNDING_LABELS;
-  readonly precisionOptions = Array.from({ length: MAX_DISPLAY_PRECISION + 1 }, (_, index) => index);
+  readonly roundingChoices = ROUNDING_MODES.map((mode) => ({ id: mode, label: MIDPOINT_ROUNDING_LABELS[mode] }));
+  readonly precisionChoices = Array.from({ length: MAX_DISPLAY_PRECISION + 1 }, (_, places) => ({
+    id: String(places),
+    label: String(places),
+  }));
 
   /** Short unit names — "c", "g", "tbsp". The one option most creators will want, so it is not folded away. */
   readonly useAbbreviation = signal(false);

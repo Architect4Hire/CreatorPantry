@@ -87,16 +87,13 @@
         readiness, safety or dietary finding.
       -->
       <cp-field label="Outstanding problems" [forId]="idPrefix + '-issues'" [error]="filterError('issues')">
-        <select
-          [id]="idPrefix + '-issues'"
-          name="issues"
-          [value]="issueFilter()"
-          (change)="setIssueFilter($any($event.target).value)"
-        >
-          <option value="">Any problems</option>
-          <option value="HasUnresolved">{{ issueFilterLabels['HasUnresolved'] }}</option>
-          <option value="AllResolved">{{ issueFilterLabels['AllResolved'] }}</option>
-        </select>
+        <cp-combobox
+          [inputId]="idPrefix + '-issues'"
+          [searchable]="false"
+          [options]="issueChoices"
+          [selectedId]="issueFilter()"
+          (selectedIdChange)="setIssueFilter($event)"
+        />
       </cp-field>
     </cp-field-row>
   </div>

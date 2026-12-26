@@ -29,6 +29,7 @@ import {
   CpSearchFieldComponent,
   CpSelectFieldComponent,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -117,6 +118,7 @@ const COULD_NOT_LOAD = "Couldn't load your prompts. Check your connection and tr
     CpSelectFieldComponent,
     CpToolbarComponent,
     PromptPreviewComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './prompt-library.component.html',
   styleUrl: './prompt-library.component.scss',
@@ -256,9 +258,12 @@ export class PromptLibraryComponent {
     this.onFilterChanged({ debounced: true });
   }
 
-  protected setChannel(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+  protected readonly channelFilterOptions = computed(() => [
+    { id: '', label: 'All channels' },
+    ...this.channelOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
 
+  protected setChannel(value: string): void {
     this.channel.set(value === '' ? null : value);
     this.onFilterChanged();
   }

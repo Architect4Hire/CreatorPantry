@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CpButtonComponent, CpFieldComponent, CpStatusPillComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpFieldComponent, CpStatusPillComponent, CpComboboxComponent } from '@creator-pantry/ui';
 
 import {
   MIDPOINT_ROUNDING_LABELS,
@@ -120,7 +120,7 @@ let nextInstance = 0;
 @Component({
   selector: 'cp-recipe-temperature-conversion',
   standalone: true,
-  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpStatusPillComponent],
+  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpStatusPillComponent, CpComboboxComponent],
   templateUrl: './recipe-temperature-conversion.component.html',
   styleUrl: './recipe-temperature-conversion.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -526,7 +526,21 @@ export class RecipeTemperatureConversionComponent {
   }
 
   /** Fills the form from a saved step. A step with no recorded temperature fills nothing. */
+  readonly prefilledStepId = signal('');
+
+  // A step whose heat is only described in words stays listed, disabled, saying so: recipes.md forbids inferring
+  // a temperature from that language, and leaving it out would read as a step with no heat in it.
+  readonly stepChoices = computed(() => [
+    { id: '', label: 'Choose a step…' },
+    ...this.stepOptions().map((step) => ({
+      id: step.id,
+      label: `${step.label}${step.unresolvedReason ? ' — ' + step.unresolvedReason : ''}`,
+      disabled: step.unresolvedReason !== null,
+    })),
+  ]);
+
   prefillFrom(stepId: string): void {
+    this.prefilledStepId.set(stepId);
     const option = this.stepOptions().find((step) => step.id === stepId);
     if (!option || option.unresolvedReason !== null) return;
 

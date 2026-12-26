@@ -6,6 +6,7 @@ import {
   CpFormSectionComponent,
   CpUploadItem,
   CpUploaderComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -67,7 +68,14 @@ const FAILURE_MESSAGE: Record<BrandSourceAddFailure, string> = {
 @Component({
   selector: 'cp-brand-library-upload',
   standalone: true,
-  imports: [CpButtonComponent, CpDrawerComponent, CpFieldComponent, CpFormSectionComponent, CpUploaderComponent],
+  imports: [
+    CpButtonComponent,
+    CpDrawerComponent,
+    CpFieldComponent,
+    CpFormSectionComponent,
+    CpUploaderComponent,
+    CpComboboxComponent,
+  ],
   templateUrl: './brand-library-upload.component.html',
   styleUrl: './brand-library-upload.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +97,14 @@ export class BrandLibraryUploadComponent {
   protected readonly purposes = BRAND_SOURCE_PURPOSES;
   protected readonly typeLabels = DOCUMENT_TYPE_LABELS;
   protected readonly purposeLabels = PURPOSE_LABELS;
+  protected readonly documentTypeChoices = [
+    { id: '', label: 'Choose a kind' },
+    ...BRAND_SOURCE_DOCUMENT_TYPES.map((type) => ({ id: type, label: DOCUMENT_TYPE_LABELS[type] })),
+  ];
+  protected readonly purposeChoices = [
+    { id: '', label: 'Choose what it shows' },
+    ...BRAND_SOURCE_PURPOSES.map((purpose) => ({ id: purpose, label: PURPOSE_LABELS[purpose] })),
+  ];
 
   protected readonly title = signal('');
   protected readonly documentType = signal<BrandSourceDocumentType | ''>('');
@@ -170,9 +186,7 @@ export class BrandLibraryUploadComponent {
     this.describedDifferently();
   }
 
-  protected onDocumentType(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
-
+  protected onDocumentType(value: string): void {
     // An unrecognised value becomes "not chosen" rather than being sent on: these are allow-lists the server
     // enforces too, and guessing here would turn a broken control into a refusal nobody can read.
     this.documentType.set(
@@ -181,8 +195,7 @@ export class BrandLibraryUploadComponent {
     this.describedDifferently();
   }
 
-  protected onPurpose(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+  protected onPurpose(value: string): void {
     this.purpose.set((this.purposes as readonly string[]).includes(value) ? (value as BrandSourcePurpose) : '');
     this.describedDifferently();
   }

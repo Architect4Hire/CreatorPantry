@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RuntimeConfigService } from '../../core/runtime-config.service';
 import { RecipeInstructionGroup } from '../../models/recipe.models';
 import { RecipeTemperatureConversionComponent } from './recipe-temperature-conversion.component';
+import { combobox } from '../../testing/combobox';
 
 const RECIPE_ID = '2a1b7c6d-0000-4000-8000-000000000001';
 const CONVERT_URL = `https://gateway.example/api/v1/workspaces/cozy-fall/recipes/${RECIPE_ID}/calculations/convert-temperature`;
@@ -162,15 +163,19 @@ describe('RecipeTemperatureConversionComponent', () => {
 
   it('lists every step, disabling the one whose heat is only described in words', async () => {
     const { fixture } = await createFixture();
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
-      `#${fixture.componentInstance.prefillFieldId}`,
+    const id = fixture.componentInstance.prefillFieldId;
+    combobox(fixture, id).click();
+    fixture.detectChanges();
+    const options = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll(`[id="${id}-listbox"] [role="option"]`),
     );
-    const options = Array.from(select.options);
 
-    expect(options[1].textContent?.trim()).toBe('Step 1 — Heat the oil over medium-high — no temperature recorded');
-    expect(options[1].disabled).toBeTrue();
-    expect(options[2].textContent?.trim()).toBe('Step 2 — Bake until golden');
-    expect(options[2].disabled).toBeFalse();
+    expect(options[1].querySelector('.label')?.textContent?.trim()).toBe(
+      'Step 1 — Heat the oil over medium-high — no temperature recorded',
+    );
+    expect(options[1].getAttribute('aria-disabled')).toBe('true');
+    expect(options[2].querySelector('.label')?.textContent?.trim()).toBe('Step 2 — Bake until golden');
+    expect(options[2].getAttribute('aria-disabled')).toBeNull();
   });
 
   it('fills the value and the scale from a step that records both', async () => {
@@ -530,7 +535,7 @@ describe('RecipeTemperatureConversionComponent', () => {
 
     // The announcement is a persistent region whose text changes, not the card itself: a live region
     // inserted already holding its content is not reliably announced.
-    const region: HTMLElement = harness.fixture.nativeElement.querySelector('[role="status"][aria-live="polite"]');
+    const region: HTMLElement = harness.fixture.nativeElement.querySelector('.conversion-announcement');
     expect(region.getAttribute('aria-live')).toBe('polite');
     expect(region.textContent?.trim().length).toBeGreaterThan(0);
     expect(harness.fixture.nativeElement.querySelector('.result-card').getAttribute('role')).toBeNull();

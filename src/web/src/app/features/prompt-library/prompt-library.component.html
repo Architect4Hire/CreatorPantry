@@ -15,13 +15,15 @@
       />
     </cp-search-field>
 
-    <cp-select-field cpToolbarFilters label="Filter by channel">
-      <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
-        <option value="" [selected]="channel() === null">All channels</option>
-        @for (option of channelOptions(); track option.key) {
-          <option [value]="option.key" [selected]="option.key === channel()">{{ option.label }}</option>
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="prompt-library-channel" label="Filter by channel">
+      <cp-combobox
+        inputId="prompt-library-channel"
+        [searchable]="false"
+        [options]="channelFilterOptions()"
+        [selectedId]="channel() ?? ''"
+        (selectedIdChange)="setChannel($event)"
+        [disabled]="channelPhase() !== 'ready'"
+      />
     </cp-select-field>
 
     @if (hasActiveFilters()) {

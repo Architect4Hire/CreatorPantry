@@ -11,6 +11,7 @@ import { DamAssetContentOutcome, DamAssetSearchOutcome, DamAssetService } from '
 import { WorkspaceRole } from '../../models/auth.models';
 import { WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import { DamLibraryComponent } from './dam-library.component';
+import { chooseOption, combobox, optionLabels } from '../../testing/combobox';
 
 const SLUG = 'cozy-fall';
 const OTHER_SLUG = 'other-kitchen';
@@ -115,13 +116,12 @@ describe('DamLibraryComponent', () => {
     return cards().map((card) => card.getAttribute('data-asset-id'));
   }
 
-  function select(name: string): HTMLSelectElement {
-    return root().querySelector(`select[name="${name}"]`) as HTMLSelectElement;
+  function select(name: string): HTMLInputElement {
+    return combobox(harness.fixture, `dam-library-${name}`);
   }
 
   function choose(name: string, value: string): void {
-    select(name).value = value;
-    select(name).dispatchEvent(new Event('change'));
+    chooseOption(harness.fixture, `dam-library-${name}`, value);
   }
 
   function searchInput(): HTMLInputElement {
@@ -442,7 +442,7 @@ describe('DamLibraryComponent', () => {
 
     expect(lastQuery()).toEqual({ search: 'bread', channel: 'pinterest', day: 'Sunday', sort: 'Title', cursor: null });
     expect(searchInput().value).toBe('bread');
-    expect(select('channel').value).toBe('pinterest');
+    expect(select('channel').value).toBe('Pinterest');
     expect(select('day').value).toBe('Sunday');
     expect(select('sort').value).toBe('Title');
     expect(text()).toContain('by title');
@@ -513,7 +513,7 @@ describe('DamLibraryComponent', () => {
     searchSpy = jasmine.createSpy('search').and.returnValue(found(TWO));
     await create(`/${SLUG}/dam?channel=myspace`);
 
-    const labels = Array.from(select('channel').options).map((option) => option.textContent?.trim());
+    const labels = optionLabels(harness.fixture, 'dam-library-channel');
     expect(labels).toEqual(['All channels', 'Instagram', 'Pinterest', 'Vine (retired)', 'myspace']);
     expect(select('channel').value).toBe('myspace');
   });
@@ -701,9 +701,9 @@ describe('DamLibraryComponent', () => {
     expect(searchInput().closest('label')?.textContent).toContain('Search pictures by title or description');
     // AU.0 found the placeholder clipped; it is short now, and the start of the announced name (SC 2.5.3).
     expect(searchInput().placeholder).toBe('Search pictures');
-    expect(select('channel').closest('label')?.textContent).toContain('Filter by channel');
-    expect(select('day').closest('label')?.textContent).toContain('Filter by day');
-    expect(select('sort').closest('label')?.textContent).toContain('Sort the library');
+    expect(root().querySelector('label[for="dam-library-channel"]')?.textContent).toContain('Filter by channel');
+    expect(root().querySelector('label[for="dam-library-day"]')?.textContent).toContain('Filter by day');
+    expect(root().querySelector('label[for="dam-library-sort"]')?.textContent).toContain('Sort the library');
 
     const list = root().querySelector('cp-list-shell section') as HTMLElement;
     const headingId = list.getAttribute('aria-labelledby') as string;

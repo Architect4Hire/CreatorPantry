@@ -23,6 +23,7 @@ import {
   CpFieldComponent,
   CpNoticeComponent,
   CpSkeletonComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -98,6 +99,7 @@ const IDS = {
     CpSkeletonComponent,
     DamAssetPickerComponent,
     DamAssetThumbnailComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './recipe-media-link-dialog.component.html',
   styleUrl: './recipe-media-link-dialog.component.scss',
@@ -143,9 +145,16 @@ export class RecipeMediaLinkDialogComponent {
   protected readonly chosen = signal<DamAssetSummary | null>(null);
   protected readonly versions = signal<VersionsState>({ status: 'loading' });
   protected readonly role = signal<readonly string[]>([]);
+  protected readonly stepChoices = computed(() => [{ id: '', label: 'Choose a step' }, ...this.stepOptions()]);
   protected readonly stepId = signal('');
   protected readonly pinMode = signal<readonly string[]>(['follow']);
   protected readonly pinVersion = signal<number | null>(null);
+  protected readonly versionChoices = computed(() =>
+    this.versionNumbers().map((number, index) => ({
+      id: String(number),
+      label: `Version ${number}${index === 0 ? ' (current)' : ''}`,
+    })),
+  );
   protected readonly caption = signal('');
 
   protected readonly saving = signal(false);
@@ -292,8 +301,8 @@ export class RecipeMediaLinkDialogComponent {
     this.clearError('instructionStepId');
   }
 
-  protected setStep(event: Event): void {
-    this.stepId.set((event.target as HTMLSelectElement).value);
+  protected setStep(stepId: string): void {
+    this.stepId.set(stepId);
     this.clearError('instructionStepId');
   }
 
@@ -302,8 +311,8 @@ export class RecipeMediaLinkDialogComponent {
     this.clearError('versionNumber');
   }
 
-  protected setPinVersion(event: Event): void {
-    const value = Number((event.target as HTMLSelectElement).value);
+  protected setPinVersion(id: string): void {
+    const value = Number(id);
 
     this.pinVersion.set(Number.isInteger(value) && value >= 1 ? value : null);
     this.clearError('versionNumber');

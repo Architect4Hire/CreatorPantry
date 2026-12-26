@@ -7,6 +7,7 @@ import { PublishingProfiles, PublishingRecord, SchedulePublishingInput } from '.
 import { PublishingService, SchedulePublishingOutcome } from '../../services/publishing.service';
 import { ContentCardScheduleDrawerComponent } from './content-card-schedule-drawer.component';
 import { instantToZoned } from './publishing-time';
+import { chooseOption, optionLabels } from '../../testing/combobox';
 
 function record(over: Partial<PublishingRecord> = {}): PublishingRecord {
   return {
@@ -118,9 +119,7 @@ describe('ContentCardScheduleDrawerComponent', () => {
 
   /** Fills the form the way a creator would, for a time comfortably inside the window. */
   async function fill(date = '2027-03-10', time = '08:30'): Promise<void> {
-    const select = field<HTMLSelectElement>('content-card-schedule-profile');
-    select.value = 'prof-1';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'content-card-schedule-profile', 'prof-1');
 
     const textarea = field<HTMLTextAreaElement>('content-card-schedule-text');
     textarea.value = 'Soda bread, out of the oven at last.';
@@ -191,9 +190,7 @@ describe('ContentCardScheduleDrawerComponent', () => {
   });
 
   it('offers only the profiles the provider will post to, and says why the others are out', async () => {
-    const options = Array.from(field<HTMLSelectElement>('content-card-schedule-profile').options).map(
-      (option) => option.textContent?.trim() ?? '',
-    );
+    const options = optionLabels(fixture, 'content-card-schedule-profile');
 
     expect(options.some((option) => option.includes('Cozy Fall Kitchen'))).toBeTrue();
     expect(options.some((option) => option.includes('Cozy Fall ·'))).toBeFalse();

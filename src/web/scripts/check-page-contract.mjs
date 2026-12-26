@@ -9,12 +9,15 @@
 //
 // Two scopes. The `frame` and `page-head` rules judge routed pages: every `loadComponent` and `loadChildren`
 // reachable from the two routes that mount the shell. Every other rule judges every template and stylesheet
-// under `src/app`, because a part redrawn in a child component is still redrawn.
+// under `src/app`, because a part redrawn in a child component is still redrawn. One rule, `native-select`,
+// reaches further still — every template in the application, sign-in and the showcase included — because a
+// dropdown is one experience wherever a person meets it.
 //
 // The public pages — the landing page and the legal documents — are the third scope: outside the shell, each
 // framing itself. They answer to every part rule the shell's pages do, and to three of their own in place of
 // the shell's frame: one headline per page; one gutter and three widths, all tokens; and buttons from the
-// library. Sign-in, sign-up, confirm-email and the showcase sit outside the shell and are not judged.
+// library. Sign-in, sign-up, confirm-email and the showcase sit outside the shell and answer to
+// `native-select` alone.
 //
 // A rule is never loosened to let a file through. Fix the file, or list it in EXEMPTIONS with the reason; an
 // exemption that no longer matches anything fails too, so the list cannot outlive what it excuses.
@@ -49,7 +52,9 @@ export const RULES = {
     'A list of cards is `ul[cpCardGrid]`; short fields in a line are `cp-field-row`; term-and-value pairs are `dl[cpFacts]`.',
   facts: 'Term-and-value pairs are `dl[cpFacts]` of `div[cpFact]`: `stacked`, `inline`, `across` or `aligned`.',
   'toolbar-field':
-    'A toolbar\'s search box is the feature\'s own `<input type="search">` inside `cp-search-field` (inside `cp-field` where it has a visible label); a toolbar filter or sort is a `<select>` inside `cp-select-field`.',
+    'A toolbar\'s search box is the feature\'s own `<input type="search">` inside `cp-search-field` (inside `cp-field` where it has a visible label); a toolbar filter or sort is a `cp-combobox` inside `cp-select-field`.',
+  'native-select':
+    'A dropdown is `cp-combobox`, inside `cp-field` in a form or `cp-select-field` in a toolbar, with `[searchable]="false"` when the list is short. A native `<select>` opens a list the operating system paints, which looks different in every browser and no stylesheet can theme (DESIGN-SYSTEM.md, "One dropdown").',
   board:
     'Columns of ordered things are `cp-board-column` inside `[cpBoard]`; the feature supplies the list in each and how a thing moves.',
   stepper: 'The steps of a flow are `cp-stepper`.',
@@ -425,6 +430,16 @@ export function featureTemplateViolations(html) {
   }));
 }
 
+/** `native-select`: the one dropdown is `cp-combobox`, on every template the application has. Comments are left out. */
+export function nativeSelectViolations(html) {
+  const markup = html.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
+  return [...markup.matchAll(/<select(?=[\s/>])/g)].map((m) => ({
+    rule: 'native-select',
+    line: lineAt(markup, m.index),
+    what: 'renders a native <select>',
+  }));
+}
+
 export function templateViolations(html) {
   const found = [];
   const markup = html.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
@@ -751,6 +766,15 @@ function run() {
       if (inline.styles) report(file, inline.styles.line - 1, stylesheetViolations(inline.styles.text));
       if (inline.template) report(file, inline.template.line - 1, markup(inline.template.text));
       report(file, 0, scriptViolations(read(file)));
+    }
+  }
+
+  // Every template the application has, inside the shell and out of it.
+  for (const file of filesUnder(appDir).filter((file) => !file.endsWith('.spec.ts'))) {
+    if (file.endsWith('.html')) report(file, 0, nativeSelectViolations(read(file)));
+    else if (file.endsWith('.ts')) {
+      const { template } = inlineParts(read(file));
+      if (template) report(file, template.line - 1, nativeSelectViolations(template.text));
     }
   }
 

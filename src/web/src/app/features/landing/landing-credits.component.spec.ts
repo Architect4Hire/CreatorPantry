@@ -5,6 +5,7 @@ import { GeneratedImageQualityClass } from '../../models/generated-image.models'
 import { PlanCatalogue, PlanEstimate } from '../../models/plan-catalogue.models';
 import { PlanCatalogueService } from '../../services/plan-catalogue.service';
 import { BEYOND_TOP_PLAN_CONTACT, LandingCreditsComponent, NOTHING_CHOSEN } from './landing-credits.component';
+import { chooseOption, chosenAnswer } from '../../testing/combobox';
 
 const rates = { textDraft: 10, longFormSection: 10 };
 
@@ -179,16 +180,13 @@ describe('LandingCreditsComponent', () => {
   it('starts from the catalogue’s default quality, and re-prices when another is chosen', async () => {
     await create(published);
 
-    const quality = host.querySelector<HTMLSelectElement>('#landing-credits-quality')!;
-    expect(quality.value).toBe('Standard');
+    expect(chosenAnswer(fixture, 'landing-credits-quality')).toContain('A standard picture');
 
     // 60 pictures at 50 and 20 writing actions at 10: 3,200.
     expect(figure()).toBe('3,200');
 
     // The counter animates to the new figure, as a slider's does, so this waits it out the way `drag` does.
-    quality.value = 'Draft';
-    quality.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    chooseOption(fixture, 'landing-credits-quality', 'Draft');
     await new Promise((resolve) => setTimeout(resolve, 500));
     fixture.detectChanges();
 

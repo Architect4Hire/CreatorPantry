@@ -138,7 +138,14 @@ export class DamAssetEditComponent {
   readonly refreshed = output<DamAssetDetail>();
 
   protected readonly limits = DAM_ASSET_LIMITS;
-  protected readonly dayOptions = DAM_ASSET_DAYS;
+  protected readonly dayChoices = [
+    { id: '', label: 'No day' },
+    ...DAM_ASSET_DAYS.map((day) => ({ id: day, label: day })),
+  ];
+  protected readonly channelChoices = computed(() => [
+    { id: '', label: 'No channel' },
+    ...this.channelOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
   protected readonly ids = FIELD_IDS;
 
   /**
@@ -284,17 +291,16 @@ export class DamAssetEditComponent {
 
   protected setText(field: DamMetadataTextField, event: Event): void {
     const target = event.target;
-    const value =
-      target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
-        ? target.value
-        : '';
+    const value = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ? target.value : '';
 
     this.change({ [field]: value }, field);
   }
 
-  protected setDay(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+  protected setChannel(value: string): void {
+    this.change({ channelKey: value }, 'channelKey');
+  }
 
+  protected setDay(value: string): void {
     this.change({ day: decodeEnum<DayOfWeek>(DAY_OF_WEEK_VALUES, value) }, 'day');
   }
 

@@ -18,6 +18,8 @@ import {
   CpSkeletonComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
+  CpComboboxComponent,
+  CpComboboxOption,
 } from '@creator-pantry/ui';
 
 import {
@@ -56,7 +58,14 @@ let nextId = 0;
 @Component({
   selector: 'cp-brand-visual-style-control',
   standalone: true,
-  imports: [CpButtonComponent, CpCheckboxComponent, CpFieldComponent, CpSkeletonComponent, CpStatusPillComponent],
+  imports: [
+    CpButtonComponent,
+    CpCheckboxComponent,
+    CpFieldComponent,
+    CpSkeletonComponent,
+    CpStatusPillComponent,
+    CpComboboxComponent,
+  ],
   templateUrl: './brand-visual-style-control.component.html',
   styleUrl: './brand-visual-style-control.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,7 +112,7 @@ export class BrandVisualStyleControlComponent {
   protected readonly changing = signal(false);
 
   private readonly changeButton = viewChild('changeButton', { read: ElementRef<HTMLButtonElement> });
-  private readonly selectEl = viewChild('guideSelect', { read: ElementRef<HTMLSelectElement> });
+  private readonly selectEl = viewChild<CpComboboxComponent>('guideSelect');
 
   protected readonly use = computed<BrandVisualUse>(() =>
     resolveBrandVisualUse({
@@ -227,9 +236,19 @@ export class BrandVisualStyleControlComponent {
     return !this.referencesUsed() || (!this.isSelected(reference.documentId) && this.atLimit());
   }
 
-  protected choiceKey(choice: BrandGuideChoice): string {
-    return brandGuideChoiceKey(choice);
-  }
+  protected readonly guideOptions = computed<readonly CpComboboxOption[]>(() => {
+    const missing = this.unavailableKey();
+
+    return [
+      { id: 'default', label: this.defaultLabel() },
+      ...this.otherChoices().map((choice) => ({
+        id: brandGuideChoiceKey(choice),
+        label: `${choice.name}, version ${choice.versionNumber}${choice.isStale ? ' (may be out of date)' : ''}`,
+      })),
+      { id: 'none', label: 'No visual style' },
+      ...(missing === null ? [] : [{ id: missing, label: 'A guide that is no longer available', disabled: true }]),
+    ];
+  });
 
   protected conflictText(conflict: BrandVisualConflict): string {
     switch (conflict.kind) {
@@ -261,11 +280,10 @@ export class BrandVisualStyleControlComponent {
 
     this.changing.set(opening);
 
-    if (opening) afterNextRender(() => this.selectEl()?.nativeElement.focus(), { injector: this.injector });
+    if (opening) afterNextRender(() => this.selectEl()?.focus(), { injector: this.injector });
   }
 
-  protected onSelect(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onSelect(value: string): void {
     const next = this.parse(value);
 
     if (next === null) return;

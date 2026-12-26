@@ -33,32 +33,23 @@
       </cp-field>
 
       <cp-field label="Outcome" [forId]="idPrefix + '-outcome'" [error]="fieldError('outcome')">
-        <select
-          [id]="idPrefix + '-outcome'"
-          name="outcome"
-          [ngModel]="outcome()"
-          (ngModelChange)="outcome.set(outcomeFromValue($event))"
-          [attr.aria-invalid]="fieldError('outcome') ? 'true' : null"
-        >
-          @for (option of outcomeOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          [inputId]="idPrefix + '-outcome'"
+          [searchable]="false"
+          [options]="outcomeChoices"
+          [selectedId]="outcome()"
+          (selectedIdChange)="outcome.set(outcomeFromValue($event))"
+        />
       </cp-field>
 
       <cp-field label="Rating" [forId]="idPrefix + '-rating'" [error]="fieldError('rating')">
-        <select
-          [id]="idPrefix + '-rating'"
-          name="rating"
-          [ngModel]="rating()"
-          (ngModelChange)="rating.set($event)"
-          [attr.aria-invalid]="fieldError('rating') ? 'true' : null"
-        >
-          <option value="">Not rated</option>
-          @for (value of ratingValues; track value) {
-            <option [value]="value">{{ value }} of 5</option>
-          }
-        </select>
+        <cp-combobox
+          [inputId]="idPrefix + '-rating'"
+          [searchable]="false"
+          [options]="ratingChoices"
+          [selectedId]="rating()"
+          (selectedIdChange)="rating.set($event)"
+        />
       </cp-field>
     </ng-template>
 
@@ -376,16 +367,13 @@
                 [forId]="idPrefix + '-observations-kind-' + row.key"
                 [error]="rowFieldError('observations', row.key, 'kind')"
               >
-                <select
-                  [id]="idPrefix + '-observations-kind-' + row.key"
-                  [name]="'observation-kind-' + row.key"
-                  [ngModel]="row.kind"
-                  (ngModelChange)="updateObservation(row.key, { kind: observationKindFromValue($event) })"
-                >
-                  @for (option of observationKindOptions; track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
-                  }
-                </select>
+                <cp-combobox
+                  [inputId]="idPrefix + '-observations-kind-' + row.key"
+                  [searchable]="false"
+                  [options]="observationKindChoices"
+                  [selectedId]="row.kind"
+                  (selectedIdChange)="updateObservation(row.key, { kind: observationKindFromValue($event) })"
+                />
               </cp-field>
 
               <cp-field
@@ -504,19 +492,13 @@
                 [required]="true"
                 [error]="rowFieldError('issues', row.key, 'severity')"
               >
-                <select
-                  [id]="idPrefix + '-issues-severity-' + row.key"
-                  [name]="'issue-severity-' + row.key"
-                  required
-                  [ngModel]="row.severity"
-                  (ngModelChange)="updateIssue(row.key, { severity: severityFromValue($event) })"
-                  [attr.aria-invalid]="rowFieldError('issues', row.key, 'severity') ? 'true' : null"
-                >
-                  <option value="" disabled>Choose how badly it affects the recipe</option>
-                  @for (option of severityOptions; track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
-                  }
-                </select>
+                <cp-combobox
+                  [inputId]="idPrefix + '-issues-severity-' + row.key"
+                  [searchable]="false"
+                  [options]="severityChoices"
+                  [selectedId]="row.severity"
+                  (selectedIdChange)="updateIssue(row.key, { severity: severityFromValue($event) })"
+                />
               </cp-field>
 
               <cp-field
@@ -563,17 +545,13 @@
                   [forId]="idPrefix + '-issues-observationIndex-' + row.key"
                   [error]="rowFieldError('issues', row.key, 'observationIndex')"
                 >
-                  <select
-                    [id]="idPrefix + '-issues-observationIndex-' + row.key"
-                    [name]="'issue-observation-' + row.key"
-                    [ngModel]="row.fromObservationKey ?? ''"
-                    (ngModelChange)="updateIssue(row.key, { fromObservationKey: $event === '' ? null : $event })"
-                  >
-                    <option value="">Not from a note</option>
-                    @for (option of observationLinkOptions(); track option.key) {
-                      <option [value]="option.key">{{ option.label }}</option>
-                    }
-                  </select>
+                  <cp-combobox
+                    [inputId]="idPrefix + '-issues-observationIndex-' + row.key"
+                    [searchable]="false"
+                    [options]="observationLinkChoices()"
+                    [selectedId]="row.fromObservationKey ?? ''"
+                    (selectedIdChange)="updateIssue(row.key, { fromObservationKey: $event === '' ? null : $event })"
+                  />
                 </cp-field>
               }
             </li>

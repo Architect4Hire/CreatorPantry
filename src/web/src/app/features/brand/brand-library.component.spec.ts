@@ -10,6 +10,7 @@ import { BrandProfileService, ContentChannelsOutcome } from '../../services/bran
 import { BrandLibraryOutcome, BrandSourceDocumentService } from '../../services/brand-source-document.service';
 import { BrandLibraryComponent } from './brand-library.component';
 import { BrandLibraryUploadComponent } from './brand-library-upload.component';
+import { chooseOption, optionIds } from '../../testing/combobox';
 
 function row(id: string, title: string, overrides: Partial<BrandLibraryRow> = {}): BrandLibraryRow {
   return {
@@ -128,16 +129,24 @@ describe('BrandLibraryComponent', () => {
     );
   }
 
-  function select(name: string): HTMLSelectElement {
-    const match = root().querySelector(`select[name="${name}"]`);
-    if (!match) throw new Error(`no select named "${name}"`);
-    return match as HTMLSelectElement;
+  const FILTERS: Readonly<Record<string, string>> = {
+    documentType: 'brand-library-kind',
+    purpose: 'brand-library-purpose',
+    channelKey: 'brand-library-channel',
+    extractionState: 'brand-library-extraction',
+  };
+
+  function select(name: string): HTMLInputElement {
+    const match = root().querySelector<HTMLInputElement>(`input[id="${FILTERS[name]}"]`);
+    if (!match) throw new Error(`no filter named "${name}"`);
+    return match;
   }
 
+  /** The page as the combobox helpers see it. */
+  const rendered = () => ({ nativeElement: root(), detectChanges: () => harness.detectChanges() });
+
   async function choose(name: string, value: string): Promise<void> {
-    const control = select(name);
-    control.value = value;
-    control.dispatchEvent(new Event('change'));
+    chooseOption(rendered(), FILTERS[name], value);
     await settle();
   }
 
@@ -505,7 +514,7 @@ describe('BrandLibraryComponent', () => {
     await create();
     await settle();
 
-    expect(root().querySelector('select[name="channelKey"]')).toBeNull();
+    expect(root().querySelector('input[id="brand-library-channel"]')).toBeNull();
 
     // The library itself still loaded: one filter fewer is not a failure.
     expect(text()).toContain('House Style');
@@ -517,12 +526,12 @@ describe('BrandLibraryComponent', () => {
     await create();
     await settle();
 
-    expect(Array.from(select('channelKey').options).map((option) => option.value)).not.toContain('myspace');
+    expect(optionIds(rendered(), 'brand-library-channel')).not.toContain('myspace');
 
     await create('?channelKey=myspace');
     await settle();
 
-    expect(Array.from(select('channelKey').options).map((option) => option.value)).toContain('myspace');
+    expect(optionIds(rendered(), 'brand-library-channel')).toContain('myspace');
   });
 
   // ---- Paging ----
@@ -641,7 +650,7 @@ describe('BrandLibraryComponent', () => {
     expect(root().querySelector('cp-search-field label')?.textContent).toContain('Search examples by name or filename');
     expect(root().querySelector('[role="group"][aria-label="Filter by status"]')).toBeTruthy();
 
-    const named = (name: string): string => select(name).closest('label')?.textContent ?? '';
+    const named = (name: string): string => select(name).labels?.[0]?.textContent ?? '';
     expect(named('documentType')).toContain('Filter by kind of example');
     expect(named('purpose')).toContain('Filter by what the example is evidence of');
     expect(named('channelKey')).toContain('Filter by channel');
@@ -653,10 +662,10 @@ describe('BrandLibraryComponent', () => {
     await create('?documentType=StyleGuide&purpose=WritingStyle&extractionState=Succeeded&channelKey=instagram');
     await settle();
 
-    expect(select('documentType').value).toBe('StyleGuide');
-    expect(select('purpose').value).toBe('WritingStyle');
-    expect(select('extractionState').value).toBe('Succeeded');
-    expect(select('channelKey').value).toBe('instagram');
+    expect(select('documentType').value).toBe('Style guide');
+    expect(select('purpose').value).toBe('Writing style');
+    expect(select('extractionState').value).toBe('Text ready');
+    expect(select('channelKey').value).toBe('Instagram');
   });
 
   it('links each row to that example, by its title rather than the whole card', async () => {

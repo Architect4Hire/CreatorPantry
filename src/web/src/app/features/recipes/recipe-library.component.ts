@@ -33,6 +33,7 @@ import {
   CpStatusPillTone,
   CpToolbarComponent,
   CpTone,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -141,6 +142,7 @@ const FILTER_REJECTED = 'That combination of filters could not be applied. Clear
     CpStatusPillComponent,
     CpToolbarComponent,
     DamAssetThumbnailComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './recipe-library.component.html',
   styleUrl: './recipe-library.component.scss',
@@ -276,9 +278,12 @@ export class RecipeLibraryComponent {
     this.onFilterChanged();
   }
 
-  setSort(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+  protected readonly sortOptions = [
+    { id: 'RecentlyUpdated', label: 'Recently updated' },
+    { id: 'Title', label: 'Title' },
+  ];
 
+  setSort(value: string): void {
     // An unrecognised value falls back to the default rather than being sent on: `sort` is an allow-list the
     // server enforces too, and guessing here would turn a broken control into a 400 the creator cannot read.
     this.sort.set(value === 'Title' ? 'Title' : 'RecentlyUpdated');

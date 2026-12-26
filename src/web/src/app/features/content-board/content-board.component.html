@@ -6,22 +6,25 @@
 </cp-page-head>
 <cp-page-body>
   <cp-toolbar ariaLabel="Board filters" [loading]="state.loading()">
-    <cp-select-field cpToolbarFilters label="Filter by channel">
-      <select name="channel" [disabled]="channelPhase() !== 'ready'" (change)="setChannel($event)">
-        <option value="" [selected]="filters().channel === null">All channels</option>
-        @for (option of channelOptions(); track option.key) {
-          <option [value]="option.key" [selected]="option.key === filters().channel">{{ option.label }}</option>
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="content-board-channel" label="Filter by channel">
+      <cp-combobox
+        inputId="content-board-channel"
+        [searchable]="false"
+        [options]="channelFilterOptions()"
+        [selectedId]="filters().channel ?? ''"
+        (selectedIdChange)="setChannel($event)"
+        [disabled]="channelPhase() !== 'ready'"
+      />
     </cp-select-field>
 
-    <cp-select-field cpToolbarFilters label="Filter by planned weekday">
-      <select name="day" (change)="setDay($event)">
-        <option value="" [selected]="filters().day === null">Any weekday</option>
-        @for (day of days; track day) {
-          <option [value]="day" [selected]="day === filters().day">{{ day }}</option>
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="content-board-day" label="Filter by planned weekday">
+      <cp-combobox
+        inputId="content-board-day"
+        [searchable]="false"
+        [options]="dayFilterOptions"
+        [selectedId]="filters().day ?? ''"
+        (selectedIdChange)="setDay($event)"
+      />
     </cp-select-field>
 
     <cp-field cpToolbarFilters class="date-filter" label="Planned on" forId="content-board-date">

@@ -8,6 +8,7 @@ import { BrandProfileService, ContentChannelsOutcome } from '../../services/bran
 import { WeeklyThemesService } from '../../services/weekly-themes.service';
 import { WorkspaceSettingsService } from '../../services/workspace-settings.service';
 import { ContentPipelineSetupStepComponent } from './content-pipeline-setup-step.component';
+import { chooseOption, chosenAnswer, combobox, optionIds, optionLabels } from '../../testing/combobox';
 
 const CHANNELS: readonly ContentChannel[] = [
   { key: 'blog', displayName: 'Blog', isActive: true },
@@ -110,24 +111,23 @@ describe('ContentPipelineSetupStepComponent', () => {
   it('offers the active channels and no particular channel at all', async () => {
     await mount();
 
-    const options = Array.from(byId<HTMLSelectElement>('cp-pipeline-channel').options).map((option) => option.value);
+    const options = optionIds(fixture, 'cp-pipeline-channel');
     expect(options).toEqual(['', 'blog', 'instagram']);
   });
 
   it('still shows a retired channel that is already chosen, so a creator is not told it does not exist', async () => {
     await mount({ ...emptyContentPipelineConfig(), channelKey: 'vine' });
 
-    const select = byId<HTMLSelectElement>('cp-pipeline-channel');
-    const options = Array.from(select.options).map((option) => option.textContent?.trim());
+    const options = optionLabels(fixture, 'cp-pipeline-channel');
     expect(options).toContain('Vine (no longer offered)');
-    expect(select.value).toBe('vine');
+    expect(chosenAnswer(fixture, 'cp-pipeline-channel')).toBe('Vine (no longer offered)');
   });
 
   it('leaves the channel field usable-but-empty and says so when the list cannot be read', async () => {
     channels = { status: 'unavailable' };
     await mount();
 
-    expect(byId<HTMLSelectElement>('cp-pipeline-channel').disabled).toBeTrue();
+    expect(combobox(fixture, 'cp-pipeline-channel').disabled).toBeTrue();
     expect(el.textContent).toContain('list of channels could not be loaded');
     // The rest of the step still works: a creator who cannot reach the vocabulary can still describe a picture.
     await type('cp-pipeline-concept', 'A tight crop of the first slice.');
@@ -279,8 +279,7 @@ describe('ContentPipelineSetupStepComponent', () => {
   it('offers a day and no particular day, and reports the day by name', async () => {
     await mount();
 
-    const select = byId<HTMLSelectElement>('cp-pipeline-day');
-    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
+    expect(optionLabels(fixture, 'cp-pipeline-day')).toEqual([
       'No particular day',
       'Sunday',
       'Monday',
@@ -291,14 +290,12 @@ describe('ContentPipelineSetupStepComponent', () => {
       'Saturday',
     ]);
 
-    select.value = 'Friday';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'cp-pipeline-day', 'Friday');
     await settle();
 
     expect(latest().day).toBe('Friday');
 
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'cp-pipeline-day', '');
     await settle();
 
     expect(latest().day).toBeNull();

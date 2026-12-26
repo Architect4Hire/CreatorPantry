@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CpButtonComponent, CpDialogComponent, CpFieldComponent, CpNoticeComponent } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpDialogComponent,
+  CpFieldComponent,
+  CpNoticeComponent,
+  CpComboboxComponent,
+  CpComboboxOption,
+} from '@creator-pantry/ui';
 
 import {
   CONTENT_BOARD_COLUMNS,
@@ -14,11 +21,6 @@ import { BoardColumnState } from './content-board-state';
 
 /** The place value for "after everything in the column". A card id can never be this. */
 const BOTTOM = '';
-
-interface PlaceOption {
-  readonly value: string;
-  readonly label: string;
-}
 
 /**
  * Where should this card go? The whole of a move, from the keyboard (BOARD-UI-003).
@@ -40,7 +42,14 @@ interface PlaceOption {
 @Component({
   selector: 'cp-content-card-move-dialog',
   standalone: true,
-  imports: [FormsModule, CpButtonComponent, CpDialogComponent, CpFieldComponent, CpNoticeComponent],
+  imports: [
+    FormsModule,
+    CpButtonComponent,
+    CpDialogComponent,
+    CpFieldComponent,
+    CpNoticeComponent,
+    CpComboboxComponent,
+  ],
   host: { '(document:keydown.escape)': 'onEscape()' },
   template: `<cp-dialog
     [open]="card() !== null"
@@ -51,25 +60,23 @@ interface PlaceOption {
   >
     <form id="content-card-move-form" class="form" (ngSubmit)="submit()">
       <cp-field label="Column" forId="content-card-move-column">
-        <select
-          id="content-card-move-column"
-          name="column"
-          autofocus
-          [ngModel]="column()"
-          (ngModelChange)="setColumn($event)"
-        >
-          @for (option of columnOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="content-card-move-column"
+          [searchable]="false"
+          [options]="columnOptions"
+          [selectedId]="column()"
+          (selectedIdChange)="setColumn($event)"
+        />
       </cp-field>
 
       <cp-field label="Place" forId="content-card-move-place">
-        <select id="content-card-move-place" name="place" [ngModel]="place()" (ngModelChange)="place.set($event)">
-          @for (option of placeOptions(); track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="content-card-move-place"
+          [searchable]="false"
+          [options]="placeOptions()"
+          [selectedId]="place()"
+          (selectedIdChange)="place.set($event)"
+        />
       </cp-field>
 
       @if (partlyLoaded()) {
@@ -121,7 +128,7 @@ export class ContentCardMoveDialogComponent {
 
   protected readonly noteMax = CONTENT_CARD_MOVE_NOTE_MAX;
   protected readonly columnOptions = CONTENT_BOARD_COLUMNS.map((value) => ({
-    value,
+    id: value,
     label: CONTENT_BOARD_COLUMN_LABELS[value],
   }));
 
@@ -136,13 +143,13 @@ export class ContentCardMoveDialogComponent {
   protected readonly changesColumn = computed(() => this.card() !== null && this.card()!.column !== this.column());
   protected readonly partlyLoaded = computed(() => this.target()?.nextCursor != null);
 
-  protected readonly placeOptions = computed<readonly PlaceOption[]>(() => {
+  protected readonly placeOptions = computed<readonly CpComboboxOption[]>(() => {
     const moving = this.card()?.id;
     const others = (this.target()?.cards ?? []).filter((each) => each.id !== moving);
 
     return [
-      ...others.map((each) => ({ value: each.id, label: `Before “${each.title}”` })),
-      { value: BOTTOM, label: 'At the bottom' },
+      ...others.map((each) => ({ id: each.id, label: `Before “${each.title}”` })),
+      { id: BOTTOM, label: 'At the bottom' },
     ];
   });
 
@@ -160,7 +167,8 @@ export class ContentCardMoveDialogComponent {
     });
   }
 
-  protected setColumn(column: ContentBoardColumn): void {
+  protected setColumn(value: string): void {
+    const column = value as ContentBoardColumn;
     this.column.set(column);
 
     // Its own column keeps its own place; any other starts at the bottom, where a new arrival goes.
@@ -173,7 +181,7 @@ export class ContentCardMoveDialogComponent {
     if (card === null) return;
 
     // A place that is no longer offered — its card left while the form was open — falls back to the bottom.
-    const offered = this.placeOptions().some((option) => option.value === this.place());
+    const offered = this.placeOptions().some((option) => option.id === this.place());
     const beforeCardId = offered && this.place() !== BOTTOM ? this.place() : null;
     const note = this.note().trim();
 

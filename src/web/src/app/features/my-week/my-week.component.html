@@ -32,17 +32,15 @@
       <button cpChip type="button" [pressed]="filters().highOnly" (click)="toggleHighOnly()">High priority</button>
     </div>
 
-    <cp-select-field cpToolbarFilters label="Filter by label">
-      <select name="label" [disabled]="labelsState().status !== 'found'" (change)="setLabel($event)">
-        <option value="" [selected]="filters().labelId === null">Any label</option>
-        @if (labelsState(); as labels) {
-          @if (labels.status === 'found') {
-            @for (label of labels.labels; track label.id) {
-              <option [value]="label.id" [selected]="label.id === filters().labelId">{{ label.name }}</option>
-            }
-          }
-        }
-      </select>
+    <cp-select-field cpToolbarFilters forId="my-week-label" label="Filter by label">
+      <cp-combobox
+        inputId="my-week-label"
+        [searchable]="false"
+        [options]="labelFilterOptions()"
+        [selectedId]="filters().labelId ?? ''"
+        (selectedIdChange)="setLabel($event)"
+        [disabled]="labelsState().status !== 'found'"
+      />
     </cp-select-field>
 
     <div cpToolbarFilters cpChipGroup label="View">

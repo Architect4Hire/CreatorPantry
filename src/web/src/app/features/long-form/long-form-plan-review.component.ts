@@ -24,6 +24,7 @@ import {
   CpSkeletonComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ConfirmService } from '../../core/confirm.service';
@@ -103,6 +104,7 @@ interface WriteProblem {
     CpNoticeComponent,
     CpSkeletonComponent,
     CpStatusPillComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './long-form-plan-review.component.html',
   styleUrl: './long-form-plan-review.component.scss',
@@ -156,6 +158,10 @@ export class LongFormPlanReviewComponent {
   private nextKey = 0;
 
   protected readonly roleLabels = LONG_FORM_ROLE_LABELS;
+  protected readonly roleChoices = computed(() => [
+    { id: '', label: 'Choose a kind' },
+    ...this.rolesAvailable().map((role) => ({ id: role, label: LONG_FORM_ROLE_LABELS[role] })),
+  ]);
   protected readonly headingMax = LONG_FORM_HEADING_MAX_CHARACTERS;
   protected readonly intentMax = LONG_FORM_INTENT_MAX_CHARACTERS;
 
@@ -431,8 +437,7 @@ export class LongFormPlanReviewComponent {
     this.change(section, { intent: oneLine });
   }
 
-  protected onRoleChosen(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onRoleChosen(value: string): void {
     this.roleToAdd.set(this.rolesAvailable().find((role) => role === value) ?? '');
   }
 

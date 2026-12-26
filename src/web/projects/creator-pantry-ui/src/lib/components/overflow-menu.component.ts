@@ -27,7 +27,7 @@ let nextMenuId = 0;
  * settings you may adjust for it — so the page itself holds only what it asks of everyone.
  *
  * **What it is for.** An action that is optional and not the page's point: nothing in it is required, and nothing
- * in it is a value being chosen (that is `cp-menu-select`). Each item does something — usually opens a drawer —
+ * in it is a value being chosen (that is `cp-combobox`). Each item does something — usually opens a drawer —
  * and the menu closes as it does. A page with one obvious next action never needs it; put that action on the page.
  *
  * **Where it goes.** The corner of a card, in a topic card's `[cpTopicCardMenu]` slot. It is only the button and

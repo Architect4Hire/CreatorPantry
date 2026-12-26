@@ -52,6 +52,7 @@ import { PhotographyConceptService } from '../../services/photography-concept.se
 import { ReferenceImageService } from '../../services/reference-image.service';
 import { MyMembershipsState, WorkspaceMembershipService } from '../../services/workspace-membership.service';
 import { ImageStudioComponent } from './image-studio.component';
+import { chooseOption } from '../../testing/combobox';
 
 /** Every name sent to be read, so a spec can say how many readings typing bought. */
 let nameAsks: string[];
@@ -1036,7 +1037,7 @@ describe('ImageStudioComponent', () => {
   });
 
   describe('an idea', () => {
-    const select = (id: string): HTMLSelectElement => document.body.querySelector<HTMLSelectElement>(`#${id}`)!;
+    const select = (id: string): HTMLInputElement => document.body.querySelector<HTMLInputElement>(`#${id}`)!;
 
     it('does not read the name while it is being typed, only when asked', async () => {
       await create();
@@ -1080,8 +1081,7 @@ describe('ImageStudioComponent', () => {
       expect(document.body.querySelector('#cp-pipeline-facet-day')).toBeNull();
       expect(document.body.querySelector('.facets')!.textContent).not.toContain('Wednesday');
 
-      select('cp-pipeline-facet-cuisine').value = 'levantine';
-      select('cp-pipeline-facet-cuisine').dispatchEvent(new Event('change'));
+      chooseOption(harness.fixture, 'cp-pipeline-facet-cuisine', 'levantine');
       await settle();
 
       expect(seedAsks[seedAsks.length - 1].cuisine).toBe('levantine');
