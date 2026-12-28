@@ -250,13 +250,13 @@ describe('RecipeTestIssuesComponent', () => {
   it('does not let an empty list read as the recipe being right', async () => {
     const element = await render(testRun({ issues: [] }));
 
-    expect(element.textContent).toContain('not the same as the recipe being right');
+    expect(element.textContent).toContain('does not mean the recipe is right');
   });
 
   it('says severity is about the draft and not about safety', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('not whether the food is safe');
+    expect(element.textContent).toContain('not food safety');
   });
 
   // ---- Resolution details ----------------------------------------------

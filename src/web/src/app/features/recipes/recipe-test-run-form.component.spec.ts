@@ -295,7 +295,7 @@ describe('RecipeTestRunFormComponent', () => {
   it('says the total is recorded as entered rather than derived', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('Nothing adds the three above together.');
+    expect(element.textContent).toContain('Not added up from the three above.');
   });
 
   // An example used to be a hint under its field, a line of small print on almost every one. It is a placeholder
@@ -727,7 +727,7 @@ describe('RecipeTestRunFormComponent', () => {
 
     // Named in words, not only by the pill's colour.
     expect(element.querySelector('cp-status-pill')?.textContent).toContain('Resolved');
-    expect(element.textContent).toContain('It stays on the test');
+    expect(element.textContent).toContain('A resolution is recorded');
 
     // By aria-label, not by the word "Remove": the notes above have their own Remove buttons, and a looser
     // match would pass here while the issue's control was still on the page.
@@ -1237,7 +1237,7 @@ describe('RecipeTestRunFormComponent', () => {
   it('does not let an empty issue list read as a verdict', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('A test with none is not thereby a success');
+    expect(element.textContent).toContain('That alone is not a pass.');
   });
 
   // ---- In a guided step -----------------------------------------------------

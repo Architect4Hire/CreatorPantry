@@ -43,11 +43,7 @@
 @if (groups().length === 0) {
   <!-- No button of its own: the toolbar above has the two ways to start, and a third "Add ingredient" in the middle of
        the empty state was the same button twice. -->
-  <cp-empty-state
-    title="No ingredients yet"
-    description="Paste a list of ingredient lines, or add them one at a time."
-    variant="first-use"
-  />
+  <cp-empty-state title="No ingredients yet" variant="first-use" />
 } @else {
   <div class="grouped-layout" [class.has-group-nav]="showGroupNav()">
     @if (showGroupNav()) {
@@ -341,12 +337,7 @@
   </div>
 }
 
-<cp-dialog
-  [open]="pasteDialogOpen()"
-  title="Paste and parse ingredients"
-  description="Review what was detected before adding it to the recipe."
-  (closed)="closePasteDialog()"
->
+<cp-dialog [open]="pasteDialogOpen()" title="Paste and parse ingredients" (closed)="closePasteDialog()">
   @if (pasteDialogOpen()) {
     <cp-ingredient-paste-review
       [workspaceSlug]="workspaceSlug()"

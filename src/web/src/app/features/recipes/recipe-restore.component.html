@@ -12,11 +12,7 @@
        everything saved since to disappear, which is the opposite of what the server does. -->
   <p class="explain">
     This copies version {{ version().versionNumber }}'s content into a
-    <strong>new version {{ nextVersionNumber() }}</strong> at the top of the history.
-  </p>
-  <p class="explain">
-    Version {{ version().versionNumber }} itself stays exactly where it is. Nothing in the history is removed,
-    renumbered or rewritten.
+    <strong>new version {{ nextVersionNumber() }}</strong> at the top of the history. Nothing is removed.
   </p>
 
   @if (isCurrentVersion()) {

@@ -15,7 +15,6 @@
       @if (versionNumber() !== null) {
         A new test is filed against version {{ versionNumber() }}, the saved one.
       }
-      Nothing recorded here changes your recipe.
     </p>
     <button
       cpButton
@@ -36,10 +35,6 @@
       } @else {
         <h2 class="title">Test kitchen</h2>
       }
-      <p class="intro">
-        What happened when this recipe was actually cooked. Every test is filed against the exact version it was cooked
-        from, and nothing recorded here changes the recipe.
-      </p>
     </div>
 
     @if (view() === 'history') {
@@ -82,7 +77,7 @@
       <span>{{ recordBlockedReason() }}</span>
     </p>
   } @else if (versionNumber() !== null && !inStep()) {
-    <p class="cp-muted">A new test will be filed against version {{ versionNumber() }}, the saved one.</p>
+    <p class="cp-muted">New tests are filed against version {{ versionNumber() }}.</p>
   }
 
   <cp-recipe-test-history

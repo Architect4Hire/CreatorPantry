@@ -72,12 +72,6 @@
       } @else {
         <h2 class="title">{{ heading() }}</h2>
       }
-      @if (!inStep()) {
-        <p class="intro">
-          Every rule checked against this recipe as it stands now. The checks are run on the server and the same recipe
-          always gets the same answer.
-        </p>
-      }
     </div>
 
     <div class="header-actions">
@@ -98,10 +92,7 @@
     Not a safety claim, said where a reader will actually see it rather than in a footnote. The nearest rule
     reports how complete the allergen *records* are and never what is in the dish (recipes.md).
   -->
-  <p class="caveat">
-    This is about how complete the recipe is, not whether it is safe. It is not an allergen, nutrition, dietary or
-    food-safety clearance, and no combination of these checks makes it one.
-  </p>
+  <p class="caveat"> Completeness only: not an allergen, nutrition, dietary or food-safety clearance. </p>
 
   @if (readinessMessage()) {
     <p class="problem" role="alert">{{ readinessMessage() }}</p>
@@ -150,8 +141,7 @@
 
     @if (isStale()) {
       <p class="problem" role="status">
-        This recipe has been edited since it was checked, so these answers describe earlier words. Check it again before
-        approving.
+        This recipe has been edited since it was checked, so check it again before approving.
       </p>
     }
 
@@ -258,11 +248,7 @@
                     }
                   </ul>
                   @if (hasUnopenableEvidence(finding)) {
-                    <p class="evidence-note">
-                      These are named, not linked: nothing on this page opens them. A suggestion waiting for a decision
-                      is decided in Improve a recipe, and the findings of a review are advice that has no answer to
-                      give.
-                    </p>
+                    <p class="evidence-note"> Suggestions are decided in Improve a recipe. </p>
                   }
                   @if (moreEvidence(finding) > 0) {
                     <div class="evidence-more">
@@ -311,8 +297,8 @@
     [title]="move.requiresReason ? 'Reopen this recipe?' : 'Approve this recipe?'"
     [description]="
       move.writesVersion
-        ? 'Approving saves a version of the recipe exactly as it stands, so the approval names words that cannot then change.'
-        : 'Reopening withdraws work someone advanced, so the history needs a sentence saying why.'
+        ? 'Approving saves a version of the recipe as it stands.'
+        : 'Reopening needs a reason for the history.'
     "
     [titleId]="idPrefix + '-dialog-title'"
     (closed)="closeDialog()"
@@ -321,11 +307,7 @@
       label="Why"
       [forId]="idPrefix + '-reason'"
       [required]="move.requiresReason"
-      [hint]="
-        move.requiresReason
-          ? 'Required, and kept on the recipe\'s history.'
-          : 'It travels onto the version this approval writes.'
-      "
+      [hint]="move.requiresReason ? 'Kept on the recipe\'s history.' : 'Kept on the approved version.'"
     >
       <textarea
         [id]="idPrefix + '-reason'"

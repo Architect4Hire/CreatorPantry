@@ -56,23 +56,13 @@
 
     <div cpListShellEmpty>
       @if (hasActiveFilters()) {
-        <cp-empty-state
-          title="No recipes match these filters"
-          description="Try a different search, or clear the filters to see your whole library."
-          variant="no-results"
-          illustration="search"
-        >
+        <cp-empty-state title="No recipes match these filters" variant="no-results" illustration="search">
           <div cpEmptyStateActions>
             <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
           </div>
         </cp-empty-state>
       } @else {
-        <cp-empty-state
-          title="No recipes yet"
-          description="Create your first recipe to start building your library."
-          variant="first-use"
-          illustration="recipe"
-        >
+        <cp-empty-state title="No recipes yet" variant="first-use" illustration="recipe">
           <div cpEmptyStateActions>
             <a cpButton routerLink="new">New recipe</a>
           </div>

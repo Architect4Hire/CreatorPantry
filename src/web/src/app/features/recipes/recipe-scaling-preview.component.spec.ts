@@ -151,7 +151,7 @@ describe('RecipeScalingPreviewComponent', () => {
   it('says that nothing is saved before any preview exists', async () => {
     const { fixture } = await createFixture();
 
-    expect(text(fixture)).toContain('nothing here is saved');
+    expect(text(fixture)).toContain('duplicate the recipe and edit its amounts');
   });
 
   // A scaled recipe is accepted whole or not at all: saving only the yield would leave a recipe stating a
@@ -161,8 +161,7 @@ describe('RecipeScalingPreviewComponent', () => {
     harness.fixture.componentInstance.factorValue.set(2);
     await scale(harness, (req) => req.flush(scalingPayload()));
 
-    expect(text(harness.fixture)).toContain('needs ingredient saving');
-    expect(text(harness.fixture)).toContain('stays a proposal');
+    expect(text(harness.fixture)).toContain('can’t be applied yet');
     expect(harness.fixture.nativeElement.querySelector('.apply')).toBeNull();
   });
 
@@ -617,14 +616,14 @@ describe('RecipeScalingPreviewComponent', () => {
     const page = onPage.fixture.nativeElement as HTMLElement;
     // On the recipe page it names and explains itself.
     expect(page.querySelector('h2.scaling-heading')?.textContent).toContain('Scale this recipe');
-    expect(page.textContent).toContain('A reference calculation');
+    expect(page.textContent).toContain('To keep a scaled version');
     expect(page.textContent).toContain('Ingredients tab');
     TestBed.resetTestingModule();
 
     const inStep = await createFixture({ inStep: true });
     const step = inStep.fixture.nativeElement as HTMLElement;
     expect(step.querySelector('h2.scaling-heading')).toBeNull();
-    expect(step.textContent).not.toContain('A reference calculation');
+    expect(step.textContent).not.toContain('To keep a scaled version');
     expect(step.textContent).not.toContain('Ingredients tab');
     expect(step.querySelector('.mode [role="radiogroup"]')).not.toBeNull();
   });
@@ -640,7 +639,7 @@ describe('RecipeScalingPreviewComponent', () => {
 
     const drawer = document.body.querySelector('section[role="dialog"]')!;
     expect(drawer.querySelector('.scaled-lines')).not.toBeNull();
-    expect(drawer.textContent).not.toContain('needs ingredient saving');
+    expect(drawer.textContent).not.toContain('can’t be applied yet');
   });
 
   it('chooses the mode from a named, segmented pair of radios, Factor picked to begin with', async () => {

@@ -1,8 +1,5 @@
 <section class="conversion" [attr.aria-labelledby]="headingId">
   <h2 class="conversion-heading" [id]="headingId">Convert a temperature</h2>
-  <p class="conversion-intro">
-    A preview only — nothing here is saved, and your recipe is unchanged by having a temperature converted.
-  </p>
 
   @if (sourceVersionNumber() === null) {
     <p class="conversion-blocked" role="status">
@@ -44,12 +41,7 @@
         />
       </cp-field>
 
-      <cp-field
-        label="Decimal places"
-        [forId]="precisionFieldId"
-        [error]="precisionError() ?? ''"
-        hint="How many digits to show. The exact value is kept either way."
-      >
+      <cp-field label="Decimal places" [forId]="precisionFieldId" [error]="precisionError() ?? ''">
         <input
           type="number"
           inputmode="numeric"
@@ -198,16 +190,11 @@
              it, and a note reappearing beside a result is exactly where that would be misread. -->
         <p class="result-caution">
           <span class="caution-glyph" aria-hidden="true">⚠</span>
-          <span>
-            These words are yours, returned exactly as you typed them. CreatorPantry did not read or check them, and
-            does not confirm that any temperature is safe.
-          </span>
+          <span> Your words are not checked, and no temperature is confirmed safe. </span>
         </p>
       }
 
-      <p class="result-provenance">
-        Computed against version {{ converted.sourceVersionNumber }}. Nothing was saved.
-      </p>
+      <p class="result-provenance"> From version {{ converted.sourceVersionNumber }}. Not saved. </p>
 
       <!-- The one place in these panels that can write to the recipe, and it writes exactly one field
            through the ordinary update seam after an explicit confirmation. -->
@@ -234,11 +221,9 @@
         @if (applyBlockedReason(); as reason) {
           <p class="apply-blocked">{{ reason }}</p>
         } @else {
-          <p class="apply-blocked">This writes one change and creates a new version. You'll be asked first.</p>
+          <p class="apply-blocked">This creates a new version.</p>
         }
       </div>
     </div>
-  } @else if (!isWorking() && requestProblem() === null) {
-    <p class="conversion-empty">Enter a temperature and choose two scales, then convert.</p>
   }
 </section>

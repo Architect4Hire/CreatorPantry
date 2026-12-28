@@ -166,7 +166,7 @@ describe('RecipeRestoreComponent', () => {
     const text = element.textContent ?? '';
     expect(text).toContain('Restore version 3?');
     expect(text).toContain('new version 9');
-    expect(text).toContain('stays exactly where it is');
+    expect(text).toContain('Nothing is removed.');
     expect(text).toContain('Restore as a new version');
 
     // The wording a creator would read as "the versions after this one disappear". None of it may appear.
@@ -177,7 +177,7 @@ describe('RecipeRestoreComponent', () => {
   it('says plainly that nothing in the history is removed or renumbered', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('Nothing in the history is removed, renumbered or rewritten.');
+    expect(element.textContent).toContain('Nothing is removed.');
   });
 
   it('warns that restoring the current version would write nothing', async () => {

@@ -347,7 +347,6 @@ describe('"Test and approve" step screens (13A.16)', () => {
 
       // One line, not three: the version a test is filed against, and that recording it changes nothing.
       expect(text(fixture)).toContain('A new test is filed against version 3');
-      expect(text(fixture)).toContain('Nothing recorded here changes your recipe');
       expect(text(fixture)).not.toContain('Cook version 3 exactly as it’s written');
       expect(root(fixture).querySelector('cp-recipe-test-kitchen')).not.toBeNull();
       // No card of its own inside the step's card: the step's heading has said what this is.

@@ -1,10 +1,5 @@
 <section class="conversion" [attr.aria-labelledby]="headingId">
   <h2 class="conversion-heading" [id]="headingId">Convert units</h2>
-  <p class="conversion-intro">
-    Converting changes nothing by itself. Where the result belongs to a saved line whose wording this recipe assembled,
-    you can record it on that line below — with a confirmation, as a new version. Anywhere else the card says why, and
-    the amount is edited in Ingredients.
-  </p>
 
   @if (sourceVersionNumber() === null) {
     <p class="conversion-blocked" role="status">
@@ -136,9 +131,7 @@
         }
       </dl>
 
-      <p class="result-provenance">
-        Computed against version {{ converted.sourceVersionNumber }}. Nothing was saved.
-      </p>
+      <p class="result-provenance"> From version {{ converted.sourceVersionNumber }}. Not saved. </p>
 
       <!-- Every outcome says its own reason. A control that is simply missing reads as an oversight, which is
            what this card used to be: a correct number with nothing a creator could do about it. -->
@@ -150,31 +143,20 @@
           </div>
         }
         @case ('creatorWording') {
-          <p class="apply-unavailable">
-            This line's wording is yours, so its amount is edited in Ingredients. Recording a new amount from here would
-            leave the line still reading “{{ applyLineLabel() }}”, and the recipe would contradict itself.
-          </p>
+          <p class="apply-unavailable"> This line's wording is yours, so edit its amount in Ingredients. </p>
         }
         @case ('range') {
-          <p class="apply-unavailable">
-            “{{ applyLineLabel() }}” records a range, and this converted one end of it. Edit the line in Ingredients so
-            both ends move together.
-          </p>
+          <p class="apply-unavailable"> “{{ applyLineLabel() }}” is a range, so edit it in Ingredients. </p>
         }
         @case ('blockedByEdits') {
-          <p class="apply-unavailable">
-            Save or discard your changes first. Recording this writes to the recipe as it was last saved.
-          </p>
+          <p class="apply-unavailable"> Save or discard your changes first. </p>
         }
         @case ('freehand') {
           <p class="apply-unavailable">
-            This conversion isn't tied to a saved line, so there is nothing to record it on. Start from an ingredient
-            line above to record the result on it.
+            This conversion isn't tied to a saved line, so start from an ingredient line above.
           </p>
         }
       }
     </div>
-  } @else if (catalogue().status === 'ready' && !isWorking() && requestProblem() === null) {
-    <p class="conversion-empty">Choose an amount and two units, then convert.</p>
   }
 </section>

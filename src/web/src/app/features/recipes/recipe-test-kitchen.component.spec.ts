@@ -295,12 +295,6 @@ describe('RecipeTestKitchenComponent', () => {
     expect(service.queries.length).toBe(1);
   });
 
-  it('says nothing recorded here changes the recipe', async () => {
-    const element = await render();
-
-    expect(element.textContent).toContain('nothing recorded here changes the recipe');
-  });
-
   it('names the version a new test would be filed against', async () => {
     const element = await render(7);
 
@@ -708,7 +702,6 @@ describe('RecipeTestKitchenComponent', () => {
       expect(element.querySelector('.title')).toBeNull();
       const bar = element.querySelector('.step-bar')!;
       expect(bar.textContent).toContain('A new test is filed against version 3, the saved one.');
-      expect(bar.textContent).toContain('Nothing recorded here changes your recipe.');
       expect(buttonWith(bar as HTMLElement, 'Record a test')).toBeTruthy();
     });
 
@@ -719,7 +712,6 @@ describe('RecipeTestKitchenComponent', () => {
 
       const bar = element.querySelector('.step-bar')!;
       expect(bar.textContent).not.toContain('A new test is filed against');
-      expect(bar.textContent).toContain('Nothing recorded here changes your recipe.');
     });
 
     const createdOnce = () => service.createCalls.length === 1;

@@ -2,10 +2,7 @@
   <header class="head">
     <div>
       <h2 id="cp-recipe-media-heading">Pictures</h2>
-      <p class="lede">
-        Pictures from your library that this recipe uses. Linking or unlinking one saves a new version of the recipe;
-        the picture itself is never changed from here.
-      </p>
+      <p class="lede"> Linking or unlinking a picture saves a new version of the recipe. </p>
     </div>
 
     @if (offersActions()) {
@@ -53,11 +50,7 @@
   }
 
   @if (groups().length === 0) {
-    <cp-empty-state
-      title="No pictures linked yet"
-      description="Choose pictures from your library to use as this recipe’s lead picture, on its steps, or for social posts."
-      icon="▧"
-    />
+    <cp-empty-state title="No pictures linked yet" icon="▧" />
   } @else {
     @for (group of groups(); track group.role) {
       <section class="group" [attr.aria-labelledby]="'cp-recipe-media-group-' + group.role">

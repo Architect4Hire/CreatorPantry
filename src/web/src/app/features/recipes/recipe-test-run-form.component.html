@@ -54,11 +54,7 @@
     </ng-template>
 
     <ng-template #testSection>
-      <cp-form-section
-        heading="The test"
-        intro="When you cooked it, and how it went overall."
-        [sectionId]="idPrefix + '-section-test'"
-      >
+      <cp-form-section heading="The test" [sectionId]="idPrefix + '-section-test'">
         @if (inStep()) {
           <!-- A date, an outcome and a rating are short and read as one set. The date and time is the widest of them: its
                column is wide enough to show all of it with the picker beside it, so in a narrower space the rating
@@ -76,7 +72,6 @@
       ><cp-form-section
         [class.section-wide]="inStep()"
         heading="What it made"
-        intro="What you actually got, however you measured it."
         [sectionId]="idPrefix + '-section-yield'"
       >
         <cp-field
@@ -162,7 +157,6 @@
       ><cp-form-section
         [class.section-wide]="inStep()"
         heading="Conditions"
-        intro="Anything about your kitchen or your kit that would change the result."
         [sectionId]="idPrefix + '-section-conditions'"
       >
         <!-- Two textareas, stacked. Prose never shares a row, however short it happens to be. -->
@@ -196,7 +190,6 @@
       ><cp-form-section
         [class.section-wide]="inStep()"
         heading="How long it took"
-        intro="What it actually took you, in minutes."
         [sectionId]="idPrefix + '-section-times'"
       >
         <cp-field-row>
@@ -266,7 +259,7 @@
           label="Total"
           [forId]="idPrefix + '-actualTotalTimeMinutes'"
           [error]="fieldError('actualTotalTimeMinutes')"
-          hint="Recorded exactly as you enter it. Nothing adds the three above together."
+          hint="Not added up from the three above."
         >
           <input
             [id]="idPrefix + '-actualTotalTimeMinutes'"
@@ -286,7 +279,6 @@
       ><cp-form-section
         [class.section-wide]="inStep()"
         heading="How it went"
-        intro="The cook as a whole, as opposed to one thing you noticed."
         [sectionId]="idPrefix + '-section-summary'"
       >
         <cp-field label="Summary" [forId]="idPrefix + '-summaryNotes'" [error]="fieldError('summaryNotes')">
@@ -305,12 +297,11 @@
     <ng-template #notesSection
       ><cp-form-section
         heading="What you noticed"
-        intro="One note per thing, in the order you want them read."
         [problem]="observationsProblem()"
         [sectionId]="idPrefix + '-section-observations'"
       >
         @if (observations().length === 0) {
-          <p class="empty">No notes yet. Add one for anything worth remembering about this cook.</p>
+          <p class="empty">No notes yet.</p>
         }
 
         <!-- How a note's handle moves it, said once for every handle. -->
@@ -417,14 +408,12 @@
     <ng-template #issuesSection
       ><cp-form-section
         heading="What needs fixing"
-        intro="Problems this cook found with the recipe. Severity describes the recipe as a draft, never its safety."
+        intro="Severity is about the draft, not food safety."
         [problem]="issuesProblem()"
         [sectionId]="idPrefix + '-section-issues'"
       >
         @if (issues().length === 0) {
-          <p class="empty"
-            >No problems recorded. A test with none is not thereby a success — the outcome above says that.</p
-          >
+          <p class="empty">No problems recorded. That alone is not a pass.</p>
         }
 
         <!-- How a problem's handle moves it, said once for every handle. -->
@@ -476,10 +465,7 @@
               </div>
 
               @if (row.resolved) {
-                <p class="row-note">
-                  Somebody has recorded what was done about this. It stays on the test, and the words below can still be
-                  corrected.
-                </p>
+                <p class="row-note"> A resolution is recorded for this. </p>
               }
 
               @if (rowOtherError('issues', row.key)) {

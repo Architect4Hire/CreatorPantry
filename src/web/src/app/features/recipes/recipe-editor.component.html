@@ -235,11 +235,7 @@
          archived recipe still learns why editing is off. -->
         @if (isArchived()) {
           <cp-notice id="recipe-archived-banner" tone="warning" glyph="⚑" role="status">
-            <span>
-              <strong>Archived — shelved, not deleted.</strong> Every version, tag and photo is still here, and the
-              history and comparisons still work. Editing is off until you bring it back, and it stays out of your
-              library unless you filter for Archived.
-            </span>
+            <span> <strong>Archived.</strong> Editing is off until you bring it back. </span>
 
             @if (canArchive()) {
               <button
@@ -406,7 +402,6 @@
           <cp-drawer
             [open]="historyOpen()"
             heading="History"
-            description="Every saved version of this recipe. Restoring one writes a new version; the others stay."
             size="wide"
             closeLabel="Close history"
             (closeRequested)="closeHistory()"
@@ -551,7 +546,7 @@
     sectionId="section-ingredients"
     heading="Ingredients"
     [problem]="form.sectionProblem('ingredientGroups') ?? ''"
-    intro="Paste ingredient lines to get a parsed proposal, or add and edit them directly. Ingredient edits save together with the rest of the recipe when you select Save."
+    intro="Saved with the rest of the recipe when you select Save."
   >
     <cp-recipe-ingredient-editor
       [workspaceSlug]="workspaceSlug"

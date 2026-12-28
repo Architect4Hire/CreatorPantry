@@ -323,7 +323,7 @@ describe('RecipeReadinessComponent', () => {
     const element = await render();
 
     const text = element.textContent ?? '';
-    expect(text).toContain('not whether it is safe');
+    expect(text).toContain('Completeness only');
     expect(text).toContain('not an allergen, nutrition, dietary or food-safety clearance');
   });
 
@@ -437,7 +437,7 @@ describe('RecipeReadinessComponent', () => {
     expect(items[0].querySelector('button')).toBeNull();
     expect(items[0].querySelector('.evidence-plain')!.textContent).toContain('Time fields look inconsistent.');
     expect(items[1].querySelector('button')).not.toBeNull();
-    expect(element.querySelector('.evidence-note')!.textContent).toContain('nothing on this page opens them');
+    expect(element.querySelector('.evidence-note')!.textContent).toContain('decided in Improve a recipe');
 
     await click(element, '1 glug of oil');
     expect(evidence.length).toBe(1);
@@ -696,7 +696,7 @@ describe('RecipeReadinessComponent', () => {
 
     await click(element, 'Approve');
 
-    expect(element.textContent).toContain('saves a version of the recipe exactly as it stands');
+    expect(element.textContent).toContain('saves a version of the recipe as it stands');
   });
 
   it('leaves a gap between the dialog’s two buttons', async () => {
@@ -1031,7 +1031,7 @@ describe('RecipeReadinessComponent', () => {
       expect(element.querySelector('.panel')).not.toBeNull();
       expect(element.querySelector('.intro')).toBeNull();
       // The safety limit is not commentary: it stays.
-      expect(element.querySelector('.caveat')!.textContent).toContain('not whether it is safe');
+      expect(element.querySelector('.caveat')!.textContent).toContain('Completeness only');
     });
 
     it('says where the recipe stands in the row of counts, rather than beside the button that checks again', async () => {
@@ -1117,7 +1117,7 @@ describe('RecipeReadinessComponent', () => {
       const element = await render();
 
       expect(element.querySelector('cp-card')).not.toBeNull();
-      expect(element.querySelector('.intro')).not.toBeNull();
+      expect(element.querySelector('.intro')).toBeNull();
       expect(element.querySelectorAll('.evidence li').length).toBe(10);
       expect(fixture.componentInstance.isExpanded('Recommendation')).toBeTrue();
     });

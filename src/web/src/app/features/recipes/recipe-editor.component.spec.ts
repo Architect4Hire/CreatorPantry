@@ -5528,9 +5528,7 @@ describe('RecipeEditorComponent', () => {
       const { harness } = await loaded(ARCHIVED);
 
       const banner = harness.routeNativeElement?.querySelector('#recipe-archived-banner');
-      expect(banner?.textContent).toContain('shelved, not deleted');
-      expect(banner?.textContent).toContain('Every version, tag and photo is still here');
-      expect(banner?.textContent).toContain('filter for Archived');
+      expect(banner?.textContent).toContain('Editing is off until you bring it back.');
       expect(bringBackButton(harness.routeNativeElement!)).toBeTruthy();
 
       // The archive action is gone while it is archived — there is nothing left to archive.

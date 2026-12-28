@@ -1,8 +1,5 @@
 <section class="calculation" [attr.aria-labelledby]="headingId">
   <h2 class="calculation-heading" [id]="headingId">Yield and portions</h2>
-  <p class="calculation-intro">
-    A preview only — nothing here is saved, and your recipe is unchanged by having its yield reconciled.
-  </p>
 
   <!-- The two assumptions the form cannot show on its own. Said before the numbers are entered, not
        afterwards, because both change what the answer below means. -->
@@ -21,12 +18,7 @@
 
   <form class="calculation-form" (ngSubmit)="reconcile()">
     <div class="input-row">
-      <cp-field
-        label="Batch yield"
-        [forId]="batchYieldFieldId"
-        [error]="batchYieldError() ?? ''"
-        hint="What the whole recipe makes."
-      >
+      <cp-field label="Batch yield" [forId]="batchYieldFieldId" [error]="batchYieldError() ?? ''">
         <input
           type="number"
           inputmode="decimal"
@@ -59,12 +51,7 @@
         />
       </cp-field>
 
-      <cp-field
-        label="Serving size"
-        [forId]="servingSizeFieldId"
-        [error]="servingSizeError() ?? ''"
-        hint="What one serving is."
-      >
+      <cp-field label="Serving size" [forId]="servingSizeFieldId" [error]="servingSizeError() ?? ''">
         <input
           type="number"
           inputmode="decimal"
@@ -188,10 +175,7 @@
                assumption to turn it into a verdict with. -->
           <p class="result-caution">
             <span class="caution-glyph" aria-hidden="true">⚠</span>
-            <span>
-              This is how the batch compares to the vessel, not whether it fits. CreatorPantry does not know your pan's
-              shape or how full it should be.
-            </span>
+            <span> A volume comparison, not whether it fits your pan. </span>
           </p>
         } @else {
           <p class="result-explanation">
@@ -201,9 +185,7 @@
         }
       }
 
-      <p class="result-provenance">
-        Computed against version {{ reconciliation.sourceVersionNumber }}. Nothing was saved.
-      </p>
+      <p class="result-provenance"> From version {{ reconciliation.sourceVersionNumber }}. Not saved. </p>
 
       <!-- Writes exactly one field through the ordinary update seam, after an explicit confirmation. -->
       <div class="apply">
@@ -227,13 +209,11 @@
         @if (applyBlockedReason(); as reason) {
           <p class="apply-blocked">{{ reason }}</p>
         } @else {
-          <p class="apply-blocked">This writes one change and creates a new version. You'll be asked first.</p>
+          <p class="apply-blocked">This creates a new version.</p>
         }
       </div>
     </div>
   } @else if (!isWorking() && requestProblem() === null) {
-    <p class="calculation-empty">
-      Enter what you know — at least two of batch yield, servings and serving size — then reconcile.
-    </p>
+    <p class="calculation-empty"> Enter at least two of batch yield, servings and serving size. </p>
   }
 </section>

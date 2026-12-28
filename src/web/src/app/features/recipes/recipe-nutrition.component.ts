@@ -204,9 +204,7 @@ export const UNRESOLVED_GROUP_HEADINGS = {
 
 export const PANEL_COPY = {
   regionLabel: 'Nutrition estimate',
-  intro:
-    'An estimate, worked out on the server from the references confirmed for your ingredients. Every figure ' +
-    'below comes back ready to show: nothing is added up, divided or rounded in your browser.',
+  intro: 'An estimate, worked out from the references confirmed for your ingredients.',
   notALabel:
     'An estimate is not a food label. It rests on reference records for the ingredients, not on an analysis ' +
     'of your finished dish, and it says what it could not count.',
@@ -214,7 +212,7 @@ export const PANEL_COPY = {
   dirtyPill: "Unsaved edits aren't included",
   dirty: 'These figures come from the recipe as last saved. Save your edits and check again to include them.',
   servingsLabel: 'Servings',
-  servingsHint: "Leave this empty to use the recipe's own serving count.",
+  servingsHint: "Empty uses the recipe's serving count.",
   servingsLocalError: 'Enter a number above 0, or leave it empty.',
   submit: 'Estimate this recipe',
   recheck: 'Check again',
@@ -244,17 +242,13 @@ export const PANEL_COPY = {
     'This version records no servings, so only whole-recipe figures can be given. A per-100 g of the ' +
     'finished dish is not invented, because its weight is not known.',
   exactHeading: 'Exact values',
-  exactNote:
-    'The unrounded figures the display values were rounded from, to six places. Shown because the rounding ' +
-    'happened once, on the server.',
+  exactNote: 'Unrounded, to six places.',
   everythingCounted: 'Every required ingredient was counted.',
   partialTotals:
     'These totals leave out every ingredient that is not counted, so they are a lower bound rather than a ' +
     'whole-dish figure.',
   unresolvedHeading: 'Not counted yet',
-  unresolvedIntro:
-    'Required ingredients the estimate could not count. Optional and unquantified lines are left out of this ' +
-    'list on purpose: they are not required, and they are not counted.',
+  unresolvedIntro: 'Required ingredients the estimate could not count.',
   countedHeading: 'What was counted',
   otherLinesHeading: 'Left out on purpose',
   methodHeading: 'How this was worked out',

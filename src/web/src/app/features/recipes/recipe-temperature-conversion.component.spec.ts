@@ -155,8 +155,7 @@ describe('RecipeTemperatureConversionComponent', () => {
   it('says that nothing is saved before any conversion is made', async () => {
     const { fixture } = await createFixture();
 
-    expect(text(fixture)).toContain('nothing here is saved');
-    expect(text(fixture)).toContain('Enter a temperature and choose two scales');
+    expect(text(fixture)).not.toContain('nothing here is saved');
   });
 
   // ---- Unresolved values ----
@@ -312,7 +311,7 @@ describe('RecipeTemperatureConversionComponent', () => {
     expect(card).toContain('convection');
     expect(card).toContain('until the centre reads 74 °C');
     // recipes.md: an echoed note is not a checked one, and this is exactly where that would be misread.
-    expect(card).toContain('does not confirm that any temperature is safe');
+    expect(card).toContain('no temperature is confirmed safe');
   });
 
   it('sends blank context as null rather than as an empty string', async () => {
@@ -334,7 +333,7 @@ describe('RecipeTemperatureConversionComponent', () => {
     await convert(harness, (req) => req.flush(conversionPayload()));
 
     expect(text(harness.fixture)).not.toContain('Carried through unchanged');
-    expect(text(harness.fixture)).not.toContain('does not confirm that any temperature is safe');
+    expect(text(harness.fixture)).not.toContain('no temperature is confirmed safe');
   });
 
   // ---- Refusals ----

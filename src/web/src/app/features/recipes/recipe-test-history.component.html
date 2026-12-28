@@ -113,23 +113,13 @@
 
   <div cpListShellEmpty>
     @if (hasActiveFilters()) {
-      <cp-empty-state
-        title="No tests match these filters"
-        description="Try a different date range or verdict, or clear the filters to see every test."
-        variant="no-results"
-        icon="⌕"
-      >
+      <cp-empty-state title="No tests match these filters" variant="no-results" icon="⌕">
         <div cpEmptyStateActions>
           <button cpButton variant="secondary" type="button" (click)="clearFilters()">Clear filters</button>
         </div>
       </cp-empty-state>
     } @else {
-      <cp-empty-state
-        title="No tests yet"
-        description="Once somebody cooks this recipe and writes it up, every test shows here against the exact version it was cooked from."
-        variant="first-use"
-        illustration="recipe"
-      />
+      <cp-empty-state title="No tests yet" variant="first-use" illustration="recipe" />
     }
   </div>
 

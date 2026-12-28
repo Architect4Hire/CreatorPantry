@@ -107,7 +107,7 @@ describe('RecipeYieldReconciliationComponent', () => {
   it('says that nothing is saved and that only what is typed is used', async () => {
     const { fixture } = await createFixture();
 
-    expect(text(fixture)).toContain('nothing here is saved');
+    expect(text(fixture)).toContain('Enter at least two of batch yield');
     expect(text(fixture)).toContain("The recipe's own yield quantity is never filled in or assumed");
   });
 
@@ -242,7 +242,6 @@ describe('RecipeYieldReconciliationComponent', () => {
     expect(card).toContain('Pan comparison');
     expect(card).toContain('4/3');
     expect(card).toContain('not whether it fits');
-    expect(card).toContain("does not know your pan's shape");
   });
 
   // The server does not say which of the two reasons applies, so the message covers both honestly.

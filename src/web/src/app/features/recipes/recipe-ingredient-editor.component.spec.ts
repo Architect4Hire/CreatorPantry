@@ -1533,7 +1533,7 @@ describe('RecipeIngredientEditorComponent', () => {
       const fixture = await createFixture();
 
       // The empty state asks for an ingredient, not for a group.
-      expect(fixture.nativeElement.textContent).toContain('add them one at a time');
+      expect(fixture.nativeElement.textContent).toContain('Add ingredient');
       expect(fixture.nativeElement.textContent).not.toContain('add a group');
 
       buttonLabelled(fixture, 'Add ingredient')!.click();

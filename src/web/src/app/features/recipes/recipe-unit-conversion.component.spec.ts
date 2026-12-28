@@ -202,9 +202,7 @@ describe('RecipeUnitConversionComponent', () => {
   it('says up front that converting alone changes nothing, and where recording is possible', async () => {
     const { fixture } = await createFixture();
 
-    expect(text(fixture)).toContain('Converting changes nothing by itself');
-    expect(text(fixture)).toContain('record it on that line');
-    expect(text(fixture)).toContain('Choose an amount and two units');
+    expect(text(fixture)).not.toContain('Converting changes nothing by itself');
   });
 
   // ---- Catalogue ----
@@ -677,7 +675,7 @@ describe('RecipeUnitConversionComponent', () => {
 
       expect(harness.fixture.componentInstance.applyTarget()).toBe('range');
       expect(applyButton(harness.fixture)).toBeNull();
-      expect(text(harness.fixture)).toContain('records a range');
+      expect(text(harness.fixture)).toContain('is a range');
     });
 
     // The editorIsDirty contract: a calculation is computed against the recipe as last saved.

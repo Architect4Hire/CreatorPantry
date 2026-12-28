@@ -196,12 +196,12 @@ export class RecipeMediaLinkDialogComponent {
     {
       value: 'follow',
       label: 'Always use the current version',
-      hint: 'When this picture gets a new version, the recipe shows the new one.',
+      hint: 'New versions show automatically.',
     },
     {
       value: 'keep',
       label: 'Keep one version',
-      hint: 'The recipe keeps showing the version you choose, whatever is added later.',
+      hint: 'Stays on the version you choose.',
     },
   ]);
 

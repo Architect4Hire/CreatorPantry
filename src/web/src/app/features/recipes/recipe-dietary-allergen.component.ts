@@ -143,16 +143,13 @@ export const GROUP_HEADINGS = {
 
 /** The panel's own sentences. Nothing here describes a finding; the server's `statement` does that. */
 export const PANEL_COPY = {
-  intro:
-    'What reviewed ingredient records say about this recipe, for the allergens and dietary patterns you pick. ' +
-    'A reading of those records and nothing more: it is not a clearance, and it cannot speak for a product, a ' +
-    'kitchen or a person.',
+  intro: 'A reading of reviewed ingredient records: it is not a clearance.',
   noVersion: 'This recipe has no saved version yet, so there is nothing to read records against. Save it first.',
   dirtyPill: "Unsaved edits aren't included",
   dirty: 'These findings come from the recipe as last saved. Save your edits and check again to include them.',
   listsLoading: 'Loading the allergen and dietary lists…',
   listsUnavailable: "The allergen and dietary lists couldn't be loaded, so there's nothing to pick yet.",
-  allergenIntro: `Pick the ones you want read. Up to ${MAX_ANALYSIS_SUBJECTS}.`,
+  allergenIntro: `Up to ${MAX_ANALYSIS_SUBJECTS}.`,
   dietaryIntro: `Descriptive patterns, not certifications. Up to ${MAX_ANALYSIS_SUBJECTS}.`,
   pickSomething: 'Pick at least one allergen or dietary pattern.',
   working: 'Checking…',
@@ -181,9 +178,7 @@ export const PANEL_COPY = {
   scope:
     'Ingredient lines only. Notes, the headnote, substitutions and serving suggestions are not read, so an ' +
     'allergen mentioned in one of those is not in this answer.',
-  sourcesIntro:
-    'Every source the analysis read, counted or not. A record carries no version of its own, so a source and ' +
-    'the date its statement took effect are what to check it against.',
+  sourcesIntro: 'Every source read, counted or not.',
   retiredSource: 'Retired',
   /** A source with no licence recorded is said so, rather than the line vanishing (14.7). */
   noLicence: 'No licence recorded for this source.',

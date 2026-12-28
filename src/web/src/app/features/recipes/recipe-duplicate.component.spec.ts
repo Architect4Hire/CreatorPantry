@@ -123,7 +123,7 @@ describe('RecipeDuplicateComponent', () => {
     const text = element.textContent ?? '';
     expect(text).toContain('Duplicate version 3?');
     expect(text).toContain('Skillet Cornbread');
-    expect(text).toContain('editing either one does nothing to the other');
+    expect(text).toContain('into a new recipe.');
     expect(text).toContain('starts its own at version 1');
     expect(text).toContain('always a Draft');
   });
@@ -353,6 +353,6 @@ describe('RecipeDuplicateComponent', () => {
     expect(input?.getAttribute('maxlength')).toBe('200');
 
     const describedBy = input?.getAttribute('aria-describedby');
-    expect(element.querySelector(`#${describedBy}`)?.textContent).toContain('never mistaken for its source');
+    expect(describedBy).toBeNull();
   });
 });

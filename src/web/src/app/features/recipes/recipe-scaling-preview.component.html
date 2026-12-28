@@ -6,18 +6,12 @@
 
     <!-- Said once, plainly, and never only implied by the word "preview" in a heading: a creator looking at a
        table of new numbers has every reason to assume something changed. Nothing did. -->
-    <p class="scaling-intro">
-      A reference calculation — nothing here is saved, and your recipe is unchanged by having been scaled. A scaled
-      recipe is a proposal until you keep it as one: to keep this, duplicate the recipe and edit its amounts. Its lines
-      are the wording you wrote, so nothing here rewrites them for you.
-    </p>
+    <p class="scaling-intro"> To keep a scaled version, duplicate the recipe and edit its amounts. </p>
 
     @if (editorIsDirty()) {
       <p class="scaling-caveat">
         <cp-status-pill tone="warning" role="status">Unsaved edits aren't included</cp-status-pill>
-        <span>
-          These amounts come from the recipe as last saved. Save your edits and scale again to see them here.
-        </span>
+        <span> These amounts come from the last save. </span>
       </p>
     }
 
@@ -171,7 +165,6 @@
   <cp-drawer
     [open]="resultsOpen()"
     heading="Scaled amounts"
-    description="Worked out from your saved recipe. Nothing in it changes."
     size="wide"
     closeLabel="Close scaled amounts"
     (closeRequested)="closeResults()"
@@ -214,10 +207,7 @@
            do not make. -->
         <!-- Not in a guided step, whose hint has already said nothing in the recipe changes. -->
         @if (!inStep()) {
-          <p class="apply-unavailable">
-            Applying a scaled recipe needs ingredient saving, which isn't built yet — so this stays a proposal. Saving
-            only the scaled yield would leave the ingredient amounts disagreeing with it.
-          </p>
+          <p class="apply-unavailable"> A scaled recipe can’t be applied yet. </p>
         }
 
         @if (recipeWarnings().length > 0) {

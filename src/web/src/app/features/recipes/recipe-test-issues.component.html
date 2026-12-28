@@ -14,10 +14,7 @@
 
   @if (!hasIssues()) {
     <!-- An empty issue list is not a verdict: the tester's own outcome says how the cook went. -->
-    <p class="cp-muted measure">
-      This test recorded no problems. That is not the same as the recipe being right — the tester's verdict on the test
-      itself says how the cook went.
-    </p>
+    <p class="cp-muted measure"> This test recorded no problems. That does not mean the recipe is right. </p>
   }
 
   <!--
@@ -25,9 +22,7 @@
     version should not be treated as a finished source; the absence of one clears nothing (recipes.md).
   -->
   @if (hasIssues()) {
-    <p class="cp-muted measure">
-      How bad a problem is describes the recipe as a draft, not whether the food is safe.
-    </p>
+    <p class="cp-muted measure"> Severity is about the draft, not food safety. </p>
   }
 
   <ol class="issues">
@@ -109,12 +104,7 @@
               />
             </cp-field>
 
-            <cp-field
-              label="Notes"
-              [forId]="idPrefix + '-notes-' + issue.id"
-              [error]="fieldError('notes')"
-              hint="What was done, in your own words. This never rewrites the tester's note above."
-            >
+            <cp-field label="Notes" [forId]="idPrefix + '-notes-' + issue.id" [error]="fieldError('notes')">
               <textarea
                 [id]="idPrefix + '-notes-' + issue.id"
                 [name]="'notes-' + issue.id"
@@ -137,10 +127,8 @@
                 [error]="fieldError('resolutionVersionNumber')"
                 [hint]="
                   testedVersionNumber() === null
-                    ? 'By number, as the recipe’s history lists it.'
-                    : 'By number. A correction normally comes after version ' +
-                      testedVersionNumber() +
-                      ', the one tested.'
+                    ? 'The version number.'
+                    : 'Normally after version ' + testedVersionNumber() + ', the one tested.'
                 "
               >
                 <input
@@ -161,7 +149,7 @@
                   label="Why an earlier version"
                   [forId]="idPrefix + '-override-' + issue.id"
                   [error]="fieldError('predatingVersionOverrideReason')"
-                  hint="Only needed if that version is not later than the one tested — an older version that had it right all along, say."
+                  hint="Needed only for a version no later than the one tested."
                 >
                   <textarea
                     [id]="idPrefix + '-override-' + issue.id"

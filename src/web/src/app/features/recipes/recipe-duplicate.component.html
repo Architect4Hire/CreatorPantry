@@ -9,17 +9,10 @@
 >
   <p class="explain">
     Copying <strong>{{ sourceTitle() }}</strong
-    >, version {{ version().versionNumber }}, into a new recipe of its own. The two are independent afterwards — editing
-    either one does nothing to the other.
+    >, version {{ version().versionNumber }}, into a new recipe.
   </p>
 
-  <cp-field
-    label="Title for the copy"
-    [forId]="titleFieldId"
-    [required]="true"
-    hint="Required, so the copy is never mistaken for its source."
-    [error]="titleError()"
-  >
+  <cp-field label="Title for the copy" [forId]="titleFieldId" [required]="true" [error]="titleError()">
     <!-- CpField renders its hint with this id but wires nothing to it, so the control points at the hint. -->
     <input
       [id]="titleFieldId"

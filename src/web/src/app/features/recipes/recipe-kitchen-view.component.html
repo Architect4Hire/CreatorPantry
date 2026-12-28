@@ -127,10 +127,7 @@
           }
 
           @if (isEmpty()) {
-            <cp-empty-state
-              title="Nothing to cook from yet"
-              description="This recipe has no ingredients or steps saved. Add them in the recipe, then come back."
-            >
+            <cp-empty-state title="Nothing to cook from yet" description="Add them in the recipe.">
               <div cpEmptyStateActions>
                 <a cpButton [routerLink]="['/', workspaceSlug, 'recipes', recipeId]">Open the recipe</a>
               </div>

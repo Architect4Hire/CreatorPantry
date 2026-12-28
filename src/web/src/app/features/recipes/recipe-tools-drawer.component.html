@@ -9,11 +9,7 @@
 <cp-drawer
   [open]="toolsOpen()"
   [heading]="toolsHeading()"
-  [description]="
-    openToolId() === null
-      ? 'Each works from the recipe as last saved. Nothing changes until you accept or apply it.'
-      : ''
-  "
+  [description]="openToolId() === null ? 'Each works from the last save.' : ''"
   size="wide"
   closeLabel="Close tools"
   (closeRequested)="closeTools()"
