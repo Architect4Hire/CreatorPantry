@@ -35,9 +35,13 @@ The Angular 22 workspace lives at `src/web/`. Its reusable package is `@creator-
 - The frame also owns a tool's tone. A creative tool's parent route declares `data: { tone: 'purple' | 'pink' |
   'blue' | 'orange' }` and the frame sets `data-cp-tone`; parts read `--cp-tone*`. A feature that sets
   `data-cp-tone` or declares a `--cp-tone*` is a defect, and the page contract's `tone` rule fails it.
-- A form is a card, a legend, and named sections a `--cp-space-8` apart, built from `CpFormSectionComponent`.
+- A form is a card and named sections a `--cp-space-8` apart, built from `CpFormSectionComponent`.
   A feature stylesheet that redraws a form heading, a section intro, a section-level server error or a field
-  row is a defect. Optionality is stated once in the legend, never field by field.
+  row is a defect. Only a required field is marked, with the `*`; nothing says a field is optional.
+- A screen says something once. No page intro (a `cp-page-head` `lede` is for live information or the record's own
+  words), no flow step help or legend, no reassurance, and no hint that repeats its label. Errors, blockers,
+  consequences (cost, delete, overwrite, publish, unsaved work) and safety or AI caveats stay, in one short
+  sentence. `src/web/DESIGN-SYSTEM.md`, "Words on a screen", has the rule.
 - Fields stack one per line at `--cp-measure-field`, and the space left beside them is the layout working. A flow is
   the exception: its host sets `--cp-measure-field: 100%` and `--cp-field-row-measure: 60ch`, so its fields fill the
   step's card.
@@ -71,7 +75,7 @@ The Angular 22 workspace lives at `src/web/`. Its reusable package is `@creator-
   it, and links each item to where it is dealt with. `DashboardComponent` is the reference.
 - A page that takes the creator through steps in order is a flow: `cp-page-head` with no action, then the
   flow's `cp-progress` over a `cp-stepper` beside one wide `cp-topic-card` headed by the step's name, which
-  holds the shell's legend, the step's `cp-form-section`s, the save status and Back / Continue. A step change
+  holds the step's `cp-form-section`s, the save status and Back / Continue. A step change
   moves focus to that card's heading. A step list, a step heading or a resume card drawn in a feature
   stylesheet is a defect. `BrandSetupShellComponent` and `ContentPipelineShellComponent` are the references.
 - An edit to the record on screen that is not part of the page's own form opens in `CpDrawerComponent`. The

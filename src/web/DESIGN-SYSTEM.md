@@ -144,7 +144,7 @@ hairline between sections.
 
 ### The page head
 
-A page has one `h1`, and `CpPageHeadComponent` prints it; the shell prints none. From the top: the breadcrumb, the title, badges, a lede of a sentence or two, and the one primary action. Any of the four around the title may be absent, and an absent one takes no room.
+A page has one `h1`, and `CpPageHeadComponent` prints it; the shell prints none. From the top: the breadcrumb, the title, badges, a lede only where it carries live information (the date, the week) or the record’s own words (a recipe’s description), and the one primary action. Any of the four around the title may be absent, and an absent one takes no room.
 
 - **The breadcrumb is one link, to the page this one sits under**, drawn with `cpBackLink` on the page's own `<a>` in the head's breadcrumb slot. The rule, which replaced twelve wordings:
   - A page has a breadcrumb only if it sits under another page. Brand settings, Workspace settings and the AI allowance page sit under nothing and have none.
@@ -305,7 +305,7 @@ Most pages are one of two things, and DAM is the reference for both. Build a new
 
 **A library** lists many things of one kind (`DamLibraryComponent`):
 
-1. `cp-page-head` — the library's name, a lede saying what is kept here, and the one primary action (add, upload, new). It is in the head and not beside the list, so a list that failed to load never takes it away.
+1. `cp-page-head` — the library's name and the one primary action (add, upload, new). It is in the head and not beside the list, so a list that failed to load never takes it away.
 2. `cp-toolbar` — `cp-search-field` in the search slot; in the filters slot a `[cpChipGroup]` for a filter with a few fixed answers and a `cp-select-field` for each of the rest ("A chip or a select"); the sort and "Clear filters" in the actions slot.
 3. A `cp-notice` under the toolbar when a filter's own data could not be loaded, so the list is still shown.
 4. `cp-list-shell` — it owns loading, error and empty; `cp-empty-state` distinguishes "nothing here yet" from "nothing matches these filters".
@@ -360,26 +360,26 @@ phone, ordered from what needs the creator now to what is worth a glance.
 
 A flow takes the creator through a piece of work in order, keeping what they enter as they go (`ContentPipelineShellComponent`, `BrandSetupShellComponent`):
 
-1. `cp-page-head` — the flow's name, a lede saying what it makes and that it can be left and picked up, and the breadcrumb to the page it sits under. No action: a flow's actions belong to its steps.
+1. `cp-page-head` — the flow's name and the breadcrumb to the page it sits under. No action: a flow's actions belong to its steps.
 2. A polite live region that is always in the DOM, for what a step change or a save just did.
 3. Beside each other where there is room, stacked where there is not: the progress, and the step.
    - **The progress** is the flow's own `cp-progress` (`tone="tool"`) over a `cp-stepper` in the flow's own `<nav>`. The stepper says where the creator is. In a workflow run it is also a way to move: a step behind the one on screen, or one ahead that the run has already reached, is a button (`selectable`, `stepSelected`), and the shell goes there by the run’s own commands — Backs to an earlier step, which reopen the steps between, or completions to a later one, kept and checked as Continue does, stopping and saying why at a step that still needs something. A step never reached is not on offer, and the other flows keep a read-out. A flow may fold the stepper into a disclosure at a narrow width ("Step 2 of 4: all steps"), as Brand setup and a workflow run do; `injectFlowNarrow()` (`src/app/shared/workflow-shell/flow-narrow.ts`) is the run's width.
-   - **The step** is one `cp-topic-card`, `wide`, headed by the step's name. In a workflow run, a screen that opens on one question hands the shell that question as its `lead` (`WorkflowStepPort`), and while it asks, the question and its one line head the card in place of the step's name and help — said once, not under a heading that says the same; the stepper keeps the step's name. It holds the help (shown as a line under the heading in a workflow run; a disclosure in the other flows), the legend, the step's `CpFormSectionComponent` sections, then a footer ruled off from them, the same in every flow: what the step still needs, the save status where the flow keeps one, then one row — Back at the start, Continue (or Finish) at the end, nothing else (`FlowMovesComponent`, `cp-flow-moves`, in `src/app/shared/flow-moves/`). Back is `secondary` and absent on the first step, where Continue stays at the end of the row; the way on is `primary` when the step is ready. **Everything else is in the card's ellipsis menu** (`cp-overflow-menu` in `[cpTopicCardMenu]`): Skip for now on an optional step, Save and exit, and anything that throws work away — Start over, Start a new piece, Stop this run — and, in a workflow run, the step's own extras first. A flow draws no "More options" disclosure, no second row of buttons and no quiet link beside the steps. A workflow run has no Save and exit: the step saves itself, the save line says the creator can leave and pick up later, and leaving by any route tells the run where they were (`saveAndExit`, from the route’s leave guard). Stop this run asks about it in its dialog, which offers Start over too, since starting over is stopping and beginning again. When the step changes, focus goes to the card's heading (`headingId`, or `focusHeading()`), so the new step is announced and reading starts at its top. The title is ringed only for keyboard focus, never after a click.
+   - **The step** is one `cp-topic-card`, `wide`, headed by the step's name. In a workflow run, a screen that opens on one question hands the shell that question as its `lead` (`WorkflowStepPort`), and while it asks, the question heads the card in place of the step's name — said once, not under a heading that says the same; the stepper keeps the step's name. It holds the step's `CpFormSectionComponent` sections, then a footer ruled off from them, the same in every flow: what the step still needs, the save status where the flow keeps one, then one row — Back at the start, Continue (or Finish) at the end, nothing else (`FlowMovesComponent`, `cp-flow-moves`, in `src/app/shared/flow-moves/`). Back is `secondary` and absent on the first step, where Continue stays at the end of the row; the way on is `primary` when the step is ready. **Everything else is in the card's ellipsis menu** (`cp-overflow-menu` in `[cpTopicCardMenu]`): Skip for now on an optional step, Save and exit, and anything that throws work away — Start over, Start a new piece, Stop this run — and, in a workflow run, the step's own extras first. A flow draws no "More options" disclosure, no second row of buttons and no quiet link beside the steps. A workflow run has no Save and exit: the step saves itself, the save line says when, and leaving by any route tells the run where they were (`saveAndExit`, from the route’s leave guard). Stop this run asks about it in its dialog, which offers Start over too, since starting over is stopping and beginning again. When the step changes, focus goes to the card's heading (`headingId`, or `focusHeading()`), so the new step is announced and reading starts at its top. The title is ringed only for keyboard focus, never after a click.
    - **Continue is never disabled** in a workflow run, the Content Pipeline or Long-form. It is `primary` when the step is ready and `secondary` with `aria-disabled="true"` when it is not; pressed early it stays put, keeps its focus and announces what the step still needs. A disabled button would drop focus and say nothing. What it says is the thing to do, in the words on screen ("Give your recipe a name, so it can be kept."), never the record the server found missing: in a workflow run the step's screen hands the shell its `needs` (`WorkflowStepPort`), which Continue says without asking the server, and then reveals — focus moves to what is missing, marked with its own field error where it is a field.
    - **Loading is drawn, not said.** The flow's own loading state is the frame in `cp-skeleton`s — a line and a block where the steps go, a card of lines and a block where the step goes — `aria-busy`, under one always-present status sentence. A step's own reads do the same, and where a step can start with nothing yet made (the looks, a plan) it is an illustrated first-use `cp-empty-state` with the one action that makes it.
-4. **The legend is the shell's.** One sentence about what is optional, printed by the shell above the step's sections from the step's own definition, so no step can forget it and none marks a field optional. A workflow run prints none: whether its step can be passed over is said by "Skip for now" in the card's menu, where it can be acted on, and a required step says it is needed only when the creator asks to skip it.
+4. **No help and no legend.** A step is its heading and its fields: no sentence or disclosure saying what the step is for, and none saying what is optional. A consequence the creator would otherwise get wrong ("Pictures you don't save aren't kept.") is one short line on the screen it is about. Whether a workflow step can be passed over is said by "Skip for now" in the card's menu, where it can be acted on, and a required step says it is needed only when the creator asks to skip it.
 5. **What stands in the way is said above the buttons it is about** — "Pick an idea to carry on" — not after them.
 6. Before the first step and after the last, a topic card of its own: "Pick up where you left off" with Continue and Start over, `featured` because it is the only thing on the page; "Setup finished." with the stepper as a summary. Each takes focus on its heading when it replaces the step.
 7. A flow keeps its steps, their order, what is saved as the creator goes and how it resumes. The shape changes what is drawn, never when something is written.
 
 **A guided workflow run is drawn by the shared shell, not by its journey.** `WorkflowShellComponent`
 (`src/app/shared/workflow-shell/`) is this shape for a server-side workflow run (13A): the progress and stepper, the
-step card with its help (or its screen's question) and legend, the save status, Back / Continue (or Finish), and the card's menu holding Skip for now, Start over and Stop this run; leaving by any route keeps the place, so there is no Save and exit. It reads the run and moves it only by the run's own
+step card headed by the step's name (or its screen's question), the save status, Back / Continue (or Finish), and the card's menu holding Skip for now, Start over and Stop this run; leaving by any route keeps the place, so there is no Save and exit. It reads the run and moves it only by the run's own
 commands, so the server's current step is the one on screen and there is no step in the address. A journey gives it
 a screen per step as `<ng-template cpWorkflowStep="key">` and talks to it only through `WorkflowStepPort` —
 registering what it holds and a `flush()` the shell calls before every move; a step with no screen yet links to the
-page where it is done. The hosting page prints the `cp-page-head` from the shell's `described` output, with
-`workflowLede()` as the lede, because a routed page owns its one heading. `WorkflowRunPageComponent`
+page where it is done. The hosting page prints the `cp-page-head` from the shell's `described` output,
+because a routed page owns its one heading. `WorkflowRunPageComponent`
 (`/:ws/workflows/runs/:runId`) is the reference. The two flows above predate it and keep their own shells until their
 journeys move onto it; the Content Pipeline and Long-form draw the run's footer and fold (AU.5.4), so the three read
 alike while their steps, saving and addresses stay their own.
@@ -387,7 +387,7 @@ alike while their steps, saving and addresses stay their own.
 A page that is none of the three — the recipe editor, the kitchen view, a studio that is one long form — still takes the frame and the page head, and owes nothing more to these shapes:
 
 - **The recipe editor** is one form under one Save, so its head carries what acts on the whole recipe: the breadcrumb to Recipes, the recipes icon, the recipe's lead picture (its Hero link, described by the asset's stored alt text), the recipe's name, and in the action slot the "Unsaved changes" and "Total time will be recalculated" notes, Print, Kitchen view, Archive and Save. Under the head is a `dl[cpFacts]` `across` strip of the yield and times **as saved** — it moves when a saved recipe arrives (a save, a restore, an apply), never on a keystroke, and Total is the stored total. Everything under that is the form, and "Tabs, anchor navs, and one Save" governs it.
-- **A studio that is one form** (Image Studio, the recipe concept studio's brief) keeps that form in one `cp-card` with its legend and sections, as "The shape of a form" has it. Its results — a chosen concept, what the model flagged — are topic cards under the list they belong to.
+- **A studio that is one form** (Image Studio, the recipe concept studio's brief) keeps that form in one `cp-card` with its sections, as "The shape of a form" has it. Its results — a chosen concept, what the model flagged — are topic cards under the list they belong to.
 - **The kitchen view** is a page to cook from and to print. Its head is the recipe's name and description, with the recipes icon and the lead picture as the editor has them; the way back, the controls, the icon and the picture are for the screen only. On paper the head is the title and the description at the sizes the page has always printed them, which is the one place a feature stylesheet reaches into `cp-page-head` (under `@media print`, with `::ng-deep`), because a printed recipe sets its own type.
 - **A long draft to review** (the first-draft review) keeps its own sections with a sticky anchor nav: each section's heading is a jump target that has to clear the nav, and each holds cards of its own, so the sections are not topic cards.
 
@@ -756,7 +756,7 @@ A `cp-tabs` may be nested inside another's `cp-tab-panel` (the recipe editor use
 
 Every form in the app is built the same way, and `RecipeEditorComponent` is the reference because it is where
 the shape was worked out. (Its Save is in the page head rather than under the form, because the form runs
-across tabs and the head is the one place every tab can reach.) A form is a **card**, a **legend**, and **named sections** stacked `--cp-space-8`
+across tabs and the head is the one place every tab can reach.) A form is a **card** and **named sections** stacked `--cp-space-8`
 apart. Nothing about that lives in a feature's stylesheet any more: a section is a
 **`CpFormSectionComponent`**, and a line of short fields inside one is a **`CpFieldRowComponent`**.
 
@@ -813,16 +813,28 @@ labels fit a column.
 A field projected straight into a section is capped at the measure; a field inside a _component_ projected
 there is that component's business and is left alone, which is why the measure rule stops at a direct child.
 
-Optionality is stated once, in a legend above the sections, never field by field: marking one optional field
-among a dozen unmarked ones makes the rest read as required. Which way round the legend runs depends on the
-form — the recipe editor marks its three required fields. A form where nothing is required and nothing is marked
-needs no legend at all: the AI brief has none, because "every field is optional" only restated what the empty,
-unmarked fields already show.
+Optionality is not stated. Only a required field is marked, with the `*`: no legend, no "Optional" in a hint,
+label or placeholder, and no "everything else is optional".
 
-A form inside a multi-step flow puts that legend in the _shell_ rather than in each step, with its text on the
-step's own definition: one implementation, and no step can forget it. `BrandSetupShellComponent` does this —
-the legend is printed inside the step's topic card, above the step's sections — and it is why none of its
-steps marks a field optional. `ContentPipelineShellComponent` does the same.
+### Words on a screen
+
+A screen says something once. The heading, the labels and the buttons are the instructions; a sentence beside
+them has to add something the reader would otherwise get wrong.
+
+**Not written:** a sentence that restates a heading, label, button, placeholder or the `*`; reassurance ("kept
+exactly as you wrote it", "you can change your mind", "you can leave and pick up later", "nothing changes until
+you accept"); a preview of steps the stepper or the next screen shows; that a field is optional; an intro under a
+page title; help for a flow step.
+
+**Written, in one short sentence:** errors, blockers, permission and offline notices; a consequence (cost or AI
+allowance, overwrite, delete, publish, cannot be undone, unsaved work at risk, what is not kept); food-safety,
+allergen, nutrition, "not checked" and AI-made caveats; live facts, format and size limits, and the creator's own
+words.
+
+A choice keeps a hint only where its label alone cannot tell it from its neighbour, at about six words. An empty
+state keeps its title and action, and a description only when it says where to go or what to do that no button
+shows. An intro or hint on a form section is for a fact about the whole part, never its heading again. How to move
+something by keyboard is read out rather than drawn: `cp-sr-only`, attached with `aria-describedby`.
 
 ### What the product says about the thing on screen
 
@@ -915,9 +927,8 @@ And because the control is projected, no template binding can reach it — so `C
 themselves. A consumer's own value is merged rather than replaced, since a control may be described by
 something the field knows nothing about.
 
-Marking optionality is the inverse: only required fields carry the `*`, and the convention is stated once per
-form rather than on each field. Marking one optional field among a dozen unmarked ones makes the rest read as
-required.
+Marking optionality is the inverse: only required fields carry the `*`, and nothing else is said about it.
+Marking one optional field among a dozen unmarked ones makes the rest read as required.
 
 ### Native form controls and `color-scheme`
 
