@@ -114,12 +114,7 @@
   </cp-form-section>
 }
 
-<cp-drawer
-  [open]="open()"
-  heading="Adjust for this run"
-  description="For this run only. Your brand settings stay as they are."
-  (closeRequested)="close()"
->
+<cp-drawer [open]="open()" heading="Adjust for this run" description="For this run only." (closeRequested)="close()">
   @if (open()) {
     <cp-content-pipeline-setup-step
       show="defaults"

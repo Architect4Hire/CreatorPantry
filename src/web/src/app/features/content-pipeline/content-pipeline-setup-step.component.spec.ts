@@ -340,7 +340,7 @@ describe('ContentPipelineSetupStepComponent', () => {
 
   it('adds, edits and removes a scene element, dropping a row the creator emptied', async () => {
     await mount();
-    expect(el.textContent).toContain('Nothing yet');
+    expect(el.querySelector('input[id^="cp-pipeline-scene-"]')).toBeNull();
 
     buttonWith('Add a scene element').click();
     await settle();

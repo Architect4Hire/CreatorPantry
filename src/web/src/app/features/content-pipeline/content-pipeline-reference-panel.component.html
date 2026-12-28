@@ -1,9 +1,6 @@
 <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
 
-<p class="cp-muted">
-  A picture you like, read back to you — what it shows, how sure we are of each part, and wording you can start from.
-  One picture at a time.
-</p>
+<p class="cp-muted"> One picture at a time. </p>
 
 @if (choosing(); as state) {
   @if (state.status === 'working') {
@@ -36,7 +33,7 @@
     <div class="chosen" tabindex="-1" role="group" aria-label="Your reference picture">
       <p class="chosen-label">
         <cp-badge tone="neutral">Reference</cp-badge>
-        <span class="cp-muted">For inspiration only — it is not one of your results, and nothing is copied.</span>
+        <span class="cp-muted">For inspiration only; nothing is copied.</span>
       </p>
 
       @if (chosen.source === 'DamAsset') {
@@ -93,7 +90,7 @@
       @switch (runPictures().status) {
         @case ('none') {
           @if (!hasRun()) {
-            <p class="cp-muted">No pictures have been made in this run yet. Once some have, you can choose one here.</p>
+            <p class="cp-muted">No pictures have been made in this run yet.</p>
           }
         }
         @case ('loading') {
@@ -162,7 +159,7 @@
   <cp-field
     label="What are you looking for in it?"
     forId="cp-pipeline-reference-note"
-    hint="Your own words — the light, a particular prop, the way it is cropped."
+    hint="The light, a prop, the crop."
   >
     <textarea
       id="cp-pipeline-reference-note"
@@ -250,9 +247,7 @@
           That was started with details that have since changed. Choose the picture again.
         </cp-notice>
       }
-      @case ('blocked') {
-        <p class="cp-muted">Your reference is still attached, so you can come back to this.</p>
-      }
+      @case ('blocked') {}
     }
   }
 
@@ -298,7 +293,7 @@
          (AU.3.1), with what can be done with it last. A reading is always paired with "check it against the picture":
          the label claims where it came from, never that it is right (DESIGN-SYSTEM.md, "Generated content"). -->
     <cp-generated kind="reading">
-      <p class="cp-muted">Read from your picture. Check each part against the picture itself before you rely on it.</p>
+      <p class="cp-muted">Check each part against the picture before you rely on it.</p>
 
       @if (result.observations.length > 0) {
         <p class="heading" role="heading" [attr.aria-level]="headingLevel()">What the picture shows</p>

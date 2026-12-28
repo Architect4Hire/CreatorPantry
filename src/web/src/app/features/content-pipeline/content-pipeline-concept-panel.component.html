@@ -18,7 +18,7 @@
 @if (briefTooLong()) {
   <cp-notice tone="warning" role="note">
     The brief is longer than {{ briefMaxLength }} characters, which is as much as a look can be planned from. Shorten it
-    and we can plan some looks. Nothing has been cut.
+    and we can plan some looks.
   </cp-notice>
 }
 
@@ -56,7 +56,7 @@
 @switch (tracker.phase().kind) {
   @case ('idle') {
     <!-- Where the looks will be, before there are any: a first use, drawn (AU.5.4). -->
-    <cp-empty-state illustration="picture" [title]="wording().emptyTitle" [description]="wording().emptyDescription">
+    <cp-empty-state illustration="picture" [title]="wording().emptyTitle">
       <button cpEmptyStateActions cpButton type="button" variant="primary" [disabled]="!canAsk()" (click)="ask()">
         {{ wording().ask }}
       </button>
@@ -112,7 +112,6 @@
   @case ('blocked') {
     <!-- The allowance notice above says what is exhausted and when it resets. Nothing is repeated here, and
          nothing the creator filled in has been discarded. -->
-    <p class="cp-muted">Your setup is still here, so you can come back to this.</p>
   }
 }
 

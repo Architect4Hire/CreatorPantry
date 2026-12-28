@@ -15,13 +15,9 @@
 }
 
 @if (asksDefaults() || (asksSubject() && showDay())) {
-  <cp-form-section [heading]="placeHeading()" [intro]="placeIntro()">
+  <cp-form-section [heading]="placeHeading()">
     @if (asksDefaults()) {
-      <cp-field
-        label="Channel"
-        forId="cp-pipeline-channel"
-        hint="Leave this as it is if you have not decided, or if the post is for several places."
-      >
+      <cp-field label="Channel" forId="cp-pipeline-channel" hint="Leave it if undecided or posting to several places.">
         <cp-combobox
           inputId="cp-pipeline-channel"
           [searchable]="false"
@@ -40,8 +36,7 @@
       }
       @if (channels().status === 'unavailable') {
         <cp-notice tone="warning" role="status">
-          The list of channels could not be loaded, so you cannot pick one right now. Everything else on this step still
-          works.
+          The list of channels could not be loaded, so you cannot pick one right now.
           <button cpButton type="button" variant="secondary" size="sm" (click)="loadChannels()">Try again</button>
         </cp-notice>
       }
@@ -58,7 +53,7 @@
         />
       </cp-field>
       <div class="day-help">
-        <p class="cp-muted">If you have a theme for that day, the idea on the next step will use it.</p>
+        <p class="cp-muted">Your theme for that day shapes the idea.</p>
         <div class="cp-actions">
           @if (workspaceSlug()) {
             <button cpButton type="button" variant="text" size="sm" (click)="openThemedDays($event)">
@@ -75,10 +70,7 @@
 }
 
 @if (asksDefaults()) {
-  <cp-form-section
-    heading="How many pictures to try"
-    intro="You pick the ones worth keeping later. Each one you ask for is a separate charge."
-  >
+  <cp-form-section heading="How many pictures to try" intro="Each one is a separate charge.">
     <cp-choice-group
       label="How many pictures to try"
       layout="fit"
@@ -100,13 +92,8 @@
 }
 
 @if (asksDefaults()) {
-  <cp-form-section
-    heading="Scene"
-    intro="Things you want in the shot — a surface, a season, a time of day, a prop. One per line."
-  >
-    @if (sceneRows().length === 0) {
-      <p class="cp-muted">Nothing yet. Add a line if there is something you know you want in the picture.</p>
-    } @else {
+  <cp-form-section heading="Scene" intro="A surface, a season, a prop. One per line.">
+    @if (sceneRows().length > 0) {
       <ul class="rows">
         @for (row of sceneRows(); track row.id; let index = $index) {
           <li>
@@ -144,10 +131,8 @@
     }
   </cp-form-section>
 
-  <cp-form-section heading="Style" intro="How it should feel — a mood, a palette, a treatment. One per line.">
-    @if (styleRows().length === 0) {
-      <p class="cp-muted">Nothing yet. Add a line if there is a look you already want.</p>
-    } @else {
+  <cp-form-section heading="Style" intro="A mood or palette. One per line.">
+    @if (styleRows().length > 0) {
       <ul class="rows">
         @for (row of styleRows(); track row.id; let index = $index) {
           <li>

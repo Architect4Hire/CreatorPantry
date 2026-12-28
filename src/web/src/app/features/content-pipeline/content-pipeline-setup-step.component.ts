@@ -199,12 +199,6 @@ export class ContentPipelineSetupStepComponent implements OnInit {
 
   /** The section that holds the channel, the day, or both, named for what it is asking here. */
   protected readonly placeHeading = computed(() => (this.asksDefaults() ? 'Where it is going' : 'When it is for'));
-  protected readonly placeIntro = computed(() =>
-    this.asksDefaults()
-      ? 'So the pictures and the words suit the place you publish.'
-      : 'A day with a theme of yours gives the idea something to start from.',
-  );
-
   protected readonly sceneAtCap = computed(() => this.sceneRows().length >= CONTENT_PIPELINE_LIMITS.maxOverrides);
   protected readonly styleAtCap = computed(() => this.styleRows().length >= CONTENT_PIPELINE_LIMITS.maxOverrides);
 

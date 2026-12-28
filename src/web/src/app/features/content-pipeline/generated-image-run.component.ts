@@ -87,8 +87,6 @@ function pictureCount(count: number): string {
  * between the two.
  */
 export interface GeneratedImageRunWording {
-  /** Under the first section's heading: where the prompt being shown came from. */
-  readonly makeIntro: string;
   /** Shown instead of the recap when there is no prompt to send. */
   readonly noPrompt: string;
   /** Finishes "Your prompt is longer than we can send — n of m characters." with where to shorten it. */
@@ -98,7 +96,6 @@ export interface GeneratedImageRunWording {
   readonly forbidden: string;
   /** The second section's heading, which differs because what the creator does there differs. */
   readonly chooseHeading: string;
-  readonly chooseIntro: string;
   /** What keeping — or saving — a picture means here, said above the grid. */
   readonly keepNote: string;
   /** Finishes "These pictures stop being available after <when>," with what to do about it. */
@@ -162,14 +159,11 @@ export const QUALITY_CLASS_WORDING: Readonly<
 
 /** The Content Pipeline's wording, and the default — it was the first caller. */
 export const PIPELINE_IMAGE_RUN_WORDING: GeneratedImageRunWording = {
-  makeIntro:
-    'This is the prompt from the last step, exactly as it will be sent. Change it there if it is not right yet.',
   noPrompt: 'There is no prompt yet. Go back a step and write one, or have one written for you.',
   tooLongRemedy: 'Shorten it on the previous step.',
   countRemedy: 'Change that on the first step.',
   forbidden: 'You do not have permission to make pictures in this workspace. Ask an Owner or Editor to run this step.',
   chooseHeading: 'Choose the keepers',
-  chooseIntro: 'Keep the ones worth using. Downloading gives you a copy you keep yourself.',
   keepNote: 'Kept pictures aren’t in your library until you save them.',
   expiryRemedy: 'so download anything you want to keep for longer.',
 };

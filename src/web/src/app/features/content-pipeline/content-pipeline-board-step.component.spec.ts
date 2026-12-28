@@ -118,7 +118,7 @@ describe('ContentPipelineBoardStepComponent', () => {
     expect(reads).toEqual([`${SLUG}|${CTX}`]);
     expect(button()?.textContent).toContain('Add to your board');
     expect(button()?.disabled).toBe(false);
-    expect(text()).toContain('does not schedule or publish anything');
+    expect(text()).toContain('Nothing is scheduled or published');
   });
 
   it('adds the run with one request naming only the work, and says where it went', async () => {

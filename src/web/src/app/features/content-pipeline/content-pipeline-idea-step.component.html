@@ -1,5 +1,5 @@
 @if (offersStatedFacets()) {
-  <cp-form-section heading="What you already know" intro="Every idea will use what you pick here.">
+  <cp-form-section heading="What you already know">
     <cp-field-row>
       @for (facet of statableFacets; track facet) {
         <cp-field [label]="facetLabels[facet]" [forId]="'cp-pipeline-stated-' + facet" [hint]="facetHints()[facet]">
@@ -69,13 +69,7 @@
   <ng-container [ngTemplateOutlet]="ideaSection" />
 }
 
-<cp-drawer
-  heading="Suggest an idea"
-  description="Nothing is picked until you pick it. Cancel leaves the run as it was."
-  size="wide"
-  [open]="drawerOpen()"
-  (closeRequested)="cancelSuggestion()"
->
+<cp-drawer heading="Suggest an idea" size="wide" [open]="drawerOpen()" (closeRequested)="cancelSuggestion()">
   @if (drawerOpen()) {
     <!-- Always here, so the sentence is heard when it is set; the skeleton is the idea coming. -->
     <p class="cp-sr-only" role="status">{{ state().status === 'generating' ? 'Putting an idea together…' : '' }}</p>
@@ -133,14 +127,7 @@
 
 <ng-template #ideaSection>
   @if (seed(); as idea) {
-    <cp-form-section
-      heading="The idea"
-      [intro]="
-        accepted()
-          ? 'This is the idea you picked.'
-          : 'Change any part yourself, or keep the parts you like and try again for the rest.'
-      "
-    >
+    <cp-form-section heading="The idea" [intro]="accepted() ? 'This is the idea you picked.' : ''">
       <p class="description">{{ idea.description }}</p>
 
       @if (builtAround(); as title) {
@@ -253,7 +240,7 @@
     [intro]="
       'You described a picture ' +
       descriptionWhere() +
-      ', and now you have an idea too. Say which the picture should be planned from. Neither is changed by choosing.'
+      ', and now you have an idea too. Say which the picture should be planned from.'
     "
     sectionId="cp-pipeline-brief-choice"
   >
@@ -265,10 +252,7 @@
     />
 
     @if (briefEdited()) {
-      <cp-notice role="note">
-        You have edited the brief since choosing, so it no longer reads exactly like the choice above. It is shown, and
-        can be changed, {{ briefWhere() }}.
-      </cp-notice>
+      <cp-notice role="note"> You have edited the brief since choosing. Change it {{ briefWhere() }}. </cp-notice>
     }
   </cp-form-section>
 }

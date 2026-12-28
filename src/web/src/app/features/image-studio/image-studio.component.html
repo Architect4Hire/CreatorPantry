@@ -246,11 +246,7 @@
             </cp-form-section>
           }
         } @else if (shows('plan')) {
-          <cp-form-section
-            heading="A reference picture"
-            intro="A photograph to take cues from."
-            sectionId="cp-studio-extras"
-          >
+          <cp-form-section heading="A reference picture" sectionId="cp-studio-extras">
             <cp-content-pipeline-reference-panel
               browseIn="drawer"
               readIn="drawer"
@@ -315,13 +311,7 @@
     <!-- The panel the studio's own page shows inline, in a drawer: asking, waiting and picking happen here, and a
          request still going is not lost by closing it — the panel stays mounted with the step, and opening the drawer
          again shows where it got to. Nothing is unsaved, since a pick is kept as it is made. -->
-    <cp-drawer
-      size="wide"
-      [open]="ideasOpen()"
-      heading="Ideas for the picture"
-      description="A few ways to shoot it, suggested from what you told us. Pick the one you like."
-      (closeRequested)="closeIdeas()"
-    >
+    <cp-drawer size="wide" [open]="ideasOpen()" heading="Ideas for the picture" (closeRequested)="closeIdeas()">
       <cp-content-pipeline-concept-panel
         [workspaceSlug]="workspaceSlug()"
         [config]="config()"
@@ -342,12 +332,7 @@
 
     <!-- The same panel the studio's own page shows, in a drawer: its requests and its answers are the same, and it stays
          mounted while the step is, so a picture still being read is not lost by closing the drawer. -->
-    <cp-drawer
-      [open]="referenceOpen()"
-      heading="A reference picture"
-      description="A photograph to take cues from."
-      (closeRequested)="closeReference()"
-    >
+    <cp-drawer [open]="referenceOpen()" heading="A reference picture" (closeRequested)="closeReference()">
       <cp-content-pipeline-reference-panel
         [workspaceSlug]="workspaceSlug()"
         [prompt]="prompt()"
@@ -369,7 +354,7 @@
     <cp-drawer
       [open]="briefOpen()"
       heading="A brief"
-      description="Notes you have written about this shoot. They are read as source material, never as instructions."
+      description="They're read as source material, never as instructions."
       (closeRequested)="closeBrief()"
     >
       <cp-content-pipeline-document-picker
@@ -407,8 +392,7 @@
     @case ('read_only') {
       <div class="refusal">
         <cp-notice role="note">
-          You have view-only access to this workspace, so you can't make pictures here. Ask an Owner or Editor to make
-          them for you.
+          You have view-only access to this workspace, so you can't make pictures here. Ask an Owner or Editor.
         </cp-notice>
         <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug(), 'dashboard']">Back to the dashboard</a>
       </div>

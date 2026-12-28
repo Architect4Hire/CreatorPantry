@@ -40,13 +40,11 @@ import {
 // second caller sets, and the library a filing surface hands over (AF.4.2).
 
 const ELSEWHERE: GeneratedImageRunWording = {
-  makeIntro: 'The prompt above, as it will be sent.',
   noPrompt: 'Write a prompt above first.',
   tooLongRemedy: 'Shorten it above.',
   countRemedy: 'Change that in the brief.',
   forbidden: 'Ask an Owner to make them.',
   chooseHeading: 'Save the ones worth keeping',
-  chooseIntro: 'Saving puts a picture in your library for good.',
   keepNote: 'A saved picture is yours from then on.',
   expiryRemedy: 'so save anything you want to keep.',
 };
@@ -473,7 +471,6 @@ describe('GeneratedImageRunComponent', () => {
   });
 
   it("says its caller's sentences rather than the pipeline's", async () => {
-    expect(el.textContent).toContain(ELSEWHERE.makeIntro);
     expect(el.textContent).toContain('Asking for 2 pictures. Change that in the brief.');
     expect(el.textContent).not.toContain(PIPELINE_IMAGE_RUN_WORDING.countRemedy);
 

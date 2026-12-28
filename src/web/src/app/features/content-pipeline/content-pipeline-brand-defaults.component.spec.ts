@@ -263,7 +263,7 @@ describe('ContentPipelineBrandDefaultsComponent', () => {
 
       const drawer = document.querySelector('[role="dialog"]') as HTMLElement;
       expect(drawer.textContent).toContain('Adjust for this run');
-      expect(drawer.textContent).toContain('For this run only. Your brand settings stay as they are.');
+      expect(drawer.textContent).toContain('For this run only.');
 
       const four = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="radio"]')).find(
         (each) => each.value === '4',

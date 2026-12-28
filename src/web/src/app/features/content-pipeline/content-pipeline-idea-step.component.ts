@@ -443,7 +443,7 @@ export class ContentPipelineIdeaStepComponent implements OnInit {
 
       const lead = facet.confidence === 'Possible' ? 'A guess from the name' : 'Suggested from the name';
 
-      return `${lead} — change it if it is wrong.${reason}`;
+      return `${lead}.${reason}`;
     };
 
     return { cuisine: hint('cuisine'), dishType: hint('dishType'), method: hint('method') };

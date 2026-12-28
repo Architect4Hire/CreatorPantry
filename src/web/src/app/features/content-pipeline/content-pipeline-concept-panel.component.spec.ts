@@ -710,7 +710,6 @@ describe('ContentPipelineConceptPanelComponent', () => {
     await mount(undefined, { concept: 'A tight crop.' });
     await click('Plan some looks');
 
-    expect(el.textContent).toContain('still here');
     expect(host.prompt().conceptRequestId).toBeNull();
   });
 

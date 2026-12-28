@@ -1326,7 +1326,7 @@ describe('ImageStudioComponent', () => {
       await create({ drafts: { 'w1.m1': draftWith() } });
       await generate();
 
-      expect(text()).toContain('A picture you save is yours from then on');
+      expect(text()).toContain('Pictures you don’t save aren’t kept.');
       expect(text()).not.toContain('Nothing is filed in your library from this page');
       expect(root().querySelector('#cp-pipeline-keep-img-1')).not.toBeNull();
       expect(tickBox(1)).not.toBeNull();

@@ -13,15 +13,7 @@
        without losing their place. -->
   <ng-container *ngTemplateOutlet="entry" />
 
-  <cp-drawer
-    size="wide"
-    [open]="library().status !== 'closed'"
-    heading="My library"
-    [description]="
-      imagesOnly() ? 'Pick a photograph to take cues from.' : 'Pick something you have written about this shoot.'
-    "
-    (closeRequested)="closeLibrary()"
-  >
+  <cp-drawer size="wide" [open]="library().status !== 'closed'" heading="My library" (closeRequested)="closeLibrary()">
     @if (library().status !== 'closed') {
       <ng-container *ngTemplateOutlet="browse" />
     }
@@ -88,7 +80,7 @@
         }
       }
       @default {
-        <cp-field label="Search your library" forId="cp-pipeline-doc-search" hint="Type part of the name.">
+        <cp-field label="Search your library" forId="cp-pipeline-doc-search">
           <input
             id="cp-pipeline-doc-search"
             name="pipelineDocSearch"
@@ -110,9 +102,7 @@
           <p class="cp-muted">Nothing in your library matches that.</p>
         } @else {
           @if (noUsableRows()) {
-            <cp-notice role="note">
-              None of these is an image, so none can be read as a reference. Search for one, or add a photograph.
-            </cp-notice>
+            <cp-notice role="note"> None of these is an image. Search for one, or add a photograph. </cp-notice>
           }
           <cp-choice-group label="Choose one" [options]="choices()" [value]="[]" (valueChange)="choose($event)" />
           @if (library(); as state) {

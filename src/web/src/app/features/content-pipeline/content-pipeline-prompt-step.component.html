@@ -1,8 +1,4 @@
-<cp-form-section
-  heading="The brief"
-  intro="What the picture is planned from. Change it here if it is not quite right — your description and the idea you picked stay as they are."
-  sectionId="cp-pipeline-brief"
->
+<cp-form-section heading="The brief" sectionId="cp-pipeline-brief">
   @if (briefSourceLabel(); as label) {
     <p class="brief-source">
       <cp-badge tone="neutral">{{ label }}</cp-badge>
@@ -19,9 +15,9 @@
   @if (recipe()) {
     <p class="cp-muted">
       @if (recipeTitle(); as title) {
-        The looks and the prompt are also planned around the recipe you linked, {{ title }}.
+        Also planned around the recipe you linked, {{ title }}.
       } @else {
-        The looks and the prompt are also planned around the recipe you linked on the first step.
+        Also planned around the recipe you linked on the first step.
       }
     </p>
   }
@@ -37,10 +33,7 @@
   </cp-field>
 </cp-form-section>
 
-<cp-form-section
-  heading="The look"
-  intro="A few looks planned from the brief above, and the one shot we will write a prompt for."
->
+<cp-form-section heading="The look">
   <div class="look">
     @if (prompt().chosen; as chosen) {
       <dl cpFacts>
@@ -67,7 +60,7 @@
   size="wide"
   [open]="looksOpen()"
   heading="The look"
-  description="A few ways to shoot it, planned from the brief. Pick the shot we will write a prompt for."
+  description="Pick one shot."
   (closeRequested)="closeLooks()"
 >
   <cp-content-pipeline-concept-panel
@@ -89,9 +82,7 @@
 
 <cp-form-section heading="Extras">
   <h4>A brief</h4>
-  <p class="cp-muted">
-    Something you have written about this shoot. It is read as source material, never as instructions.
-  </p>
+  <p class="cp-muted"> It's read as source material, never as instructions. </p>
   <cp-content-pipeline-document-picker
     [workspaceSlug]="workspaceSlug()"
     kind="brief"
@@ -113,7 +104,7 @@
   />
 </cp-form-section>
 
-<cp-form-section heading="The prompt" intro="Written for the shot you picked, and yours to change.">
+<cp-form-section heading="The prompt">
   @if (!hasPick()) {
     <cp-notice role="note">Pick a look and a shot first, and the prompt comes next.</cp-notice>
   } @else {

@@ -1,4 +1,4 @@
-<cp-form-section heading="Make the pictures" [intro]="wording().makeIntro" [sectionId]="sectionIdPrefix() + '-make'">
+<cp-form-section heading="Make the pictures" [sectionId]="sectionIdPrefix() + '-make'">
   <!-- Always in the page, so the words are announced when they change: a live region created already holding its
        text may never be read. What is coming is drawn below, in the grid the pictures will land in. -->
   <p class="cp-sr-only" role="status">{{ tracker.phase().kind === 'submitting' ? 'Asking for your pictures…' : '' }}</p>
@@ -86,9 +86,7 @@
       <cp-notice tone="error" role="alert">{{ wording().forbidden }}</cp-notice>
     }
     @case ('gone') {
-      <cp-notice tone="warning" role="status">
-        That run is no longer there. Making a new set of pictures is the way on.
-      </cp-notice>
+      <cp-notice tone="warning" role="status"> That run is no longer there. Make a new set of pictures. </cp-notice>
     }
     @case ('refused') {
       <!-- Each of the three limits says which it is (DL.9). The request above is left exactly as it was. -->
@@ -210,8 +208,7 @@
 
   @if (tracker.stopped() && isWatching()) {
     <p class="cp-muted">
-      We have stopped checking for now. Your pictures are still being made — "Check again" picks the run back up.
-      Nothing here cancels it.
+      We have stopped checking for now. Your pictures are still being made. Nothing here cancels it.
     </p>
   }
 </cp-form-section>
@@ -230,22 +227,13 @@
       </div>
     </cp-form-section>
   } @else {
-    <cp-form-section
-      [heading]="wording().chooseHeading"
-      [intro]="wording().chooseIntro"
-      [sectionId]="sectionIdPrefix() + '-choose'"
-    >
+    <cp-form-section [heading]="wording().chooseHeading" [sectionId]="sectionIdPrefix() + '-choose'">
       <ng-container [ngTemplateOutlet]="choose" />
     </cp-form-section>
   }
 } @else {
   <!-- Where the pictures will land, before any have been asked for: a first use, not a blank. -->
-  <cp-empty-state
-    class="no-pictures"
-    title="No pictures yet"
-    description="Make the pictures and they appear here, side by side, to look at larger and to keep or delete."
-    illustration="picture"
-  />
+  <cp-empty-state class="no-pictures" title="No pictures yet" illustration="picture" />
 }
 
 <!-- The pictures to look at, keep and decline, with what to do about the ones not kept. On the page, or in a drawer. -->
@@ -299,13 +287,7 @@
   <!-- Closing asks nothing: a decline is made as it is pressed, and a tick only chooses what to save, so there is no
        entry to lose. The pictures stay mounted while the step is, so a run still being made is not lost by closing the
        drawer. The larger view below is a modal of its own and opens over it. -->
-  <cp-drawer
-    size="wide"
-    [open]="drawerOpen()"
-    [heading]="wording().chooseHeading"
-    [description]="wording().chooseIntro"
-    (closeRequested)="closeDrawer()"
-  >
+  <cp-drawer size="wide" [open]="drawerOpen()" [heading]="wording().chooseHeading" (closeRequested)="closeDrawer()">
     <div class="drawer-choose">
       <ng-container [ngTemplateOutlet]="choose" />
     </div>

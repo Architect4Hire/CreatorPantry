@@ -22,10 +22,7 @@
         <p class="cp-muted">{{ sentence }}</p>
       }
     } @else {
-      <p class="cp-muted">
-        Put this run on your content board as one card, linked to this piece of work, its recipe, its posts and the
-        first picture you saved. It plans the work; it does not schedule or publish anything.
-      </p>
+      <p class="cp-muted"> Adds one card to your content board. Nothing is scheduled or published. </p>
 
       @if (savedCount() === 0) {
         <cp-notice role="note"

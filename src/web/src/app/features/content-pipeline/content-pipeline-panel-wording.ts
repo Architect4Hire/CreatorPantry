@@ -50,8 +50,7 @@ export interface PromptPanelWording {
 /** As the Content Pipeline has always said it. */
 export const DEFAULT_CONCEPT_WORDING: ConceptPanelWording = {
   emptyTitle: 'No looks yet',
-  emptyDescription:
-    'We can plan a few looks for this, using the channel, the scene and the words you gave on the step before.',
+  emptyDescription: '',
   ask: 'Plan some looks',
   askDifferent: 'Plan different looks',
   asking: 'Looking for some looks to choose from.',
@@ -70,7 +69,7 @@ export const DEFAULT_PROMPT_WORDING: PromptPanelWording = {
   pickAgain: 'Pick a look and a shot again, and we can write a prompt for it.',
   write: 'Write the prompt',
   fieldLabel: 'The prompt',
-  fieldHint: 'This is the prompt that will be used. Change anything you like — your words win.',
+  fieldHint: 'This is the prompt that will be used.',
   fieldPlaceholder: '',
   pickedFrom: 'the look you picked',
 };
@@ -78,8 +77,7 @@ export const DEFAULT_PROMPT_WORDING: PromptPanelWording = {
 /** For a guided picture workflow: ideas to pick from, and a description of the picture. */
 export const PLAIN_CONCEPT_WORDING: ConceptPanelWording = {
   emptyTitle: 'No ideas yet',
-  emptyDescription:
-    'We can suggest a few ways to shoot this, using your recipe and what you told us on the step before.',
+  emptyDescription: '',
   ask: 'Suggest some ideas',
   askDifferent: 'Suggest different ideas',
   asking: 'Looking for some ideas to choose from.',

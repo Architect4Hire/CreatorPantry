@@ -160,15 +160,12 @@ function stepFrom(value: string | null): ImageStudioPart {
 
 /** The run's sentences for the studio's last step: what to save, and what saving does. */
 const STUDIO_RUN_WORDING: GeneratedImageRunWording = {
-  makeIntro: 'This is the prompt above, exactly as it will be sent. Change it there if it is not right yet.',
   noPrompt: 'There is no prompt yet. Write one above, or have one written for you.',
   tooLongRemedy: 'Shorten it above.',
   countRemedy: 'Change that in the brief.',
   forbidden: 'You do not have permission to make pictures in this workspace. Ask an Owner or Editor to make them.',
   chooseHeading: 'Save the ones worth keeping',
-  chooseIntro: 'Tick the ones worth keeping, then save them to your library. The ones you leave out are not kept.',
-  keepNote:
-    'A picture you save is yours from then on and can be found in your library. One you do not save is not kept.',
+  keepNote: 'Pictures you don’t save aren’t kept.',
   expiryRemedy: 'so save anything you want to keep.',
 };
 
@@ -179,7 +176,6 @@ const STUDIO_RUN_WORDING: GeneratedImageRunWording = {
  */
 const STEP_RUN_WORDING: GeneratedImageRunWording = {
   ...STUDIO_RUN_WORDING,
-  makeIntro: 'This is your prompt from the last step, exactly as it will be sent. Go back a step to change it.',
   noPrompt: 'There is no prompt yet. Go back a step to write one, or have one written for you.',
   tooLongRemedy: 'Shorten it a step back.',
   countRemedy: 'To change how many, go back to the first step.',
