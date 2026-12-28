@@ -175,10 +175,11 @@
     <cp-anchor-nav class="jumps" ariaLabel="Jump to a column" [items]="jumps()" (activated)="jumpTo($event)" />
 
     @if (canAct()) {
-      <p class="cp-muted how">
-        Drag a task to move it, or use its Move button to choose a list and a place from the keyboard. Finished tasks
-        stay in Done until you reopen them, and nothing is moved into From earlier weeks or No week yet.
+      <p class="cp-sr-only">
+        Drag a task to move it, or use its Move button to choose a list and a place from the keyboard. Nothing is moved
+        into From earlier weeks or No week yet.
       </p>
+      <p class="cp-muted how">Finished tasks stay in Done until you reopen them.</p>
     }
 
     <div cpBoard cdkDropListGroup>

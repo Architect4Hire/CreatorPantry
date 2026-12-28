@@ -223,17 +223,16 @@
                 @if (state() === 'proposed' && mayDecide()) {
                   @if (editingChangeId() === row.key) {
                     <div class="row-edit">
-                      <cp-field
-                        label="Your wording"
-                        [forId]="editInputId(row.key)"
-                        hint="Escape cancels. Ctrl+Enter, or the button, uses this wording."
-                        [error]="editError()"
-                      >
+                      <cp-field label="Your wording" [forId]="editInputId(row.key)" [error]="editError()">
                         <!-- `standalone`, so mounting this panel inside a host form does not throw; escape stops
                              propagating, so one keypress cancels the edit without also closing whatever the host
                              closes on escape. -->
+                        <p class="cp-sr-only" [id]="editInputId(row.key) + '-keys'">
+                          Escape cancels. Ctrl+Enter, or the button, uses this wording.
+                        </p>
                         <textarea
                           [id]="editInputId(row.key)"
+                          [attr.aria-describedby]="editInputId(row.key) + '-keys'"
                           rows="2"
                           [ngModel]="editDraft()"
                           [ngModelOptions]="{ standalone: true }"
