@@ -22,20 +22,14 @@
         forId="cp-pipeline-channel"
         hint="Leave this as it is if you have not decided, or if the post is for several places."
       >
-        <select
-          id="cp-pipeline-channel"
-          name="pipelineChannel"
+        <cp-combobox
+          inputId="cp-pipeline-channel"
+          [searchable]="false"
+          [options]="channelChoices()"
+          [selectedId]="config().channelKey ?? ''"
+          (selectedIdChange)="setChannel($event)"
           [disabled]="channels().status !== 'ready'"
-          [ngModel]="config().channelKey ?? ''"
-          (ngModelChange)="setChannel($event)"
-        >
-          <option value="">No particular channel</option>
-          @for (channel of channelOptions(); track channel.key) {
-            <option [value]="channel.key"
-              >{{ channel.displayName }}{{ channel.isActive ? '' : ' (no longer offered)' }}</option
-            >
-          }
-        </select>
+        />
       </cp-field>
 
       <p class="cp-sr-only" role="status">{{
@@ -55,11 +49,13 @@
 
     @if (showDay() && asksSubject()) {
       <cp-field label="Which day is it for?" forId="cp-pipeline-day">
-        <select id="cp-pipeline-day" name="pipelineDay" [ngModel]="dayValue()" (ngModelChange)="setDay($event)">
-          @for (choice of dayChoices; track choice.value) {
-            <option [value]="choice.value">{{ choice.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="cp-pipeline-day"
+          [searchable]="false"
+          [options]="dayChoices"
+          [selectedId]="dayValue()"
+          (selectedIdChange)="setDay($event)"
+        />
       </cp-field>
       <div class="day-help">
         <p class="cp-muted">If you have a theme for that day, the idea on the next step will use it.</p>

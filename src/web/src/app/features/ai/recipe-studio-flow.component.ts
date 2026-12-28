@@ -11,6 +11,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   CpButtonComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpProgressComponent,
   CpStep,
@@ -80,6 +81,7 @@ function indexOf(step: RecipeStudioStep): number {
   standalone: true,
   imports: [
     CpButtonComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpProgressComponent,
     CpStepperComponent,

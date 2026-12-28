@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@
     [class.cp-toolbar--disabled]="disabled()"
     [attr.aria-busy]="loading() ? true : null"
     (keydown)="onKeydown($event)"
-    ><div class="group"><ng-content select="[cpToolbarSearch]" /></div
+    ><div class="group search"><ng-content select="[cpToolbarSearch]" /></div
     ><div class="group"><ng-content select="[cpToolbarFilters]" /></div
     ><div class="group"><ng-content select="[cpToolbarActions]" /></div
     ><details class="overflow"
@@ -47,6 +47,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@
         align-items: flex-end;
         min-width: 0;
         max-width: 100%;
+      }
+      /* Search has a line to itself, above the filters and the sort, so it can be long enough to type a title into
+         without what follows it wrapping differently at every width. A toolbar with no search has no such line. */
+      .search {
+        flex: 1 0 100%;
+      }
+      .search:not(:has(> *)) {
+        display: none;
       }
       .overflow {
         position: relative;

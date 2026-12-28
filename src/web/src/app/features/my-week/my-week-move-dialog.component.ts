@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
-import { CpButtonComponent, CpDialogComponent, CpFieldComponent } from '@creator-pantry/ui';
+import { CpButtonComponent, CpDialogComponent, CpFieldComponent, CpComboboxComponent } from '@creator-pantry/ui';
 
 import { WeekWorkTasks, WorkTask } from '../../models/work-task.models';
 import { MyWeekDestination, MyWeekPlace, destinationsFor, listOf, placeOf, placesIn } from './my-week.moves';
@@ -20,7 +20,7 @@ import { MyWeekDestination, MyWeekPlace, destinationsFor, listOf, placeOf, place
 @Component({
   selector: 'cp-my-week-move-dialog',
   standalone: true,
-  imports: [CpButtonComponent, CpDialogComponent, CpFieldComponent],
+  imports: [CpButtonComponent, CpDialogComponent, CpFieldComponent, CpComboboxComponent],
   template: `<cp-dialog
     [open]="task() !== null"
     [title]="heading()"
@@ -31,11 +31,13 @@ import { MyWeekDestination, MyWeekPlace, destinationsFor, listOf, placeOf, place
   >
     <form id="my-week-move-form" class="move" novalidate (submit)="submit($event)">
       <cp-field label="Where" forId="my-week-move-where">
-        <select id="my-week-move-where" [value]="where()" (change)="setWhere($any($event.target).value)">
-          @for (option of destinations(); track option.value) {
-            <option [value]="option.value" [selected]="option.value === where()">{{ option.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="my-week-move-where"
+          [searchable]="false"
+          [options]="destinationChoices()"
+          [selectedId]="where()"
+          (selectedIdChange)="setWhere($event)"
+        />
       </cp-field>
 
       @if (partlyLoaded()) {
@@ -47,11 +49,13 @@ import { MyWeekDestination, MyWeekPlace, destinationsFor, listOf, placeOf, place
 
       @if (places().length > 0) {
         <cp-field label="Place" forId="my-week-move-place">
-          <select id="my-week-move-place" [value]="place()" (change)="place.set($any($event.target).value)">
-            @for (option of places(); track option.value) {
-              <option [value]="option.value" [selected]="option.value === place()">{{ option.label }}</option>
-            }
-          </select>
+          <cp-combobox
+            inputId="my-week-move-place"
+            [searchable]="false"
+            [options]="placeChoices()"
+            [selectedId]="place()"
+            (selectedIdChange)="place.set($event)"
+          />
         </cp-field>
       } @else {
         <p class="plain cp-muted">
@@ -90,6 +94,12 @@ export class MyWeekMoveDialogComponent {
   readonly moved = output<MyWeekPlace>();
   readonly closed = output<void>();
 
+  protected readonly destinationChoices = computed(() =>
+    this.destinations().map((option) => ({ id: option.value, label: option.label })),
+  );
+  protected readonly placeChoices = computed(() =>
+    this.places().map((option) => ({ id: option.value, label: option.label })),
+  );
   protected readonly where = signal<MyWeekDestination>('backlog');
   protected readonly place = signal('');
 

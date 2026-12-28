@@ -8,6 +8,7 @@ import { CaptureWorkTaskOutcome, PlanningDatesOutcome, WorkTaskService } from '.
 import { WorkspaceTagService } from '../../services/workspace-tag.service';
 import { QuickCaptureComponent } from './quick-capture.component';
 import { QuickCaptureService } from './quick-capture.service';
+import { chooseOption } from '../../testing/combobox';
 
 const RECIPE = '6f1c2a4e-8b1d-4c3e-9f2a-1b2c3d4e5f60';
 
@@ -193,9 +194,7 @@ describe('QuickCaptureComponent', () => {
     await choose('cp-quick-capture-when-tomorrow');
     await choose('cp-quick-capture-priority-High');
 
-    const estimate = $<HTMLSelectElement>('#cp-quick-capture-estimate')!;
-    estimate.value = '45';
-    estimate.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'cp-quick-capture-estimate', '45');
 
     $<HTMLInputElement>('#cp-quick-capture-link')!.click();
     await settle();

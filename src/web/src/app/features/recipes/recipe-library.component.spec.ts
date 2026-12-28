@@ -8,6 +8,7 @@ import { RecipeHeroAsset, RecipeSearchPage, RecipeSearchQuery, RecipeSummary } f
 import { DamAssetContentOutcome, DamAssetService } from '../../services/dam-asset.service';
 import { RecipeSearchOutcome, RecipeService } from '../../services/recipe.service';
 import { RecipeLibraryComponent } from './recipe-library.component';
+import { chosenAnswer } from '../../testing/combobox';
 
 /** A hero picture as the list publishes one: an asset, the version to show, and the asset's newest. */
 function hero(overrides: Partial<RecipeHeroAsset> = {}): RecipeHeroAsset {
@@ -688,7 +689,7 @@ describe('RecipeLibraryComponent', () => {
     searchSpy = jasmine.createSpy('searchRecipes').and.returnValue(found(TWO_RECIPES));
     await create('?sort=Title');
 
-    expect((root().querySelector('select[name="sort"]') as HTMLSelectElement).value).toBe('Title');
+    expect(chosenAnswer(harness.fixture, 'recipe-library-sort')).toContain('Title');
     expect(text()).toContain('by title');
   });
 

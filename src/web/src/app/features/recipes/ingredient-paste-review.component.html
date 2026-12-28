@@ -36,17 +36,13 @@
        which honour it too. -->
   <div class="batch-actions">
     <cp-field label="Add to" [forId]="targetGroupFieldId">
-      <select
-        [id]="targetGroupFieldId"
-        name="pasteTargetGroup"
-        [value]="targetGroupKey() ?? newGroupValue"
-        (change)="onTargetGroupChange($any($event.target).value)"
-      >
-        @for (group of groups(); track group.key) {
-          <option [value]="group.key">{{ group.label }}</option>
-        }
-        <option [value]="newGroupValue">A new group at the end</option>
-      </select>
+      <cp-combobox
+        [inputId]="targetGroupFieldId"
+        [searchable]="false"
+        [options]="targetGroupChoices()"
+        [selectedId]="targetGroupKey() ?? newGroupValue"
+        (selectedIdChange)="onTargetGroupChange($event)"
+      />
     </cp-field>
 
     <div class="batch-actions-accept">
@@ -111,16 +107,13 @@
                 [label]="'Ingredient for “' + line.ingredientMatch.inputText + '”'"
                 [forId]="'ingredient-choice-' + index"
               >
-                <select
-                  [id]="'ingredient-choice-' + index"
-                  [name]="'ingredientChoice' + index"
-                  (change)="onIngredientChoiceChange(index, line, $any($event.target).value)"
-                >
-                  <option value="">{{ unresolvedIngredientLabel }}</option>
-                  @for (candidate of line.ingredientMatch.alternates; track candidate.ingredientId) {
-                    <option [value]="candidate.ingredientId">{{ candidate.canonicalName }}</option>
-                  }
-                </select>
+                <cp-combobox
+                  [inputId]="'ingredient-choice-' + index"
+                  [searchable]="false"
+                  [options]="ingredientChoicesFor(line)"
+                  [selectedId]="ingredientPicked(index)"
+                  (selectedIdChange)="onIngredientChoiceChange(index, line, $event)"
+                />
               </cp-field>
             }
           </div>
@@ -145,16 +138,13 @@
 
             @if (line.unitMatch && !line.unitMatch.resolved) {
               <cp-field [label]="'Unit for “' + line.unitMatch.inputText + '”'" [forId]="'unit-choice-' + index">
-                <select
-                  [id]="'unit-choice-' + index"
-                  [name]="'unitChoice' + index"
-                  (change)="onUnitChoiceChange(index, line, $any($event.target).value)"
-                >
-                  <option value="">{{ unresolvedUnitLabel }}</option>
-                  @for (candidate of line.unitMatch.alternates; track candidate.measurementUnitId) {
-                    <option [value]="candidate.measurementUnitId">{{ candidate.displayName }}</option>
-                  }
-                </select>
+                <cp-combobox
+                  [inputId]="'unit-choice-' + index"
+                  [searchable]="false"
+                  [options]="unitChoicesFor(line)"
+                  [selectedId]="unitPicked(index)"
+                  (selectedIdChange)="onUnitChoiceChange(index, line, $event)"
+                />
               </cp-field>
             }
           </div>

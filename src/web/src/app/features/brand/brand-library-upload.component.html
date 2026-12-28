@@ -49,18 +49,14 @@
     </cp-field>
 
     <cp-field label="Kind of example" forId="brand-example-type" [required]="true" [error]="typeError()">
-      <select
-        id="brand-example-type"
-        [required]="true"
-        [value]="documentType()"
+      <cp-combobox
+        inputId="brand-example-type"
+        [searchable]="false"
+        [options]="documentTypeChoices"
+        [selectedId]="documentType()"
+        (selectedIdChange)="onDocumentType($event)"
         [disabled]="isUploading()"
-        (change)="onDocumentType($event)"
-      >
-        <option value="">Choose a kind</option>
-        @for (type of documentTypes; track type) {
-          <option [value]="type">{{ typeLabels[type] }}</option>
-        }
-      </select>
+      />
     </cp-field>
 
     <cp-field
@@ -70,18 +66,14 @@
       [error]="purposeError()"
       hint='What this example shows about your brand. Choose "Doesn&apos;t sound like me" to keep it as something to avoid.'
     >
-      <select
-        id="brand-example-purpose"
-        [required]="true"
-        [value]="purpose()"
+      <cp-combobox
+        inputId="brand-example-purpose"
+        [searchable]="false"
+        [options]="purposeChoices"
+        [selectedId]="purpose()"
+        (selectedIdChange)="onPurpose($event)"
         [disabled]="isUploading()"
-        (change)="onPurpose($event)"
-      >
-        <option value="">Choose what it shows</option>
-        @for (option of purposes; track option) {
-          <option [value]="option">{{ purposeLabels[option] }}</option>
-        }
-      </select>
+      />
     </cp-field>
 
     <cp-field

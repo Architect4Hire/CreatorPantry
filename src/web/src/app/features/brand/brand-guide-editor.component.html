@@ -41,177 +41,179 @@
     <ng-container ngProjectAs="[cpPageHeadBadges]"><ng-container *ngTemplateOutlet="badges" /></ng-container>
   </cp-page-head>
 }
-
-@if (workflowRun; as run) {
-  <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
-}
-
-@switch (loadState().status) {
-  @case ('loading') {
-    <!-- The guide's form as it will arrive. The status at the top already says it is loading, once. -->
-    <cp-card>
-      <div class="loading" aria-busy="true">
-        <cp-skeleton shape="line" />
-        <cp-skeleton shape="line" [count]="4" />
-        <cp-skeleton shape="line" [count]="4" />
-      </div>
-    </cp-card>
+<cp-page-body [scrolls]="!embedded">
+  @if (workflowRun; as run) {
+    <cp-workflow-return-notice [workspaceSlug]="workspaceSlug" [runId]="run" />
   }
-  @case ('not_found') {
-    <cp-notice tone="error" role="alert">This guide could not be found.</cp-notice>
-  }
-  @case ('forbidden') {
-    <cp-notice tone="warning" role="alert">
-      Editing this workspace's voice needs the Editor role. You can still read the guide's history.
-      @if (!embedded) {
-        <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">See the history</a>
-      }
-    </cp-notice>
-  }
-  @case ('unavailable') {
-    <cp-notice tone="error" role="alert">
-      Couldn't load this guide. Check your connection and try again.
-      <button cpButton variant="secondary" size="sm" type="button" (click)="load()">Try again</button>
-    </cp-notice>
-  }
-  @case ('ready') {
-    @if (guide(); as guide) {
-      @if (!embedded) {
-        <p class="head-links">
-          <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
-            Version history and comparison
-          </a>
-        </p>
-      }
 
-      @if (guide.workingVersion.isApproved) {
-        <!-- Editing an approved version does not change it: the approval stays with the version it was given
-             to, and saving writes a draft beside it. Said before they type, not after they save. -->
-        <cp-notice tone="neutral">
-          Version {{ baseVersion() }} is approved. Editing it writes a new version — this one keeps its approval and
-          stays exactly where it is.
-        </cp-notice>
-      }
-
-      @if (isArchived()) {
-        <cp-notice tone="warning">
-          This guide is archived, so it cannot take a new version. Bring it back before editing it.
-        </cp-notice>
-      }
-
-      @if (resumed()) {
-        <cp-notice [tone]="resumedStale() ? 'warning' : 'neutral'" role="status">
-          @if (resumedStale()) {
-            Picked up where you left off — and version {{ baseVersion() }} has been saved since you started, so your
-            changes will be applied on top of it.
-          } @else {
-            Picked up where you left off. Nothing is part of the guide until you save a new version.
-          }
-          <button cpButton variant="text" size="sm" type="button" (click)="discardDraft()">
-            Discard my unsaved changes
-          </button>
-        </cp-notice>
-      }
-
-      <!-- Autosave, reported as its own line because it answers a different question from "did my version
-           save": this one is "are my words safe if I close the tab". -->
-      <cp-notice
-        [tone]="keepState().status === 'failed' || keepState().status === 'conflict' ? 'warning' : 'neutral'"
-        [quiet]="keepState().status === 'idle'"
-        role="status"
-      >
-        @switch (keepState().status) {
-          @case ('keeping') {
-            Keeping your changes…
-          }
-          @case ('kept') {
-            Your changes are kept. They become part of the guide when you save a new version.
-          }
-          @case ('failed') {
-            Couldn't keep your changes just now — they are still on screen.
-            <button cpButton variant="text" size="sm" type="button" (click)="keepNow()">Try again</button>
-          }
-          @case ('conflict') {
-            Your unsaved copy of this guide changed somewhere else — another tab, or a version saved from it.
-            <button cpButton variant="text" size="sm" type="button" (click)="useKeptCopy()">
-              Use the copy that was kept
-            </button>
-          }
+  @switch (loadState().status) {
+    @case ('loading') {
+      <!-- The guide's form as it will arrive. The status at the top already says it is loading, once. -->
+      <cp-card>
+        <div class="loading" aria-busy="true">
+          <cp-skeleton shape="line" />
+          <cp-skeleton shape="line" [count]="4" />
+          <cp-skeleton shape="line" [count]="4" />
+        </div>
+      </cp-card>
+    }
+    @case ('not_found') {
+      <cp-notice tone="error" role="alert">This guide could not be found.</cp-notice>
+    }
+    @case ('forbidden') {
+      <cp-notice tone="warning" role="alert">
+        Editing this workspace's voice needs the Editor role. You can still read the guide's history.
+        @if (!embedded) {
+          <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">See the history</a>
         }
       </cp-notice>
+    }
+    @case ('unavailable') {
+      <cp-notice tone="error" role="alert">
+        Couldn't load this guide. Check your connection and try again.
+        <button cpButton variant="secondary" size="sm" type="button" (click)="load()">Try again</button>
+      </cp-notice>
+    }
+    @case ('ready') {
+      @if (guide(); as guide) {
+        @if (!embedded) {
+          <p class="head-links">
+            <a [routerLink]="['/', workspaceSlug, 'brand', 'style-guide', guideId, 'history']">
+              Version history and comparison
+            </a>
+          </p>
+        }
 
-      <!-- The outcome of a save, which is about the guide rather than about the draft. -->
-      @switch (saveState().status) {
-        @case ('saved') {
-          <cp-notice tone="success" role="alert">
-            Saved as version {{ savedVersionNumber() }}. It is a draft version: approving it and choosing what the
-            workspace writes with are decisions on the history screen.
+        @if (guide.workingVersion.isApproved) {
+          <!-- Editing an approved version does not change it: the approval stays with the version it was given
+             to, and saving writes a draft beside it. Said before they type, not after they save. -->
+          <cp-notice tone="neutral">
+            Version {{ baseVersion() }} is approved. Editing it writes a new version — this one keeps its approval and
+            stays exactly where it is.
           </cp-notice>
         }
-        @case ('unchanged') {
-          <cp-notice tone="neutral" role="alert"> Nothing had changed, so no new version was written. </cp-notice>
+
+        @if (isArchived()) {
+          <cp-notice tone="warning">
+            This guide is archived, so it cannot take a new version. Bring it back before editing it.
+          </cp-notice>
         }
-        @case ('rebase_needed') {
-          <cp-notice tone="warning" role="alert">
-            Someone saved a new version of this guide while you were editing, so nothing was written. Your changes are
-            still here, and they name only the parts you touched — applying them on top of the newer version keeps both.
-            <button cpButton variant="secondary" size="sm" type="button" (click)="rebase()">
-              Apply my changes to the newer version
+
+        @if (resumed()) {
+          <cp-notice [tone]="resumedStale() ? 'warning' : 'neutral'" role="status">
+            @if (resumedStale()) {
+              Picked up where you left off — and version {{ baseVersion() }} has been saved since you started, so your
+              changes will be applied on top of it.
+            } @else {
+              Picked up where you left off. Nothing is part of the guide until you save a new version.
+            }
+            <button cpButton variant="text" size="sm" type="button" (click)="discardDraft()">
+              Discard my unsaved changes
             </button>
           </cp-notice>
         }
-        @case ('unusable_sources') {
-          <cp-notice tone="error" role="alert">
-            One of the examples this guide cites can't be used any more — it may have been removed from your library.
-            Stop citing it below, then save again.
-          </cp-notice>
-        }
-        @case ('archived') {
-          <cp-notice tone="error" role="alert">
-            This guide is archived, so no version was written. Bring it back first.
-          </cp-notice>
-        }
-        @case ('limit') {
-          <cp-notice tone="error" role="alert">
-            That would take this guide past one of its limits, so nothing was written. Remove something and try again.
-          </cp-notice>
-        }
-        @case ('forbidden') {
-          <cp-notice tone="error" role="alert">Saving a version needs the Editor role in this workspace.</cp-notice>
-        }
-        @case ('not_found') {
-          <cp-notice tone="error" role="alert">
-            This guide can't be found any more, so nothing was written. Your changes are still on screen — copy anything
-            you need before leaving.
-          </cp-notice>
-        }
-        @case ('key_reused') {
-          <cp-notice tone="error" role="alert">
-            That save was already submitted with different changes. Reload the guide and try again.
-          </cp-notice>
-        }
-        @case ('invalid') {
-          <cp-notice tone="error" role="alert">
-            Something in this guide can't be saved as it stands. Check the parts you have changed.
-          </cp-notice>
-        }
-        @case ('unavailable') {
-          <cp-notice tone="error" role="alert">
-            Couldn't save a new version. Check your connection and try again.
-          </cp-notice>
-        }
-      }
 
-      @if (embedded) {
-        <ng-container *ngTemplateOutlet="editorForm" />
-      } @else {
-        <cp-card>
+        <!-- Autosave, reported as its own line because it answers a different question from "did my version
+           save": this one is "are my words safe if I close the tab". -->
+        <cp-notice
+          [tone]="keepState().status === 'failed' || keepState().status === 'conflict' ? 'warning' : 'neutral'"
+          [quiet]="keepState().status === 'idle'"
+          role="status"
+        >
+          @switch (keepState().status) {
+            @case ('keeping') {
+              Keeping your changes…
+            }
+            @case ('kept') {
+              Your changes are kept. They become part of the guide when you save a new version.
+            }
+            @case ('failed') {
+              Couldn't keep your changes just now — they are still on screen.
+              <button cpButton variant="text" size="sm" type="button" (click)="keepNow()">Try again</button>
+            }
+            @case ('conflict') {
+              Your unsaved copy of this guide changed somewhere else — another tab, or a version saved from it.
+              <button cpButton variant="text" size="sm" type="button" (click)="useKeptCopy()">
+                Use the copy that was kept
+              </button>
+            }
+          }
+        </cp-notice>
+
+        <!-- The outcome of a save, which is about the guide rather than about the draft. -->
+        @switch (saveState().status) {
+          @case ('saved') {
+            <cp-notice tone="success" role="alert">
+              Saved as version {{ savedVersionNumber() }}. It is a draft version: approving it and choosing what the
+              workspace writes with are decisions on the history screen.
+            </cp-notice>
+          }
+          @case ('unchanged') {
+            <cp-notice tone="neutral" role="alert"> Nothing had changed, so no new version was written. </cp-notice>
+          }
+          @case ('rebase_needed') {
+            <cp-notice tone="warning" role="alert">
+              Someone saved a new version of this guide while you were editing, so nothing was written. Your changes are
+              still here, and they name only the parts you touched — applying them on top of the newer version keeps
+              both.
+              <button cpButton variant="secondary" size="sm" type="button" (click)="rebase()">
+                Apply my changes to the newer version
+              </button>
+            </cp-notice>
+          }
+          @case ('unusable_sources') {
+            <cp-notice tone="error" role="alert">
+              One of the examples this guide cites can't be used any more — it may have been removed from your library.
+              Stop citing it below, then save again.
+            </cp-notice>
+          }
+          @case ('archived') {
+            <cp-notice tone="error" role="alert">
+              This guide is archived, so no version was written. Bring it back first.
+            </cp-notice>
+          }
+          @case ('limit') {
+            <cp-notice tone="error" role="alert">
+              That would take this guide past one of its limits, so nothing was written. Remove something and try again.
+            </cp-notice>
+          }
+          @case ('forbidden') {
+            <cp-notice tone="error" role="alert">Saving a version needs the Editor role in this workspace.</cp-notice>
+          }
+          @case ('not_found') {
+            <cp-notice tone="error" role="alert">
+              This guide can't be found any more, so nothing was written. Your changes are still on screen — copy
+              anything you need before leaving.
+            </cp-notice>
+          }
+          @case ('key_reused') {
+            <cp-notice tone="error" role="alert">
+              That save was already submitted with different changes. Reload the guide and try again.
+            </cp-notice>
+          }
+          @case ('invalid') {
+            <cp-notice tone="error" role="alert">
+              Something in this guide can't be saved as it stands. Check the parts you have changed.
+            </cp-notice>
+          }
+          @case ('unavailable') {
+            <cp-notice tone="error" role="alert">
+              Couldn't save a new version. Check your connection and try again.
+            </cp-notice>
+          }
+        }
+
+        @if (embedded) {
           <ng-container *ngTemplateOutlet="editorForm" />
-        </cp-card>
+        } @else {
+          <cp-card>
+            <ng-container *ngTemplateOutlet="editorForm" />
+          </cp-card>
+        }
       }
     }
   }
-}
+</cp-page-body>
 
 <ng-template #editorForm>
   <form class="editor" (submit)="$event.preventDefault()">

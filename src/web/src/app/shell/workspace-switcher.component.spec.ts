@@ -8,6 +8,7 @@ import {
   WorkspaceMembershipService,
 } from '../services/workspace-membership.service';
 import { WorkspaceSwitcherComponent } from './workspace-switcher.component';
+import { chooseOption, chosenAnswer, combobox, optionLabels } from '../testing/combobox';
 
 describe('WorkspaceSwitcherComponent', () => {
   let navigateSpy: jasmine.Spy;
@@ -66,19 +67,7 @@ describe('WorkspaceSwitcherComponent', () => {
 
   type Fixture = ComponentFixture<WorkspaceSwitcherComponent>;
 
-  function trigger(fixture: Fixture): HTMLButtonElement {
-    return fixture.nativeElement.querySelector('button[aria-haspopup="menu"]');
-  }
-
-  function rows(fixture: Fixture): HTMLButtonElement[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('[role="menu"] button'));
-  }
-
-  async function openMenu(fixture: Fixture) {
-    trigger(fixture).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-  }
+  const ID = 'cp-workspace-switcher';
 
   it('shows a loading status while memberships load', async () => {
     const fixture = await createFixture({ status: 'loading' });
@@ -100,76 +89,62 @@ describe('WorkspaceSwitcherComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('unavailable');
   });
 
-  it('shows the current workspace on a closed trigger and no menu', async () => {
+  it('shows the current workspace in a closed dropdown, named for what it does', async () => {
     const fixture = await createFixture(twoMemberships);
 
-    expect(trigger(fixture).textContent).toContain('Cozy Fall');
-    expect(trigger(fixture).getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
+    expect(chosenAnswer(fixture, ID)).toBe('Cozy Fall');
+    expect(combobox(fixture, ID).getAttribute('aria-expanded')).toBe('false');
+    expect(combobox(fixture, ID).labels?.[0]?.textContent).toContain('Switch workspace');
     // A native select's open list is painted by the OS and cannot be themed; this must not come back.
     expect(fixture.nativeElement.querySelector('select')).toBeNull();
   });
 
-  it('lists every active membership, the current one checked, then a create action', async () => {
+  it('lists every active membership, then a way to create one', async () => {
     const fixture = await createFixture(twoMemberships);
-    await openMenu(fixture);
 
-    const items = rows(fixture);
-    expect(items.length).toBe(3); // 2 memberships + "Create workspace…"
-    expect(items.map((r) => r.getAttribute('role'))).toEqual(['menuitemradio', 'menuitemradio', 'menuitem']);
-    expect(items.map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', null]);
-    expect(trigger(fixture).getAttribute('aria-expanded')).toBe('true');
-    // Focus lands on the current workspace so the arrow keys start from where the creator is.
-    expect(document.activeElement).toBe(items[0]);
+    expect(optionLabels(fixture, ID)).toEqual(['Cozy Fall', 'Weeknight', '+ Create workspace…']);
   });
 
   it('navigates to the new slug + dashboard on selection, never sending WorkspaceId anywhere', async () => {
     const fixture = await createFixture(twoMemberships);
-    await openMenu(fixture);
 
-    rows(fixture)[1].click();
-    fixture.detectChanges();
+    chooseOption(fixture, ID, 'weeknight');
 
     expect(navigateSpy).toHaveBeenCalledWith(['/', 'weeknight', 'dashboard']);
-    expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
+    expect(combobox(fixture, ID).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('shows a fallback message instead of rendering nothing when ready with zero memberships', async () => {
     const fixture = await createFixture({ status: 'ready', memberships: [] });
     expect(fixture.nativeElement.textContent).toContain('No workspaces');
-    expect(trigger(fixture)).toBeFalsy();
+    expect(fixture.nativeElement.querySelector('cp-combobox')).toBeNull();
   });
 
   it('does not navigate when re-selecting the already-current workspace', async () => {
     const fixture = await createFixture(twoMemberships);
-    await openMenu(fixture);
-
-    rows(fixture)[0].click();
-    fixture.detectChanges();
+    chooseOption(fixture, ID, 'cozy-fall');
 
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   describe('create workspace', () => {
-    async function chooseCreate(fixture: Fixture) {
-      await openMenu(fixture);
-      rows(fixture).at(-1)!.click();
-      fixture.detectChanges();
+    function chooseCreate(fixture: Fixture) {
+      chooseOption(fixture, ID, '+create');
     }
 
-    it('does not navigate when the create action is chosen, and keeps the current workspace shown', async () => {
+    it('does not navigate when the create entry is chosen, and keeps the current workspace shown', async () => {
       const fixture = await createFixture(oneMembership);
 
-      await chooseCreate(fixture);
+      chooseCreate(fixture);
 
       expect(navigateSpy).not.toHaveBeenCalled();
-      expect(trigger(fixture).textContent).toContain('Cozy Fall');
+      expect(chosenAnswer(fixture, ID)).toBe('Cozy Fall');
     });
 
-    it('opens the create-workspace dialog when the create action is chosen', async () => {
+    it('opens the create-workspace dialog when the create entry is chosen', async () => {
       const fixture = await createFixture(oneMembership);
 
-      await chooseCreate(fixture);
+      chooseCreate(fixture);
 
       expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('input[name="workspaceName"]')).toBeTruthy();

@@ -100,19 +100,13 @@
               [required]="true"
               [error]="fieldError('kind')"
             >
-              <select
-                [id]="idPrefix + '-kind-' + issue.id"
-                [name]="'kind-' + issue.id"
-                required
-                [ngModel]="kind()"
-                (ngModelChange)="kind.set(kindFromValue($event))"
-                [attr.aria-invalid]="fieldError('kind') ? 'true' : null"
-              >
-                <option value="" disabled>Say how the issue was resolved</option>
-                @for (option of resolutionKindOptions; track option) {
-                  <option [value]="option">{{ resolutionKindLabels[option] }}</option>
-                }
-              </select>
+              <cp-combobox
+                [inputId]="idPrefix + '-kind-' + issue.id"
+                [searchable]="false"
+                [options]="resolutionKindChoices"
+                [selectedId]="kind()"
+                (selectedIdChange)="kind.set(kindFromValue($event))"
+              />
             </cp-field>
 
             <cp-field

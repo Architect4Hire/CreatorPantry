@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RuntimeConfigService } from '../../core/runtime-config.service';
 import { RecipeIngredientGroup } from '../../models/recipe.models';
 import { RecipeUnitConversionComponent } from './recipe-unit-conversion.component';
+import { combobox, optionLabels } from '../../testing/combobox';
 
 const RECIPE_ID = '2a1b7c6d-0000-4000-8000-000000000001';
 const CONVERT_URL = `https://gateway.example/api/v1/workspaces/cozy-fall/recipes/${RECIPE_ID}/calculations/convert-units`;
@@ -164,8 +165,12 @@ function text(fixture: ComponentFixture<RecipeUnitConversionComponent>): string 
 }
 
 function optionTexts(fixture: ComponentFixture<RecipeUnitConversionComponent>, selectId: string): string[] {
-  const select: HTMLSelectElement = fixture.nativeElement.querySelector(`#${selectId}`);
-  return Array.from(select.options).map((option) => option.textContent?.trim() ?? '');
+  return optionLabels(fixture, selectId);
+}
+
+/** The rows of one picker's list, which is in the page whether or not it is open. */
+function optionRows(fixture: ComponentFixture<RecipeUnitConversionComponent>, selectId: string): HTMLElement[] {
+  return Array.from(fixture.nativeElement.querySelectorAll(`[id="${selectId}-listbox"] [role="option"]`));
 }
 
 describe('RecipeUnitConversionComponent', () => {
@@ -206,8 +211,13 @@ describe('RecipeUnitConversionComponent', () => {
 
   it('groups the unit pickers by dimension', async () => {
     const { fixture } = await createFixture();
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector(`#${fixture.componentInstance.fromFieldId}`);
-    const groups = Array.from(select.querySelectorAll('optgroup')).map((group) => group.label);
+    const groups = [
+      ...new Set(
+        optionRows(fixture, fixture.componentInstance.fromFieldId)
+          .map((row) => row.querySelector('.detail')?.textContent?.trim())
+          .filter((detail) => detail !== undefined),
+      ),
+    ];
 
     expect(groups).toEqual(['Weight', 'Volume', 'Temperature']);
   });
@@ -233,18 +243,19 @@ describe('RecipeUnitConversionComponent', () => {
 
   it('lists every saved line, disabling the ones that cannot fill the form and saying why', async () => {
     const { fixture } = await createFixture();
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
-      `#${fixture.componentInstance.prefillFieldId}`,
-    );
-
-    const options = Array.from(select.options);
-    expect(options.map((option) => option.textContent?.trim())).toEqual([
+    const options = optionRows(fixture, fixture.componentInstance.prefillFieldId);
+    expect(options.map((option) => option.querySelector('.label')?.textContent?.trim())).toEqual([
       'Choose a line…',
       '250 g all-purpose flour',
       '2 large eggs — no unit recorded',
       'salt, to taste — no amount recorded',
     ]);
-    expect(options.map((option) => option.disabled)).toEqual([false, false, true, true]);
+    expect(options.map((option) => option.getAttribute('aria-disabled') === 'true')).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
   });
 
   it('names a unit word CreatorPantry does not recognise instead of saying no unit was recorded', async () => {
@@ -257,12 +268,11 @@ describe('RecipeUnitConversionComponent', () => {
     ]);
     fixture.detectChanges();
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
-      `#${fixture.componentInstance.prefillFieldId}`,
+    const option = optionRows(fixture, fixture.componentInstance.prefillFieldId)[1];
+    expect(option?.querySelector('.label')?.textContent?.trim()).toBe(
+      '1 knob butter — “knob” isn’t a CreatorPantry unit',
     );
-    const option = Array.from(select.options).find((candidate) => candidate.value !== '');
-    expect(option?.textContent?.trim()).toBe('1 knob butter — “knob” isn’t a CreatorPantry unit');
-    expect(option?.disabled).toBeTrue();
+    expect(option?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('fills the amount and unit from a resolved line', async () => {
@@ -573,9 +583,7 @@ describe('RecipeUnitConversionComponent', () => {
       ),
     );
 
-    const select: HTMLSelectElement = harness.fixture.nativeElement.querySelector(
-      `#${harness.fixture.componentInstance.toFieldId}`,
-    );
+    const select = combobox(harness.fixture, harness.fixture.componentInstance.toFieldId);
     expect(select.getAttribute('aria-invalid')).toBe('true');
   });
 

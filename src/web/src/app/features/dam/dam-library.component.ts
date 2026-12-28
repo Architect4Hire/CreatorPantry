@@ -24,10 +24,12 @@ import {
   CpListShellState,
   CpMediaCardComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSearchFieldComponent,
   CpSelectFieldComponent,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { ContentChannel } from '../../models/brand-profile.models';
@@ -111,12 +113,14 @@ const FILTER_REJECTED = 'That combination of filters could not be applied. Clear
     CpListShellComponent,
     CpMediaCardComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSearchFieldComponent,
     CpSelectFieldComponent,
     CpToolbarComponent,
     DamAssetThumbnailComponent,
     DamAssetUploadComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './dam-library.component.html',
   styleUrl: './dam-library.component.scss',
@@ -166,7 +170,18 @@ export class DamLibraryComponent {
   protected readonly channelPhase = signal<ChannelPhase>('loading');
   private readonly channels = signal<readonly ContentChannel[]>([]);
 
-  protected readonly dayOptions = DAM_ASSET_DAYS;
+  protected readonly dayFilterOptions = [
+    { id: '', label: 'Any day' },
+    ...DAM_ASSET_DAYS.map((day) => ({ id: day, label: day })),
+  ];
+  protected readonly sortOptions = [
+    { id: 'RecentlyAdded', label: 'Newest first' },
+    { id: 'Title', label: 'Title' },
+  ];
+  protected readonly channelFilterOptions = computed(() => [
+    { id: '', label: 'All channels' },
+    ...this.channelOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
 
   /**
    * Which search the cards on screen belong to. Raised whenever the filters, ordering or workspace change, so
@@ -277,25 +292,19 @@ export class DamLibraryComponent {
     this.onFilterChanged({ debounced: true });
   }
 
-  protected setChannel(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
-
+  protected setChannel(value: string): void {
     this.channel.set(value === '' ? null : value);
     this.onFilterChanged();
   }
 
-  protected setDay(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
-
+  protected setDay(value: string): void {
     // An unrecognised value means no day filter rather than being sent on: the server would refuse it, and a
     // broken control should not become a 400 the creator cannot read.
     this.day.set(decodeEnum<DayOfWeek>(DAY_OF_WEEK_VALUES, value));
     this.onFilterChanged();
   }
 
-  protected setSort(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
-
+  protected setSort(value: string): void {
     // `sort` is an allow-list the server enforces too; anything else falls back to the default.
     this.sort.set(value === 'Title' ? 'Title' : 'RecentlyAdded');
     this.onFilterChanged();

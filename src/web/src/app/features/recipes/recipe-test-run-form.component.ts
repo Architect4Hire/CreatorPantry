@@ -416,13 +416,19 @@ export class RecipeTestRunFormComponent {
   readonly issueDescriptionMaxLength = ISSUE_DESCRIPTION_MAX_LENGTH;
   readonly yieldTextMaxLength = YIELD_TEXT_MAX_LENGTH;
 
-  readonly outcomeOptions = OUTCOME_ORDER.map((value) => ({ value, label: TEST_RUN_OUTCOME_LABELS[value] }));
-  readonly observationKindOptions = OBSERVATION_KIND_ORDER.map((value) => ({
-    value,
+  readonly outcomeChoices = OUTCOME_ORDER.map((value) => ({ id: value, label: TEST_RUN_OUTCOME_LABELS[value] }));
+  readonly observationKindChoices = OBSERVATION_KIND_ORDER.map((value) => ({
+    id: value,
     label: TEST_OBSERVATION_KIND_LABELS[value],
   }));
-  readonly severityOptions = SEVERITY_ORDER.map((value) => ({ value, label: TEST_ISSUE_SEVERITY_LABELS[value] }));
-  readonly ratingValues = RATING_VALUES;
+  readonly severityChoices = [
+    { id: '', label: 'Choose how badly it affects the recipe', disabled: true },
+    ...SEVERITY_ORDER.map((value) => ({ id: value, label: TEST_ISSUE_SEVERITY_LABELS[value] })),
+  ];
+  readonly ratingChoices = [
+    { id: '', label: 'Not rated' },
+    ...RATING_VALUES.map((value) => ({ id: String(value), label: `${value} of 5` })),
+  ];
   protected readonly numberText = numberText;
 
   constructor() {
@@ -545,6 +551,11 @@ export class RecipeTestRunFormComponent {
   });
 
   /** The observations an issue may point at: the ones that will actually be submitted. */
+  readonly observationLinkChoices = computed(() => [
+    { id: '', label: 'Not from a note' },
+    ...this.observationLinkOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
+
   readonly observationLinkOptions = computed(() =>
     this.observations()
       .filter((observation) => observation.text.trim().length > 0)
@@ -771,7 +782,7 @@ export class RecipeTestRunFormComponent {
     );
   }
 
-  /** Reads a `<select>`'s value as a severity, or as the unchosen empty state. */
+  /** Reads a picker's value as a severity, or as the unchosen empty state. */
   severityFromValue(value: string): TestIssueSeverity | '' {
     return SEVERITY_ORDER.find((severity) => severity === value) ?? '';
   }

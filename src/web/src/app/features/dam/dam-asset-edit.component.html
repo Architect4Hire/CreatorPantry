@@ -98,21 +98,23 @@
 
       <cp-form-section heading="What it is for">
         <cp-field label="Channel" [forId]="ids.channelKey" [error]="errorFor('channelKey')">
-          <select [id]="ids.channelKey" (change)="setText('channelKey', $event)">
-            <option value="" [selected]="form.channelKey === ''">No channel</option>
-            @for (option of channelOptions(); track option.key) {
-              <option [value]="option.key" [selected]="option.key === form.channelKey">{{ option.label }}</option>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="ids.channelKey"
+            [searchable]="false"
+            [options]="channelChoices()"
+            [selectedId]="form.channelKey"
+            (selectedIdChange)="setChannel($event)"
+          />
         </cp-field>
 
         <cp-field label="Day" [forId]="ids.day" [error]="errorFor('day')">
-          <select [id]="ids.day" (change)="setDay($event)">
-            <option value="" [selected]="form.day === null">No day</option>
-            @for (option of dayOptions; track option) {
-              <option [value]="option" [selected]="option === form.day">{{ option }}</option>
-            }
-          </select>
+          <cp-combobox
+            [inputId]="ids.day"
+            [searchable]="false"
+            [options]="dayChoices"
+            [selectedId]="form.day ?? ''"
+            (selectedIdChange)="setDay($event)"
+          />
         </cp-field>
 
         <cp-field

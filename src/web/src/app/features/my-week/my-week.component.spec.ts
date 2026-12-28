@@ -9,6 +9,7 @@ import { WorkspaceTagService } from '../../services/workspace-tag.service';
 import { QuickCaptureService } from '../../shared/quick-capture/quick-capture.service';
 import { MyWeekComponent } from './my-week.component';
 import { WEEK, fullWeek, task, week } from './my-week.fixtures';
+import { combobox } from '../../testing/combobox';
 
 const SLUG = 'sams-kitchen';
 
@@ -343,7 +344,7 @@ describe('MyWeekComponent', () => {
     await navigate(`/other-kitchen/my-week`);
 
     expect(text()).toContain('the label filter is off for now');
-    expect(root().querySelector<HTMLSelectElement>('select[name="label"]')!.disabled).toBeTrue();
+    expect(combobox(harness.fixture, 'my-week-label').disabled).toBeTrue();
     expect(root().querySelectorAll('li[data-task-id]').length).toBe(9);
   });
 

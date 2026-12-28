@@ -108,9 +108,14 @@ let cpListShellUid = 0;
         color: var(--cp-danger);
         font-size: var(--cp-font-size-sm);
       }
+      /* A scrolling box clips at its edges, so it keeps room inside them for a card that lifts under the pointer, its
+         shadow and a focus ring. The sides and the foot are given back outside; the room above stays, between the
+         heading and the content. */
       .scroll {
         position: relative;
         overflow-x: auto;
+        margin: 0 calc(-1 * var(--cp-space-3)) calc(-1 * var(--cp-space-3));
+        padding: var(--cp-space-3);
       }
       .loading-slot:empty {
         display: none;

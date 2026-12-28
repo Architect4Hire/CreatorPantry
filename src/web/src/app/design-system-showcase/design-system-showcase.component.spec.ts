@@ -414,25 +414,6 @@ describe('DesignSystemShowcaseComponent', () => {
     expect(sheet.querySelectorAll('cp-icon[data-name="warning"]').length).toBe(1);
   });
 
-  it('shows a menu select that changes its answer only when a row is picked', async () => {
-    const fixture = await createFixture();
-    const trigger = fixture.nativeElement.querySelector(
-      'cp-menu-select button[aria-haspopup="menu"]',
-    ) as HTMLButtonElement;
-
-    expect(trigger.textContent).toContain('Cozy Fall Kitchen');
-
-    trigger.click();
-    fixture.detectChanges();
-    const rows = Array.from(
-      fixture.nativeElement.querySelectorAll('cp-menu-select [role="menu"] button'),
-    ) as HTMLButtonElement[];
-    rows[1].click();
-    fixture.detectChanges();
-
-    expect(trigger.textContent).toContain('Weeknight Suppers');
-  });
-
   it('shows an overflow menu in a card’s corner that says what was chosen and returns focus to its button', async () => {
     const fixture = await createFixture();
     const trigger = fixture.nativeElement.querySelector(

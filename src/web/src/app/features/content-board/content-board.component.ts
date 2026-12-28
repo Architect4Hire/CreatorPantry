@@ -22,10 +22,12 @@ import {
   CpListShellComponent,
   CpListShellState,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSelectFieldComponent,
   CpSkeletonComponent,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -93,6 +95,7 @@ const SKELETON_CARDS: readonly number[] = [3, 2, 1, 2];
     CpFieldComponent,
     CpListShellComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSelectFieldComponent,
     CpSkeletonComponent,
@@ -100,6 +103,7 @@ const SKELETON_CARDS: readonly number[] = [3, 2, 1, 2];
     ContentBoardCardComponent,
     ContentCardCreateDialogComponent,
     ContentCardMoveDialogComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './content-board.component.html',
   styleUrl: './content-board.component.scss',
@@ -138,7 +142,14 @@ export class ContentBoardComponent {
     column,
     cards: Array.from({ length: SKELETON_CARDS[index % SKELETON_CARDS.length] }),
   }));
-  protected readonly days = CONTENT_BOARD_DAYS;
+  protected readonly dayFilterOptions = [
+    { id: '', label: 'Any weekday' },
+    ...CONTENT_BOARD_DAYS.map((day) => ({ id: day, label: day })),
+  ];
+  protected readonly channelFilterOptions = computed(() => [
+    { id: '', label: 'All channels' },
+    ...this.channelOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
   protected readonly cardNouns: readonly [string, string] = ['card', 'cards'];
   protected readonly errorMessage = COULD_NOT_LOAD;
 
@@ -223,12 +234,12 @@ export class ContentBoardComponent {
 
   // ---- Filters ----
 
-  protected setChannel(event: Event): void {
-    this.setFilter({ channel: valueOf(event) || null });
+  protected setChannel(value: string): void {
+    this.setFilter({ channel: value || null });
   }
 
-  protected setDay(event: Event): void {
-    this.setFilter({ day: (valueOf(event) || null) as ContentBoardDay | null });
+  protected setDay(value: string): void {
+    this.setFilter({ day: (value || null) as ContentBoardDay | null });
   }
 
   protected setDate(event: Event): void {
@@ -373,5 +384,5 @@ export class ContentBoardComponent {
 function valueOf(event: Event): string {
   const target = event.target;
 
-  return target instanceof HTMLSelectElement || target instanceof HTMLInputElement ? target.value : '';
+  return target instanceof HTMLInputElement ? target.value : '';
 }

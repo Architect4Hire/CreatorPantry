@@ -69,6 +69,22 @@ Every signed-in page sits in one frame, and the app shell owns it. `AppShellComp
 
 `scripts/check-page-contract.mjs` runs first in `npm test`. Its `frame` rule follows every route the shell mounts to its component's stylesheet and fails when a `:host` rule sets `padding`, `margin`, `width` or `max-width`. Sign-in, sign-up and confirm-email sit outside the shell and are not in the frame; the public pages have a frame of their own ("The public page"). The rest of what it holds a page to is under "What the build checks".
 
+### The head stays, the page body scrolls
+
+A page is two parts: its `cp-page-head`, and everything under it inside one `cp-page-body`. On a screen at least
+`901px` wide and `40rem` tall the head stays where it is and the body scrolls in the space left, with its scrollbar
+at the window's edge. On a smaller or shorter screen, at 200% zoom and on paper, the page scrolls as a whole, so a
+tall head never leaves a slot too small to read in.
+
+- **A page shown inside another has no scroll box.** Where the head is left out because a step or a drawer hosts the
+  page, the body takes `[scrolls]="false"` on the same condition and takes no part in the layout.
+- **It is a block, unless `stacked`.** A page whose `:host` spaces its parts with a grid gap marks the body
+  `stacked`, which takes that gap.
+- **Inside the box the top bar is not there.** `--cp-topbar-height` is nothing within it, so a sticky part and a
+  `scroll-margin-top` measured from the token are right without a change. A value worked out from it on `:host` is
+  declared on `cp-page-body` as well.
+- **A page with drag lists marks the body `cdkScrollable`**, so a drag near its edge scrolls it.
+
 ### On a phone
 
 A phone is not the main way CreatorPantry is used, but everything a creator does at a desk must still be possible
@@ -174,7 +190,7 @@ Some libraries are sorted before they are listed: every thing in them is in exac
 
 ### A card for one thing in a library
 
-`CpMediaCardComponent` is one thing shown by its picture. The picture is the feature's own component, projected, because the feature authorises and loads it; where there is none a drawn panel holds the same 4:3 shape, so a row of cards stays even. Hovering or focusing the title leans the picture in a little inside its rounded frame — the card answers its link without becoming one — and under reduced motion it stays still. The title is the link and the card is not: one link named by the title is what a screen reader should find. Facts go inline under the badges, and an action that does not open the thing goes last.
+`CpMediaCardComponent` is one thing shown by its picture. The picture is the feature's own component, projected, because the feature authorises and loads it; where there is none a drawn panel holds the same 4:3 shape, so a row of cards stays even. Hovering or focusing the title leans the picture in a little inside its rounded frame — the card answers its link — and under reduced motion it stays still. The whole card presses the title’s link and lifts under the pointer (`cp-card`’s `interactive` look, still under reduced motion), with `[cpMediaCardActions]` above it and pressed as themselves. The title is still the only link: one link named by the title is what a screen reader should find. Facts go inline under the badges, and an action that does not open the thing goes last.
 
 What goes in each slot is the same on every library, so a creator who has read one card can read them all:
 
@@ -226,7 +242,7 @@ Term-and-value pairs are a `<dl>` with `cpFacts`, one `<div cpFact label="…">`
 
 ### Search and filters in a toolbar
 
-A library's toolbar holds `cp-search-field` and `cp-select-field`, each around the page's own native control. Their labels are announced and not shown: the placeholder, the first option and the toolbar's place on the page already say what each is, and four visible labels above a row of four small controls is noise. That is a property of a toolbar, not a licence — a field in a form still shows its label through `CpFieldComponent`. The one exception in a form is a field its place already names: a recipe's method step, whose number stands in a gutter beside it, takes `labelHidden`, so "Step 3" is still its accessible name and its error and required state are wired as for any field. The control itself is drawn the same in both places — edge, fill, focus ring and a select's drawn caret come from one library sheet, `native-control.css`, that `cp-field` and both toolbar fields load — so only the size differs: 40px in a toolbar, a form field's own height in a form.
+A search in a toolbar's search slot has a line to itself and is up to `32rem` long, with the filters and the sort on the line below. A library's toolbar holds `cp-search-field` around the page's own search input and `cp-select-field` around a `cp-combobox`. Their labels are announced and not shown: the placeholder, the chosen answer and the toolbar's place on the page already say what each is, and four visible labels above a row of four small controls is noise. That is a property of a toolbar, not a licence — a field in a form still shows its label through `CpFieldComponent`. The one exception in a form is a field its place already names: a recipe's method step, whose number stands in a gutter beside it, takes `labelHidden`, so "Step 3" is still its accessible name and its error and required state are wired as for any field. The control itself is drawn the same in both places — edge, fill and focus ring come from one library sheet, `native-control.scss`, that `cp-field` and both toolbar fields load — so only the size differs: 40px in a toolbar, a form field's own height in a form.
 
 ### The steps of a flow
 
@@ -252,23 +268,30 @@ A form says what is wrong in two places, and they are one stream of messages: th
 
 The summary is presentation only. Which issues exist, what each is called and what selecting one does are the form's, which is also why it takes `labelOf` rather than reading labels from anywhere.
 
-### A chip or a select
+### A chip or a dropdown
 
 A filter in a toolbar is one of two controls, and what decides is how many answers it has and where they come from.
 
 **A chip** (`button[cpChip]` in a `[cpChipGroup]`) is for a filter with a few fixed answers that the creator should see all at once: a recipe's status, "Mine", Active or Archived. Every answer is on screen, the ones in force are visibly on, and changing one is a single press. A chip says it is on with `aria-pressed`, a border, a fill and a heavier label, so the state is never colour alone. The group is named by its `label`, which is announced and not shown, for the same reason a toolbar field's is. Whether one chip may be on or several is the page's rule: the chip takes `pressed` and leaves `(click)` to the page.
 
-**A select** (`cp-select-field`) is for everything else: a filter with more answers than fit in a row, answers read from the server (channels), a filter where "any" is the usual state, and every sort. A row of twelve chips is a wall, and a chip for a channel that has not loaded yet is a control that appears late.
+**A dropdown** (`cp-combobox` in `cp-select-field`) is for everything else: a filter with more answers than fit in a row, answers read from the server (channels), a filter where "any" is the usual state, and every sort. A row of twelve chips is a wall, and a chip for a channel that has not loaded yet is a control that appears late.
 
 Chips are not tabs, not a choice in a form (`CpChoiceGroupComponent`) and not a badge that can be clicked. A chip never navigates and never removes itself.
 
-### A menu select or a select
+### One dropdown
 
-A native `<select>` is the right control for a field in a form and a filter in a toolbar (`cp-field`, `cp-select-field`): it is accessible everywhere, and on a phone it opens the system picker. Its open list is the operating system's, though, so its hover and selected rows come out in the OS's blue in both themes and no stylesheet can change them.
+Every choice from a list is `cp-combobox`: a form field (inside `cp-field`), a toolbar filter or sort (inside `cp-select-field`) and the sidebar's workspace switcher. There is no native `<select>` and no second dropdown component. A native select's open list is painted by the operating system, in the OS's colours, shape and type, so it differs between browsers and between themes and no stylesheet can change it.
 
-`cp-menu-select` is for a choice that sits on a surface the creator looks at all day and whose open list should read as part of the product — the sidebar's workspace switcher. It is drawn like the library's native controls (edge, fill, hover edge, focus ring, a caret that turns over) and opens a card of rows that hover and select in the sheet's own tokens; the chosen row has a fill, a heavier label and a ✓, so it is never told by colour alone. What the menu does rather than chooses ("Create workspace…") is an `actions` entry below a divider, not an option. It is controlled — the page owns `value` — and a feature draws no listbox, popup menu or dropdown of its own.
+Typing is the one thing that varies, and the length of the list decides it:
 
-`cp-overflow-menu` is for the extras of a card that are optional and not its point — a brief to attach to a step, the settings of a run — behind one three-dot button in the card's top-right corner, placed by `cp-topic-card`'s `[cpTopicCardMenu]` slot. A step asks everyone the same few things and puts anything else here, so the page holds what it asks and nothing that has to be marked optional; an extra that has been used shows on the page (a brief that is attached is a line with Change and Remove), so it is never something hidden in a drawer and forgotten. Each item does something — usually opens a `cp-drawer` — rather than choosing a value, which is `cp-menu-select`'s. The button is named by its `label` because three dots say nothing, and the menu returns focus to it before it says which item was picked, so a drawer the item opens gives focus back there. It draws nothing when it has no items, and a feature draws no ellipsis button or popup of its own.
+- **A short list** takes `[searchable]="false"`. Nothing can be typed into it, a phone opens no keyboard, a click, `Space` or `Enter` opens it, and typing a letter jumps to the next answer that starts with it.
+- **A long list** — units, ingredients, recipe steps and lines, a vocabulary of cuisines — stays searchable, so typing filters it.
+
+Both look and behave the same otherwise: the list opens on the chosen answer, marks it with a fill, a heavier label and a ✓, lies above any card, drawer or dialog, and flips upward when there is no room below. On a phone it is this list, not the system picker.
+
+A choice the page owns binds `[selectedId]` and `(selectedIdChange)`: the box shows the answer the page passes back, so a refused change leaves the old one showing. An entry that does something rather than being a value ("+ Create workspace…") is the list's last option, and the page passes the old answer back. An answer a form needs none of ("No channel", "All channels") is an option with an empty id, not an empty box.
+
+`cp-overflow-menu` is for the extras of a card that are optional and not its point — a brief to attach to a step, the settings of a run — behind one three-dot button in the card's top-right corner, placed by `cp-topic-card`'s `[cpTopicCardMenu]` slot. A step asks everyone the same few things and puts anything else here, so the page holds what it asks and nothing that has to be marked optional; an extra that has been used shows on the page (a brief that is attached is a line with Change and Remove), so it is never something hidden in a drawer and forgotten. Each item does something — usually opens a `cp-drawer` — rather than choosing a value, which is a dropdown's. The button is named by its `label` because three dots say nothing, and the menu returns focus to it before it says which item was picked, so a drawer the item opens gives focus back there. It draws nothing when it has no items, and a feature draws no ellipsis button or popup of its own.
 
 ### A sheet to read down
 
@@ -602,8 +625,10 @@ Before anything else about a new page, say which of the three shapes it is — a
 | `frame` | a routed page's `:host` sets `padding`, `margin`, `width`, `max-width` or their logical forms | the shell's frame, and `data: { pageWidth }` on the route |
 | `one-h1` | any template renders an `<h1>` | `cp-page-head`, which prints the one `h1` |
 | `page-head` | a routed page has no `cp-page-head` or renders a `<header>`; a stylesheet styles `.page-head`, `.page-header`, `.page-title`, `.back`, `.breadcrumb`, or an icon tile or head picture of its own (`.page-icon`, `.head-icon`, `.title-icon`, `.head-media`, `.page-media`, `.title-media`) | `cp-page-head` and `a[cpBackLink]` |
+| `page-body` | a routed page has a `cp-page-head` and no `cp-page-body` | `cp-page-body` around everything under the head |
 | `card-grid` | a stylesheet styles `.grid`, `.card-grid` or `.cards`, or lays out a `repeat(auto-fill, …)` or `repeat(auto-fit, …)` grid | `ul[cpCardGrid]`; `cp-field-row` for short fields; `dl[cpFacts]` for terms and values |
 | `facts` | a stylesheet styles `.facts` or `.fact` | `dl[cpFacts]` of `div[cpFact]` |
+| `native-select` | any template in the application — sign-in and the showcase included — renders a `<select>` | `cp-combobox`, in `cp-field` or `cp-select-field` ("One dropdown") |
 | `toolbar-field` | a stylesheet styles `.search-field`, `.select-field` or `input[type=search]`; a search input sits outside both `cp-search-field` and `cp-field` | `cp-search-field` and `cp-select-field` in a toolbar; `cp-field` where the search has a visible label |
 | `board` | a stylesheet styles `.board`, `.board-column`, `.lane`, `.lanes` or `.kanban` | `cp-board-column` inside `[cpBoard]` |
 | `stepper` | a stylesheet styles `.step-list`, `.steps` or `.stepper` | `cp-stepper` |

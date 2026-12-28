@@ -36,11 +36,13 @@ import {
   CpListShellComponent,
   CpListShellState,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSearchFieldComponent,
   CpSelectFieldComponent,
   CpSkeletonComponent,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -152,6 +154,7 @@ const skeletons = (count: number): readonly unknown[] => Array.from({ length: co
     CpFactsComponent,
     CpListShellComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSearchFieldComponent,
     CpSelectFieldComponent,
@@ -159,6 +162,7 @@ const skeletons = (count: number): readonly unknown[] => Array.from({ length: co
     CpToolbarComponent,
     MyWeekCardComponent,
     MyWeekMoveDialogComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './my-week.component.html',
   styleUrl: './my-week.component.scss',
@@ -406,8 +410,16 @@ export class MyWeekComponent {
     this.navigate({ priority: this.filters().highOnly ? null : 'high' });
   }
 
-  protected setLabel(event: Event): void {
-    this.navigate({ label: valueOf(event) || null });
+  protected readonly labelFilterOptions = computed(() => {
+    const labels = this.labelsState();
+    return [
+      { id: '', label: 'Any label' },
+      ...(labels.status === 'found' ? labels.labels.map((label) => ({ id: label.id, label: label.name })) : []),
+    ];
+  });
+
+  protected setLabel(value: string): void {
+    this.navigate({ label: value || null });
   }
 
   protected setView(view: MyWeekView): void {
@@ -800,7 +812,7 @@ function readQuery(params: ParamMap): Query {
 function valueOf(event: Event): string {
   const target = event.target;
 
-  return target instanceof HTMLSelectElement || target instanceof HTMLInputElement ? target.value : '';
+  return target instanceof HTMLInputElement ? target.value : '';
 }
 
 /** What the last kept change can be taken back with. */

@@ -302,6 +302,36 @@ describe('CpMediaCardComponent', () => {
     expect(getComputedStyle(link).outlineStyle).toBe('solid');
   });
 
+  /** What a press at the middle of `target` would land on. */
+  const pressedAt = (target: Element): Element | null => {
+    target.scrollIntoView({ block: 'center' });
+    const box = target.getBoundingClientRect();
+    return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  };
+
+  it('opens the thing from anywhere on the card, through the one title link', () => {
+    mount((h) => {
+      h.picture.set(true);
+      h.badge.set(true);
+    });
+    const link = el.querySelector('.title a')!;
+
+    for (const part of ['.picture', '.badge', '.fact']) {
+      expect(pressedAt(el.querySelector(part)!))
+        .withContext(part)
+        .toBe(link);
+    }
+    expect(el.querySelectorAll('a').length).toBe(1);
+    expect(el.querySelector('cp-card')!.classList).toContain('cp-card--interactive');
+  });
+
+  it('leaves an action to be pressed as itself', () => {
+    mount((h) => h.action.set(true));
+    const action = el.querySelector('.action')!;
+
+    expect(pressedAt(action)).toBe(action);
+  });
+
   it('does not let one long unbroken title widen the card', () => {
     mount((h) => h.title.set('Supercalifragilisticexpialidocious'.repeat(4)));
     expect(el.querySelector('cp-media-card')!.getBoundingClientRect().width).toBeLessThanOrEqual(320);

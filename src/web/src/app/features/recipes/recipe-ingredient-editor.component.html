@@ -208,31 +208,25 @@
 
                     @if (row.ingredientCandidates.length > 0) {
                       <cp-field [label]="'Which ingredient?'" [forId]="'ingredient-pick-' + row.key">
-                        <select
-                          [id]="'ingredient-pick-' + row.key"
-                          [name]="'ingredientPick' + row.key"
-                          (change)="onIngredientChoiceSelected(group.key, row.key, $any($event.target).value)"
-                        >
-                          <option value="">— choose or leave unmatched —</option>
-                          @for (candidate of row.ingredientCandidates; track candidate.ingredientId) {
-                            <option [value]="candidate.ingredientId">{{ candidate.canonicalName }}</option>
-                          }
-                        </select>
+                        <cp-combobox
+                          [inputId]="'ingredient-pick-' + row.key"
+                          [searchable]="false"
+                          [options]="ingredientPickChoices(row)"
+                          [selectedId]="''"
+                          (selectedIdChange)="onIngredientChoiceSelected(group.key, row.key, $event)"
+                        />
                       </cp-field>
                     }
 
                     @if (row.unitCandidates.length > 0) {
                       <cp-field [label]="'Which unit?'" [forId]="'unit-pick-' + row.key">
-                        <select
-                          [id]="'unit-pick-' + row.key"
-                          [name]="'unitPick' + row.key"
-                          (change)="onUnitChoiceSelected(group.key, row.key, $any($event.target).value)"
-                        >
-                          <option value="">— choose or leave unmatched —</option>
-                          @for (candidate of row.unitCandidates; track candidate.measurementUnitId) {
-                            <option [value]="candidate.measurementUnitId">{{ candidate.displayName }}</option>
-                          }
-                        </select>
+                        <cp-combobox
+                          [inputId]="'unit-pick-' + row.key"
+                          [searchable]="false"
+                          [options]="unitPickChoices(row)"
+                          [selectedId]="''"
+                          (selectedIdChange)="onUnitChoiceSelected(group.key, row.key, $event)"
+                        />
                       </cp-field>
                     }
 
@@ -314,16 +308,13 @@
                         <!-- Scaling takes the column's full width; Optional sits on the line below it. -->
                         <div class="row-toggles">
                           <cp-field label="Scaling" [forId]="'row-scaling-' + row.key">
-                            <select
-                              [id]="'row-scaling-' + row.key"
-                              [name]="'rowScaling' + row.key"
-                              [ngModel]="row.scalingBehavior"
-                              (ngModelChange)="updateRow(group.key, row.key, { scalingBehavior: $event })"
-                            >
-                              @for (option of scalingOptions; track option.value) {
-                                <option [value]="option.value">{{ option.label }}</option>
-                              }
-                            </select>
+                            <cp-combobox
+                              [inputId]="'row-scaling-' + row.key"
+                              [searchable]="false"
+                              [options]="scalingChoices"
+                              [selectedId]="row.scalingBehavior"
+                              (selectedIdChange)="setScaling(group.key, row.key, $event)"
+                            />
                           </cp-field>
                           <cp-checkbox
                             label="Optional"

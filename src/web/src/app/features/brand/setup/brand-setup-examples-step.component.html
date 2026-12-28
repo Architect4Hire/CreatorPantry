@@ -14,11 +14,13 @@
     <!-- Only for an example in the creator's voice: "doesn't sound like me" is filed on its own. -->
     @if (!notMine()) {
       <cp-field label="What kind of writing is it?" forId="cp-examples-writing">
-        <select id="cp-examples-writing" (change)="chooseWriting($event)">
-          @for (choice of writingChoices; track choice.key) {
-            <option [value]="choice.key" [selected]="choice.key === writing()">{{ choice.label }}</option>
-          }
-        </select>
+        <cp-combobox
+          inputId="cp-examples-writing"
+          [searchable]="false"
+          [options]="writingOptions"
+          [selectedId]="writing()"
+          (selectedIdChange)="chooseWriting($event)"
+        />
       </cp-field>
     }
 

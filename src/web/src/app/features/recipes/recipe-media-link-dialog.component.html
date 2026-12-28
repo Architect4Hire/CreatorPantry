@@ -57,12 +57,12 @@
 
         @if (selectedRole() === 'Step') {
           <cp-field label="Which step?" [forId]="ids.step" [required]="true" [error]="errorFor('instructionStepId')">
-            <select [id]="ids.step" [value]="stepId()" (change)="setStep($event)">
-              <option value="">Choose a step</option>
-              @for (step of stepOptions(); track step.id) {
-                <option [value]="step.id" [selected]="step.id === stepId()">{{ step.label }}</option>
-              }
-            </select>
+            <cp-combobox
+              [inputId]="ids.step"
+              [options]="stepChoices()"
+              [selectedId]="stepId()"
+              (selectedIdChange)="setStep($event)"
+            />
           </cp-field>
         }
 
@@ -108,13 +108,13 @@
                 [required]="true"
                 [error]="errorFor('versionNumber')"
               >
-                <select [id]="ids.version" (change)="setPinVersion($event)">
-                  @for (number of versionNumbers(); track number) {
-                    <option [value]="number" [selected]="number === pinVersion()">
-                      Version {{ number }}{{ $first ? ' (current)' : '' }}
-                    </option>
-                  }
-                </select>
+                <cp-combobox
+                  [inputId]="ids.version"
+                  [searchable]="false"
+                  [options]="versionChoices()"
+                  [selectedId]="'' + (pinVersion() ?? '')"
+                  (selectedIdChange)="setPinVersion($event)"
+                />
               </cp-field>
             }
           }

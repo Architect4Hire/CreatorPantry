@@ -15,6 +15,7 @@ import {
   RecipeIngredientEditorComponent,
   toEditableGroups,
 } from './recipe-ingredient-editor.component';
+import { optionLabels as offeredLabels } from '../../testing/combobox';
 
 async function createFixture(): Promise<ComponentFixture<RecipeIngredientEditorComponent>> {
   await TestBed.configureTestingModule({
@@ -815,9 +816,9 @@ describe('RecipeIngredientEditorComponent', () => {
     openEveryLine(fixture);
 
     const groupKey = fixture.componentInstance.groups()[0].key;
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[id^="ingredient-pick-"]');
-    expect(select).toBeTruthy();
-    expect(select.options.length).toBe(3); // placeholder + two candidates
+    const picker: HTMLInputElement = fixture.nativeElement.querySelector('input[id^="ingredient-pick-"]');
+    expect(picker).toBeTruthy();
+    expect(offeredLabels(fixture, picker.id).length).toBe(3); // placeholder + two candidates
     expect(fixture.componentInstance.groups()[0].ingredients[0].ingredientId).toBeNull(); // nothing auto-chosen
 
     fixture.componentInstance.onIngredientChoiceSelected(groupKey, 'row1', 'ing2');
@@ -913,9 +914,8 @@ describe('RecipeIngredientEditorComponent', () => {
     fixture.detectChanges();
     openEveryLine(fixture);
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[id^="row-scaling-"]');
-    const optionLabels = Array.from(select.options).map((option) => option.textContent);
-    expect(optionLabels).toContain('Fixed amount (e.g. garnish)');
+    const picker: HTMLInputElement = fixture.nativeElement.querySelector('input[id^="row-scaling-"]');
+    expect(offeredLabels(fixture, picker.id)).toContain('Fixed amount (e.g. garnish)');
   });
 
   it('opens the paste-and-parse dialog from the toolbar', async () => {

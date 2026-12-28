@@ -13,6 +13,7 @@ import { FakeContentBoardService, boardCard } from '../../services/content-board
 import { ContentBoardService } from '../../services/content-board.service';
 import { ContentBoardComponent } from './content-board.component';
 import { BOARD_PAGE_SIZE } from './content-board-state';
+import { chooseOption, chosenAnswer, combobox, optionLabels } from '../../testing/combobox';
 
 const SLUG = 'cozy-fall';
 const OTHER_SLUG = 'other-kitchen';
@@ -104,12 +105,10 @@ describe('ContentBoardComponent', () => {
     Array.from(within.querySelectorAll('button')).find(
       (each) => each.getAttribute('aria-label') === name || each.textContent?.trim() === name,
     )!;
-  const select = (id: string): HTMLSelectElement => root().querySelector(`#${id}`)!;
 
-  function choose(control: HTMLSelectElement, value: string): void {
-    control.value = value;
-    control.dispatchEvent(new Event('change'));
-  }
+  /** The page as the combobox helpers see it: it is read again after every press. */
+  const page = () => ({ nativeElement: root(), detectChanges: () => harness.detectChanges() });
+  const choose = (inputId: string, optionId: string): void => chooseOption(page(), inputId, optionId);
 
   /** Drop a card as the drag library reports it: the list it left, the list it landed in, and where. */
   async function drop(
@@ -312,8 +311,8 @@ describe('ContentBoardComponent', () => {
     it('draw the date as tall as the selects beside it, with its bottom on their line', async () => {
       await mount();
 
-      const channel = root().querySelector<HTMLElement>('select[name="channel"]')!.getBoundingClientRect();
-      const day = root().querySelector<HTMLElement>('select[name="day"]')!.getBoundingClientRect();
+      const channel = combobox(page(), 'content-board-channel').getBoundingClientRect();
+      const day = combobox(page(), 'content-board-day').getBoundingClientRect();
       const date = root().querySelector<HTMLElement>('#content-board-date')!.getBoundingClientRect();
       expect(date.height).toBeCloseTo(channel.height, 0);
       expect(date.height).toBeCloseTo(day.height, 0);
@@ -336,7 +335,7 @@ describe('ContentBoardComponent', () => {
       await mount();
       server.lists.length = 0;
 
-      choose(root().querySelector('select[name="channel"]')!, 'instagram');
+      choose('content-board-channel', 'instagram');
       await settle();
 
       expect(TestBed.inject(Router).url).toBe(`/${SLUG}/content-board?channel=instagram`);
@@ -352,9 +351,7 @@ describe('ContentBoardComponent', () => {
     it('offer every channel the catalogue lists, by name', async () => {
       await mount();
 
-      const options = Array.from(root().querySelectorAll('select[name="channel"] option')).map(
-        (each) => each.textContent,
-      );
+      const options = optionLabels(page(), 'content-board-channel');
       expect(options).toEqual(['All channels', 'Instagram', 'Blog', 'Vine']);
     });
 
@@ -379,7 +376,7 @@ describe('ContentBoardComponent', () => {
       await mount();
 
       expect(text()).toContain("Channel names couldn't be loaded");
-      expect((root().querySelector('select[name="channel"]') as HTMLSelectElement).disabled).toBe(true);
+      expect(combobox(page(), 'content-board-channel').disabled).toBe(true);
       expect(titles('To do')).toEqual(['Soda bread', 'Ramen']);
       // The key stands in for the name it could not read.
       expect(cardEl('a').textContent).toContain('instagram');
@@ -410,19 +407,16 @@ describe('ContentBoardComponent', () => {
 
       const dialog = root().querySelector('[role="dialog"]')!;
       expect(dialog.querySelector('h2')!.textContent).toBe('Move “Soda bread”');
-      expect(select('content-card-move-column').value).toBe('ToDo');
-      expect(Array.from(select('content-card-move-column').options).map((each) => each.textContent)).toEqual([
+      expect(chosenAnswer(page(), 'content-card-move-column')).toBe('To do');
+      expect(optionLabels(page(), 'content-card-move-column')).toEqual([
         'To do',
         'In process',
         'Ready for review',
         'Approved',
       ]);
       // Where it is now: before Ramen. The card itself is not offered as a place.
-      expect(Array.from(select('content-card-move-place').options).map((each) => each.textContent)).toEqual([
-        'Before “Ramen”',
-        'At the bottom',
-      ]);
-      expect(select('content-card-move-place').value).toBe('b');
+      expect(optionLabels(page(), 'content-card-move-place')).toEqual(['Before “Ramen”', 'At the bottom']);
+      expect(chosenAnswer(page(), 'content-card-move-place')).toBe('Before “Ramen”');
       // A note belongs to a change of column, and there is not one yet.
       expect(root().querySelector('#content-card-move-note')).toBeNull();
     });
@@ -432,13 +426,11 @@ describe('ContentBoardComponent', () => {
       button('Move Soda bread').click();
       await settle();
 
-      select('content-card-move-column').value = 'InProcess';
-      select('content-card-move-column').dispatchEvent(new Event('change'));
+      choose('content-card-move-column', 'InProcess');
       await settle();
-      expect(select('content-card-move-place').value).toBe('');
+      expect(chosenAnswer(page(), 'content-card-move-place')).toBe('At the bottom');
 
-      select('content-card-move-place').value = 'c';
-      select('content-card-move-place').dispatchEvent(new Event('change'));
+      choose('content-card-move-place', 'c');
       const note = root().querySelector<HTMLTextAreaElement>('#content-card-move-note')!;
       note.value = 'Shoot booked';
       note.dispatchEvent(new Event('input'));
@@ -470,8 +462,7 @@ describe('ContentBoardComponent', () => {
       button('Move Ramen').click();
       await settle();
 
-      select('content-card-move-place').value = 'a';
-      select('content-card-move-place').dispatchEvent(new Event('change'));
+      choose('content-card-move-place', 'a');
       await settle();
       button('Move card').click();
       await settle();
@@ -519,8 +510,7 @@ describe('ContentBoardComponent', () => {
 
       button('Move Soda bread').click();
       await settle();
-      select('content-card-move-column').value = 'ToDo';
-      select('content-card-move-column').dispatchEvent(new Event('change'));
+      choose('content-card-move-column', 'ToDo');
       await settle();
 
       expect(root().querySelector('[role="dialog"]')!.textContent).toContain('including the ones not shown yet');
@@ -688,7 +678,7 @@ describe('ContentBoardComponent', () => {
       await mount();
       await openForm();
 
-      const options = Array.from(select('content-card-create-channel').options).map((each) => each.textContent);
+      const options = optionLabels(page(), 'content-card-create-channel');
       expect(options).toEqual(['No channel in particular', 'Instagram', 'Blog']);
     });
 

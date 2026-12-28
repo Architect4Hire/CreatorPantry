@@ -81,19 +81,14 @@
       @if (changing()) {
         <div class="picker" [id]="selectId + '-wrap'">
           <cp-field label="Guide for this piece" [forId]="selectId" hint="Applies to this piece only.">
-            <select #guideSelect [id]="selectId" [value]="selectValue()" (change)="onSelect($event)">
-              <option value="default">{{ defaultLabel() }}</option>
-              @for (choice of otherChoices(); track choiceKey(choice)) {
-                <option [value]="choiceKey(choice)">
-                  {{ choice.name }}, version {{ choice.versionNumber
-                  }}{{ choice.isStale ? ' (may be out of date)' : '' }}
-                </option>
-              }
-              <option value="none">No brand voice</option>
-              @if (unavailableKey(); as missing) {
-                <option [value]="missing" disabled>A guide that is no longer available</option>
-              }
-            </select>
+            <cp-combobox
+              #guideSelect
+              [inputId]="selectId"
+              [searchable]="false"
+              [options]="guideOptions()"
+              [selectedId]="selectValue()"
+              (selectedIdChange)="onSelect($event)"
+            />
           </cp-field>
         </div>
       }

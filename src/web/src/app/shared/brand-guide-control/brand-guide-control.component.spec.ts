@@ -8,6 +8,7 @@ import {
   BrandGuideSelection,
 } from '../../models/brand-guide-control.models';
 import { BrandGuideControlComponent } from './brand-guide-control.component';
+import { chooseOption, optionLabels } from '../../testing/combobox';
 
 function guide(overrides: Partial<BrandGuideChoice> = {}): BrandGuideChoice {
   return { guideId: 'g1', name: 'Warm kitchen voice', versionNumber: 3, isStale: false, ...overrides };
@@ -148,14 +149,14 @@ describe('BrandGuideControlComponent', () => {
     it('keeps the picker closed until asked, with aria-expanded to say so', async () => {
       const host = await render({ choices: [other] });
 
-      expect(host.querySelector('select')).toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).toBeNull();
       expect(changeButton(host).getAttribute('aria-expanded')).toBe('false');
 
       changeButton(host).click();
       fixture.detectChanges();
 
       expect(changeButton(host).getAttribute('aria-expanded')).toBe('true');
-      expect(host.querySelector('select')).not.toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).not.toBeNull();
     });
 
     it('labels the select and lists default, other guides, and no brand voice', async () => {
@@ -163,9 +164,9 @@ describe('BrandGuideControlComponent', () => {
       changeButton(host).click();
       fixture.detectChanges();
 
-      const select = host.querySelector('select')!;
-      const label = host.querySelector(`label[for="${select.id}"]`);
-      const options = [...select.options].map((o) => o.textContent?.replace(/\s+/g, ' ').trim());
+      const box = host.querySelector('input[role="combobox"]')!;
+      const label = host.querySelector(`label[for="${box.id}"]`);
+      const options = optionLabels(fixture, box.id);
 
       expect(label?.textContent).toContain('Guide for this piece');
       expect(options).toEqual([
@@ -183,13 +184,11 @@ describe('BrandGuideControlComponent', () => {
 
       changeButton(host).click();
       fixture.detectChanges();
-      const select = host.querySelector('select')!;
-      select.value = 'g2@2';
-      select.dispatchEvent(new Event('change'));
+      chooseOption(fixture, host.querySelector('input[role="combobox"]')!.id, 'g2@2');
       fixture.detectChanges();
 
       expect(events).toEqual(['ack:false', { kind: 'override', guideId: 'g2', versionNumber: 2 }]);
-      expect(host.querySelector('select')).toBeNull();
+      expect(host.querySelector('input[role="combobox"]')).toBeNull();
     });
 
     it('emits the no-guide and default choices', async () => {
@@ -200,9 +199,9 @@ describe('BrandGuideControlComponent', () => {
       for (const value of ['none', 'default']) {
         changeButton(host).click();
         fixture.detectChanges();
-        const select = host.querySelector('select')!;
-        select.value = value;
-        select.dispatchEvent(new Event('change'));
+        chooseOption(fixture, host.querySelector('input[role="combobox"]')!.id, value);
+        // The host answers with the choice, as a page does; the one already chosen is not sent again.
+        fixture.componentRef.setInput('selection', events[events.length - 1]);
         fixture.detectChanges();
       }
 

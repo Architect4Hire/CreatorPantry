@@ -467,3 +467,174 @@ describe('CpComboboxComponent', () => {
     expect(host(fixture).querySelector('.caret')?.classList).toContain('disabled');
   });
 });
+
+describe('CpComboboxComponent as a dropdown', () => {
+  const PRECISION: CpComboboxOption[] = [
+    { id: '', label: 'Automatic' },
+    { id: '1', label: 'Whole numbers' },
+    { id: '2', label: 'One decimal' },
+    { id: '3', label: 'Two decimals', disabled: true },
+    { id: '4', label: 'Two places' },
+  ];
+
+  @Component({
+    standalone: true,
+    imports: [CpComboboxComponent],
+    template: `<div style="overflow: hidden; height: 3rem">
+      <cp-combobox
+        inputId="precision"
+        [searchable]="searchable()"
+        [options]="options"
+        [selectedId]="chosen()"
+        (selectedIdChange)="onPick($event)"
+      />
+    </div>`,
+  })
+  class HostComponent {
+    readonly options = PRECISION;
+    readonly searchable = signal(false);
+    readonly chosen = signal<string | null>('2');
+    readonly picked: string[] = [];
+    accept = true;
+
+    onPick(id: string): void {
+      this.picked.push(id);
+      if (this.accept) this.chosen.set(id);
+    }
+  }
+
+  let fixture: ComponentFixture<HostComponent>;
+  let host: HostComponent;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(HostComponent);
+    host = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const box = () => root().querySelector<HTMLInputElement>('input')!;
+  const list = () => root().querySelector<HTMLElement>('[role="listbox"]')!;
+  const rows = () => Array.from(root().querySelectorAll<HTMLElement>('[role="option"]'));
+  const active = () => root().querySelector('.option.active .label')?.textContent?.trim() ?? null;
+
+  const press = (key: string) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    box().dispatchEvent(event);
+    fixture.detectChanges();
+    return event;
+  };
+  const click = () => {
+    box().click();
+    fixture.detectChanges();
+  };
+
+  it('shows the answer the consumer owns, and takes no typing', () => {
+    expect(box().value).toBe('One decimal');
+    expect(box().getAttribute('inputmode')).withContext('no phone keyboard').toBe('none');
+    expect(box().getAttribute('aria-autocomplete')).toBeNull();
+    expect(box().readOnly).withContext('not announced as read only').toBeFalse();
+
+    const typed = new InputEvent('beforeinput', { bubbles: true, cancelable: true });
+    box().dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBeTrue();
+  });
+
+  it('opens on the chosen row, and a second click closes it', () => {
+    click();
+    expect(list().matches(':popover-open')).toBeTrue();
+    expect(active()).toBe('One decimal');
+    expect(rows().length).toBe(5);
+
+    click();
+    expect(list().hidden).toBeTrue();
+    expect(list().matches(':popover-open')).toBeFalse();
+  });
+
+  it('opens with Enter and Space, and chooses with them', () => {
+    expect(press('Enter').defaultPrevented).toBeTrue();
+    press('ArrowUp');
+    press(' ');
+
+    expect(host.picked).toEqual(['1']);
+    expect(box().value).toBe('Whole numbers');
+    expect(list().hidden).toBeTrue();
+
+    press(' ');
+    expect(list().hidden).toBeFalse();
+  });
+
+  it('does not report the answer already chosen', () => {
+    press('Enter');
+    press('Enter');
+
+    expect(host.picked).toEqual([]);
+  });
+
+  it('keeps showing the old answer when the consumer refuses the new one', () => {
+    host.accept = false;
+    click();
+    rows()[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(host.picked).toEqual(['']);
+    expect(box().value).toBe('One decimal');
+  });
+
+  it('jumps to an answer by its first letters, and cycles on a repeated one', () => {
+    press('t');
+    expect(list().hidden).toBeFalse();
+    // "Two decimals" is disabled, so the only "t" answer a key may land on is the last.
+    expect(active()).toBe('Two places');
+
+    press('Escape');
+    press('a');
+    expect(active()).withContext('a new letter after Escape').not.toBeNull();
+    expect(host.picked).toEqual([]);
+  });
+
+  it('leaves its list outside the box that would clip it', () => {
+    click();
+
+    const listBox = list().getBoundingClientRect();
+    expect(listBox.height).toBeGreaterThan(48);
+    const last = rows()[0].getBoundingClientRect();
+    const hit = document.elementFromPoint(last.left + 5, last.top + last.height / 2);
+    expect(list().contains(hit)).withContext('the first row can be pressed').toBeTrue();
+  });
+
+  it('moves focus to the box without opening', () => {
+    document.body.appendChild(root());
+    fixture.debugElement.children[0].children[0].componentInstance.focus();
+
+    expect(document.activeElement).toBe(box());
+    expect(list().hidden).toBeTrue();
+    root().remove();
+  });
+
+  it('when searchable, filters what is typed and reverts it on leaving', () => {
+    host.searchable.set(true);
+    fixture.detectChanges();
+
+    box().value = 'whole';
+    box().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(rows().length).toBe(1);
+
+    box().dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(box().value).toBe('One decimal');
+    expect(host.picked).toEqual([]);
+  });
+
+  it('when searchable, selects the chosen text so that typing replaces it', () => {
+    host.searchable.set(true);
+    fixture.detectChanges();
+    document.body.appendChild(root());
+    click();
+
+    expect(box().selectionStart).toBe(0);
+    expect(box().selectionEnd).toBe('One decimal'.length);
+    root().remove();
+  });
+});

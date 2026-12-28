@@ -39,8 +39,6 @@ import {
   CpListShellLoadingLayout,
   CpListShellState,
   CpMediaCardComponent,
-  CpMenuSelectComponent,
-  CpMenuSelectOption,
   CpOverflowMenuComponent,
   CpOverflowMenuItem,
   CpSkeletonComponent,
@@ -134,7 +132,6 @@ type QuickActionTone = Exclude<CpTone, 'neutral'>;
     CpCheckboxComponent,
     CpChipComponent,
     CpChipGroupComponent,
-    CpMenuSelectComponent,
     CpOverflowMenuComponent,
     CpRuledListComponent,
     CpSheetComponent,
@@ -305,16 +302,6 @@ export class DesignSystemShowcaseComponent {
       ],
     },
   ];
-
-  /** The menu-select example: the page holds the answer, so it changes only when the page says so. */
-  protected readonly menuSelectOptions: readonly CpMenuSelectOption[] = [
-    { value: 'cozy-fall', label: 'Cozy Fall Kitchen' },
-    { value: 'weeknight', label: 'Weeknight Suppers' },
-    { value: 'holiday-baking', label: 'Holiday Baking with a very long workspace name' },
-  ];
-  protected readonly menuSelectValue = signal<string | null>('cozy-fall');
-  protected readonly menuSelectActions = [{ id: 'create', label: '+ Create workspace…' }] as const;
-  protected readonly menuSelectLastAction = signal('');
 
   /** The overflow-menu example: a step's optional extras, each of which would open a drawer. */
   protected readonly overflowMenuItems: readonly CpOverflowMenuItem[] = [
@@ -569,6 +556,25 @@ export class DesignSystemShowcaseComponent {
   }
 
   /** A vocabulary a creator picks from, the shape R.15's unit picker and R.16's ingredient picker will pass. */
+  readonly contentTypeOptions: CpComboboxOption[] = [
+    { id: 'blog', label: 'Blog post' },
+    { id: 'card', label: 'Recipe card' },
+    { id: 'social', label: 'Social copy' },
+  ];
+  readonly contentType = signal('blog');
+  readonly showcaseChannelOptions: CpComboboxOption[] = [
+    { id: '', label: 'All channels' },
+    { id: 'instagram', label: 'Instagram' },
+    { id: 'newsletter', label: 'Newsletter' },
+  ];
+  readonly showcaseChannel = signal('');
+  readonly showcaseSortOptions: CpComboboxOption[] = [{ id: 'newest', label: 'Newest first' }];
+  readonly roundingOptions: CpComboboxOption[] = [
+    { id: 'even', label: 'Round half to even' },
+    { id: 'up', label: 'Round half up' },
+  ];
+  readonly rounding = signal('even');
+
   readonly unitOptions: CpComboboxOption[] = [
     { id: 'g', label: 'Grams', detail: 'g · mass' },
     { id: 'kg', label: 'Kilograms', detail: 'kg · mass' },

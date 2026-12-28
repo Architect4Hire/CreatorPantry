@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CpFieldComponent } from '@creator-pantry/ui';
+import { CpFieldComponent, CpComboboxComponent } from '@creator-pantry/ui';
 
 import { ContentChannel } from '../../models/brand-profile.models';
 import { ContentCardFields } from '../../models/content-board.models';
@@ -19,7 +19,7 @@ import { CONTENT_CARD_DESCRIPTION_MAX, CONTENT_CARD_TITLE_MAX } from './content-
 @Component({
   selector: 'cp-content-card-fields',
   standalone: true,
-  imports: [FormsModule, CpFieldComponent],
+  imports: [FormsModule, CpFieldComponent, CpComboboxComponent],
   template: `<cp-field label="Title" [forId]="id('title')" [required]="true" [error]="errorFor('title')">
       <input
         type="text"
@@ -52,18 +52,14 @@ import { CONTENT_CARD_DESCRIPTION_MAX, CONTENT_CARD_TITLE_MAX } from './content-
     </cp-field>
 
     <cp-field label="Channel" [forId]="id('channel')" hint="Optional." [error]="errorFor('channelKey')">
-      <select
-        [id]="id('channel')"
-        name="channelKey"
+      <cp-combobox
+        [inputId]="id('channel')"
+        [searchable]="false"
+        [options]="channelChoices()"
+        [selectedId]="value().channelKey ?? ''"
+        (selectedIdChange)="set('channelKey', $event || null)"
         [disabled]="disabled()"
-        [ngModel]="value().channelKey ?? ''"
-        (ngModelChange)="set('channelKey', $event || null)"
-      >
-        <option value="">No channel in particular</option>
-        @for (option of channelOptions(); track option.key) {
-          <option [value]="option.key">{{ option.label }}</option>
-        }
-      </select>
+      />
     </cp-field>
 
     <cp-field
@@ -109,6 +105,11 @@ export class ContentCardFieldsComponent {
    * Channels that can be chosen now, plus the one the card already has if it has since been retired: a card
    * keeps a retired channel until the creator changes it, and the control must be able to show that.
    */
+  protected readonly channelChoices = computed(() => [
+    { id: '', label: 'No channel in particular' },
+    ...this.channelOptions().map((option) => ({ id: option.key, label: option.label })),
+  ]);
+
   protected readonly channelOptions = computed(() => {
     const current = this.value().channelKey;
     const options = this.channels()

@@ -10,6 +10,7 @@ import {
 } from '../../../services/brand-source-document.service';
 import { BrandSetupExamplesStepComponent } from './brand-setup-examples-step.component';
 import { FAILURE_COPY, decodeExamples, kindOfDocument, precheckFile } from './brand-setup-examples';
+import { chooseOption } from '../../../testing/combobox';
 
 @Component({
   imports: [BrandSetupExamplesStepComponent],
@@ -104,9 +105,7 @@ async function pick(kind: string): Promise<void> {
   } else {
     byId('cp-examples-voice-sounds-like-me').click();
     await settle();
-    const writing = el.querySelector<HTMLSelectElement>('#cp-examples-writing')!;
-    writing.value = kind;
-    writing.dispatchEvent(new Event('change'));
+    chooseOption(fixture, 'cp-examples-writing', kind);
   }
   await settle();
 }

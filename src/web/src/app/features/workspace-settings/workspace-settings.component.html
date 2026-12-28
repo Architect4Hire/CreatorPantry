@@ -2,99 +2,100 @@
   [heading]="pageTitle"
   lede="What everyone in this workspace works with: how new recipe drafts are measured, which kinds of AI help it can ask for, and the themes of its week."
 />
+<cp-page-body>
+  <section class="workspace-settings" aria-label="Workspace settings">
+    <!-- Always present, and outside the busy form (APP-003): one place the page says it is still loading. -->
+    <p class="cp-sr-only" role="status" aria-live="polite">{{
+      load().status === 'loading' ? 'Loading your workspace settings…' : ''
+    }}</p>
 
-<section class="workspace-settings" aria-label="Workspace settings">
-  <!-- Always present, and outside the busy form (APP-003): one place the page says it is still loading. -->
-  <p class="cp-sr-only" role="status" aria-live="polite">{{
-    load().status === 'loading' ? 'Loading your workspace settings…' : ''
-  }}</p>
+    @switch (load().status) {
+      @case ('loading') {
+        <!-- The form as it will arrive: its part's heading and a few lines. -->
+        <cp-card>
+          <div class="loading" aria-busy="true">
+            <cp-skeleton shape="line" />
+            <cp-skeleton shape="line" [count]="3" />
+          </div>
+        </cp-card>
+      }
+      @case ('not_found') {
+        <cp-card>
+          <p class="state" role="alert">We couldn't find this workspace.</p>
+        </cp-card>
+      }
+      @case ('unavailable') {
+        <cp-card>
+          <p class="state" role="alert">Your workspace settings couldn't be loaded right now.</p>
+          <button cpButton type="button" variant="secondary" (click)="init()">Try again</button>
+        </cp-card>
+      }
+      @default {
+        <cp-card>
+          <form class="form" (submit)="$event.preventDefault(); save()">
+            <cp-form-section
+              heading="Measurements"
+              intro="The system a new AI recipe draft is written in — its quantities, units and oven temperatures. Recipes you already have are never converted, and you can still edit any line of a draft before you accept it."
+            >
+              @if (canEdit()) {
+                <cp-choice-group
+                  label="Preferred measurement system"
+                  idPrefix="cp-measurement-system-"
+                  [options]="options"
+                  [value]="pickedValue()"
+                  (valueChange)="pick($event)"
+                />
+              } @else {
+                <p class="current"
+                  >This workspace works in <strong>{{ currentLabel() }}</strong
+                  >.</p
+                >
+                <cp-notice role="note">Only an Owner of this workspace can change this.</cp-notice>
+              }
+            </cp-form-section>
 
-  @switch (load().status) {
-    @case ('loading') {
-      <!-- The form as it will arrive: its part's heading and a few lines. -->
-      <cp-card>
-        <div class="loading" aria-busy="true">
-          <cp-skeleton shape="line" />
-          <cp-skeleton shape="line" [count]="3" />
-        </div>
-      </cp-card>
-    }
-    @case ('not_found') {
-      <cp-card>
-        <p class="state" role="alert">We couldn't find this workspace.</p>
-      </cp-card>
-    }
-    @case ('unavailable') {
-      <cp-card>
-        <p class="state" role="alert">Your workspace settings couldn't be loaded right now.</p>
-        <button cpButton type="button" variant="secondary" (click)="init()">Try again</button>
-      </cp-card>
-    }
-    @default {
-      <cp-card>
-        <form class="form" (submit)="$event.preventDefault(); save()">
-          <cp-form-section
-            heading="Measurements"
-            intro="The system a new AI recipe draft is written in — its quantities, units and oven temperatures. Recipes you already have are never converted, and you can still edit any line of a draft before you accept it."
-          >
             @if (canEdit()) {
-              <cp-choice-group
-                label="Preferred measurement system"
-                idPrefix="cp-measurement-system-"
-                [options]="options"
-                [value]="pickedValue()"
-                (valueChange)="pick($event)"
-              />
-            } @else {
-              <p class="current"
-                >This workspace works in <strong>{{ currentLabel() }}</strong
-                >.</p
-              >
-              <cp-notice role="note">Only an Owner of this workspace can change this.</cp-notice>
+              <div class="cp-actions">
+                <button cpButton [busy]="saving()" type="submit" [disabled]="!dirty() || saving()">
+                  {{ saving() ? 'Saving…' : 'Save' }}
+                </button>
+                @if (dirty() && !saving()) {
+                  <span class="dirty">Unsaved change</span>
+                }
+              </div>
             }
-          </cp-form-section>
 
-          @if (canEdit()) {
-            <div class="cp-actions">
-              <button cpButton [busy]="saving()" type="submit" [disabled]="!dirty() || saving()">
-                {{ saving() ? 'Saving…' : 'Save' }}
-              </button>
-              @if (dirty() && !saving()) {
-                <span class="dirty">Unsaved change</span>
+            <!-- Present before it has anything to say, so the save result is announced reliably. -->
+            <div class="result" aria-live="polite">
+              @switch (saveState().status) {
+                @case ('saved') {
+                  <cp-notice tone="success">Saved. New drafts will be written in {{ currentLabel() }}.</cp-notice>
+                }
+                @case ('failed') {
+                  <cp-notice tone="error">{{ failureMessage() }}</cp-notice>
+                }
               }
             </div>
-          }
+          </form>
+        </cp-card>
 
-          <!-- Present before it has anything to say, so the save result is announced reliably. -->
-          <div class="result" aria-live="polite">
-            @switch (saveState().status) {
-              @case ('saved') {
-                <cp-notice tone="success">Saved. New drafts will be written in {{ currentLabel() }}.</cp-notice>
-              }
-              @case ('failed') {
-                <cp-notice tone="error">{{ failureMessage() }}</cp-notice>
-              }
-            }
-          </div>
-        </form>
-      </cp-card>
-
-      <!-- Its own card and its own Save: a different setting, written by a different route, so a failure here
+        <!-- Its own card and its own Save: a different setting, written by a different route, so a failure here
            never holds the measurement choice above hostage. -->
-      <cp-workspace-ai-features class="more" [workspaceSlug]="workspaceSlug" [canEdit]="canEdit()" />
+        <cp-workspace-ai-features class="more" [workspaceSlug]="workspaceSlug" [canEdit]="canEdit()" />
 
-      <!-- A page of its own rather than a section here: a week of themes, their notes and their history is a
+        <!-- A page of its own rather than a section here: a week of themes, their notes and their history is a
            screen's worth, and it is saved separately from the setting above. -->
-      <cp-topic-card class="more" heading="Themed days">
-        <p class="cp-muted">
-          Give a day of your week a standing theme, with notes that what you generate for that day will follow.
-        </p>
-        <div cpTopicCardActions class="cp-actions">
-          <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'settings', 'themed-days']">
-            Manage themed days
-          </a>
-        </div>
-      </cp-topic-card>
+        <cp-topic-card class="more" heading="Themed days">
+          <p class="cp-muted">
+            Give a day of your week a standing theme, with notes that what you generate for that day will follow.
+          </p>
+          <div cpTopicCardActions class="cp-actions">
+            <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'settings', 'themed-days']">
+              Manage themed days
+            </a>
+          </div>
+        </cp-topic-card>
+      }
     }
-  }
-</section>
+  </section>
+</cp-page-body>

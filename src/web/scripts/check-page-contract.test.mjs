@@ -12,6 +12,7 @@ import {
   frameViolations,
   inlineParts,
   judge,
+  nativeSelectViolations,
   pageTemplateViolations,
   publicStylesheetViolations,
   publicTemplateViolations,
@@ -47,7 +48,12 @@ test('one-h1: no template prints its own h1', () => {
 
 test('page-head: a routed page opens with cp-page-head and draws no header', () => {
   assert.deepEqual(rules(pageTemplateViolations('<header><p>Recipes</p></header>')), ['page-head', 'page-head']);
-  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-toolbar />'), []);
+  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-page-body><cp-toolbar /></cp-page-body>'), []);
+});
+
+test('page-body: what is under a page head is inside cp-page-body', () => {
+  assert.deepEqual(rules(pageTemplateViolations('<cp-page-head heading="Recipes"></cp-page-head><cp-toolbar />')), ['page-body']);
+  assert.deepEqual(pageTemplateViolations('<cp-page-head heading="R" /><cp-page-body [scrolls]="!embedded()"></cp-page-body>'), []);
 });
 
 test('page-head: no stylesheet draws a page header or a back link', () => {
@@ -120,6 +126,13 @@ test('toolbar-field: a search input sits in cp-search-field, or in cp-field when
   assert.deepEqual(rules(templateViolations('<cp-search-field label="x"><input type="search" /></cp-search-field>\n<input type="search" />')), ['toolbar-field']);
   assert.deepEqual(templateViolations('<cp-search-field label="x"><input type="search" /></cp-search-field>'), []);
   assert.deepEqual(templateViolations('<cp-field label="Search"><input type="search" /></cp-field>'), []);
+});
+
+test('native-select: a dropdown is cp-combobox, never a native select', () => {
+  assert.deepEqual(rules(nativeSelectViolations('<cp-field label="x">\n<select id="x"><option>a</option></select>\n</cp-field>')), ['native-select']);
+  assert.equal(nativeSelectViolations('<p></p>\n<select\n  id="x"\n></select>')[0].line, 2);
+  assert.deepEqual(nativeSelectViolations('<cp-select-field label="x" forId="y"><cp-combobox inputId="y" /></cp-select-field>'), []);
+  assert.deepEqual(nativeSelectViolations('<!-- <select> --><cp-select-field /><selection-list />'), []);
 });
 
 test('tone: a feature neither sets a tone nor declares the tone tokens; it may read them', () => {

@@ -25,6 +25,7 @@ import {
   CpFactsComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
@@ -290,6 +291,7 @@ type RecipeEditorSaveState =
   selector: 'cp-recipe-editor',
   standalone: true,
   imports: [
+    CpPageBodyComponent,
     CpPageHeadComponent,
     NgTemplateOutlet,
     RouterLink,

@@ -30,307 +30,315 @@
     </ng-container>
   </cp-page-head>
 }
+<cp-page-body [scrolls]="!embedded()">
+  <!-- Always present, and outside the busy cards (APP-003): one place the page says it is still loading. -->
+  <p class="cp-sr-only" role="status" aria-live="polite">{{
+    state().status === 'loading' ? 'Loading this picture…' : ''
+  }}</p>
 
-<!-- Always present, and outside the busy cards (APP-003): one place the page says it is still loading. -->
-<p class="cp-sr-only" role="status" aria-live="polite">{{
-  state().status === 'loading' ? 'Loading this picture…' : ''
-}}</p>
-
-@switch (state().status) {
-  @case ('loading') {
-    <!-- The page as it will arrive: the picture, then what is known about it (AU.7). -->
-    <div class="loading" aria-busy="true">
+  @switch (state().status) {
+    @case ('loading') {
+      <!-- The page as it will arrive: the picture, then what is known about it (AU.7). -->
+      <div class="loading" aria-busy="true">
+        <cp-card>
+          <div class="loading-picture"><cp-skeleton shape="block" pictureAspect="4 / 3" /></div>
+        </cp-card>
+        <cp-card><cp-skeleton shape="line" [count]="4" /></cp-card>
+      </div>
+    }
+    @case ('not_found') {
       <cp-card>
-        <div class="loading-picture"><cp-skeleton shape="block" pictureAspect="4 / 3" /></div>
-      </cp-card>
-      <cp-card><cp-skeleton shape="line" [count]="4" /></cp-card>
-    </div>
-  }
-  @case ('not_found') {
-    <cp-card>
-      <cp-notice tone="error" role="alert">We couldn't find this picture.</cp-notice>
-    </cp-card>
-  }
-  @case ('error') {
-    <cp-card>
-      <cp-notice tone="error" role="alert">
-        This picture's details couldn't be loaded right now.
-        <button cpButton type="button" variant="secondary" size="sm" (click)="retry()">Try again</button>
-      </cp-notice>
-    </cp-card>
-  }
-  @case ('removed') {
-    @if (removal(); as gone) {
-      <cp-card>
-        <section class="block" aria-label="Removed from the library">
-          <cp-notice tone="success" role="status">
-            @if (gone.alreadyDeleted) {
-              “{{ gone.title }}” had already been removed on {{ gone.deletedAt | date: 'medium' }}. Nothing was changed
-              just now.
-            } @else {
-              “{{ gone.title }}” was removed on {{ gone.deletedAt | date: 'medium' }}.
-            }
-          </cp-notice>
-
-          <p class="plain">Nothing was erased: its files, versions and usage history are kept.</p>
-
-          @if (gone.recipes.length > 0 || stillPointing(gone).length > 0) {
-            <h2 id="dam-removed-links-heading">Still pointing at it</h2>
-            <p class="plain cp-muted"
-              >These links were left as they are, and now point at a picture that is not in the library.</p
-            >
-            <ul class="links" aria-labelledby="dam-removed-links-heading">
-              @for (recipe of gone.recipes; track recipe.id) {
-                <li>
-                  <a [routerLink]="affectedRecipeLink(recipe.id)">{{ recipe.title }}</a>
-                  <span class="note">Recipe</span>
-                </li>
-              }
-              @for (clause of stillPointing(gone); track clause) {
-                <li
-                  ><span>{{ clause }}</span></li
-                >
-              }
-            </ul>
-          } @else {
-            <p class="plain">Nothing else in this workspace was using it.</p>
-          }
-
-          <p class="plain">It can't be brought back from the app yet.</p>
-
-          @if (!embedded()) {
-            <div class="cp-actions">
-              <a cpButton variant="primary" [routerLink]="libraryLink()">Back to the library</a>
-            </div>
-          }
-        </section>
+        <cp-notice tone="error" role="alert">We couldn't find this picture.</cp-notice>
       </cp-card>
     }
-  }
-  @case ('ready') {
-    @if (asset(); as shown) {
-      <!-- Always present, so what a save or an upload just did is announced reliably and outlives the dialog. -->
-      <cp-notice class="outcome" tone="success" role="status" [quiet]="notice() === ''">{{ notice() }}</cp-notice>
+    @case ('error') {
+      <cp-card>
+        <cp-notice tone="error" role="alert">
+          This picture's details couldn't be loaded right now.
+          <button cpButton type="button" variant="secondary" size="sm" (click)="retry()">Try again</button>
+        </cp-notice>
+      </cp-card>
+    }
+    @case ('removed') {
+      @if (removal(); as gone) {
+        <cp-card>
+          <section class="block" aria-label="Removed from the library">
+            <cp-notice tone="success" role="status">
+              @if (gone.alreadyDeleted) {
+                “{{ gone.title }}” had already been removed on {{ gone.deletedAt | date: 'medium' }}. Nothing was
+                changed just now.
+              } @else {
+                “{{ gone.title }}” was removed on {{ gone.deletedAt | date: 'medium' }}.
+              }
+            </cp-notice>
 
-      @if (problem()) {
-        <cp-notice class="problem" tone="error" role="alert">{{ problem() }}</cp-notice>
-      }
+            <p class="plain">Nothing was erased: its files, versions and usage history are kept.</p>
 
-      @switch (changeAccess()) {
-        @case ('view_only') {
-          <cp-notice role="note">
-            You have view-only access to this workspace, so you can't change this picture's details, add a version or
-            log a use. You can still download it.
-          </cp-notice>
-        }
-        @case ('unknown') {
-          <cp-notice tone="warning" role="status">
-            We couldn't check what you can change in this workspace.
-            <button cpButton type="button" variant="secondary" size="sm" (click)="retryMemberships()">Try again</button>
-          </cp-notice>
-        }
-      }
-
-      <cp-topic-card heading="The picture" headingId="dam-picture-heading">
-        @if (picture(); as current) {
-          <cp-dam-asset-thumbnail class="preview" [workspaceSlug]="workspaceSlug()" [asset]="current" rendition="web" />
-        }
-
-        @if (shown.currentVersion; as current) {
-          <p class="cp-muted">{{ pictureSize(current) }}</p>
-        }
-
-        @if (downloadUrl(); as href) {
-          <div cpTopicCardActions class="cp-actions">
-            @if (webDownloadUrl(); as webHref) {
-              <a
-                cpButton
-                variant="secondary"
-                [href]="webHref"
-                [attr.aria-label]="'Download ' + shown.title + ' at web size, ' + webSizeLabel()"
+            @if (gone.recipes.length > 0 || stillPointing(gone).length > 0) {
+              <h2 id="dam-removed-links-heading">Still pointing at it</h2>
+              <p class="plain cp-muted"
+                >These links were left as they are, and now point at a picture that is not in the library.</p
               >
-                Download web size ({{ webSizeLabel() }})
-              </a>
-            }
-            <a
-              cpButton
-              variant="secondary"
-              [href]="href"
-              [attr.aria-label]="'Download the original of ' + shown.title + ', ' + originalSizeLabel()"
-            >
-              Download original ({{ originalSizeLabel() }})
-            </a>
-          </div>
-        } @else if (shown.currentVersion === null) {
-          <cp-notice tone="warning" role="status"
-            >This picture's current version can't be read, so there is nothing to download.</cp-notice
-          >
-        }
-      </cp-topic-card>
-
-      <cp-topic-card heading="About this picture" headingId="dam-about-heading">
-        <dl cpFacts>
-          @for (fact of facts(); track fact.label) {
-            <div cpFact [label]="fact.label" prose>{{ fact.value }}</div>
-          }
-          @if (shown.tags.length > 0) {
-            <div cpFact label="Tags">
-              <ul class="tags" aria-label="Tags">
-                @for (tag of shown.tags; track tag.id) {
+              <ul class="links" aria-labelledby="dam-removed-links-heading">
+                @for (recipe of gone.recipes; track recipe.id) {
+                  <li>
+                    <a [routerLink]="affectedRecipeLink(recipe.id)">{{ recipe.title }}</a>
+                    <span class="note">Recipe</span>
+                  </li>
+                }
+                @for (clause of stillPointing(gone); track clause) {
                   <li
-                    ><cp-badge>{{ tag.name }}</cp-badge></li
+                    ><span>{{ clause }}</span></li
                   >
                 }
               </ul>
+            } @else {
+              <p class="plain">Nothing else in this workspace was using it.</p>
+            }
+
+            <p class="plain">It can't be brought back from the app yet.</p>
+
+            @if (!embedded()) {
+              <div class="cp-actions">
+                <a cpButton variant="primary" [routerLink]="libraryLink()">Back to the library</a>
+              </div>
+            }
+          </section>
+        </cp-card>
+      }
+    }
+    @case ('ready') {
+      @if (asset(); as shown) {
+        <!-- Always present, so what a save or an upload just did is announced reliably and outlives the dialog. -->
+        <cp-notice class="outcome" tone="success" role="status" [quiet]="notice() === ''">{{ notice() }}</cp-notice>
+
+        @if (problem()) {
+          <cp-notice class="problem" tone="error" role="alert">{{ problem() }}</cp-notice>
+        }
+
+        @switch (changeAccess()) {
+          @case ('view_only') {
+            <cp-notice role="note">
+              You have view-only access to this workspace, so you can't change this picture's details, add a version or
+              log a use. You can still download it.
+            </cp-notice>
+          }
+          @case ('unknown') {
+            <cp-notice tone="warning" role="status">
+              We couldn't check what you can change in this workspace.
+              <button cpButton type="button" variant="secondary" size="sm" (click)="retryMemberships()"
+                >Try again</button
+              >
+            </cp-notice>
+          }
+        }
+
+        <cp-topic-card heading="The picture" headingId="dam-picture-heading">
+          @if (picture(); as current) {
+            <cp-dam-asset-thumbnail
+              class="preview"
+              [workspaceSlug]="workspaceSlug()"
+              [asset]="current"
+              rendition="web"
+            />
+          }
+
+          @if (shown.currentVersion; as current) {
+            <p class="cp-muted">{{ pictureSize(current) }}</p>
+          }
+
+          @if (downloadUrl(); as href) {
+            <div cpTopicCardActions class="cp-actions">
+              @if (webDownloadUrl(); as webHref) {
+                <a
+                  cpButton
+                  variant="secondary"
+                  [href]="webHref"
+                  [attr.aria-label]="'Download ' + shown.title + ' at web size, ' + webSizeLabel()"
+                >
+                  Download web size ({{ webSizeLabel() }})
+                </a>
+              }
+              <a
+                cpButton
+                variant="secondary"
+                [href]="href"
+                [attr.aria-label]="'Download the original of ' + shown.title + ', ' + originalSizeLabel()"
+              >
+                Download original ({{ originalSizeLabel() }})
+              </a>
+            </div>
+          } @else if (shown.currentVersion === null) {
+            <cp-notice tone="warning" role="status"
+              >This picture's current version can't be read, so there is nothing to download.</cp-notice
+            >
+          }
+        </cp-topic-card>
+
+        <cp-topic-card heading="About this picture" headingId="dam-about-heading">
+          <dl cpFacts>
+            @for (fact of facts(); track fact.label) {
+              <div cpFact [label]="fact.label" prose>{{ fact.value }}</div>
+            }
+            @if (shown.tags.length > 0) {
+              <div cpFact label="Tags">
+                <ul class="tags" aria-label="Tags">
+                  @for (tag of shown.tags; track tag.id) {
+                    <li
+                      ><cp-badge>{{ tag.name }}</cp-badge></li
+                    >
+                  }
+                </ul>
+              </div>
+            }
+            <div cpFact label="Added">{{ shown.createdAt | date: 'medium' }}</div>
+            <div cpFact label="Last changed">{{ shown.updatedAt | date: 'medium' }}</div>
+          </dl>
+
+          @if (changeAccess() === 'allowed') {
+            <div cpTopicCardActions class="cp-actions">
+              <button cpButton type="button" variant="secondary" (click)="openDialog('edit', $event)"
+                >Edit details</button
+              >
             </div>
           }
-          <div cpFact label="Added">{{ shown.createdAt | date: 'medium' }}</div>
-          <div cpFact label="Last changed">{{ shown.updatedAt | date: 'medium' }}</div>
-        </dl>
-
-        @if (changeAccess() === 'allowed') {
-          <div cpTopicCardActions class="cp-actions">
-            <button cpButton type="button" variant="secondary" (click)="openDialog('edit', $event)"
-              >Edit details</button
-            >
-          </div>
-        }
-      </cp-topic-card>
-
-      <cp-topic-card heading="Where it came from" headingId="dam-lineage-heading">
-        <cp-dam-asset-lineage [workspaceSlug]="workspaceSlug()" [asset]="shown" />
-      </cp-topic-card>
-
-      <cp-topic-card heading="Versions" headingId="dam-versions-heading" wide>
-        @if (shown.versions.length === 0) {
-          <p class="plain cp-muted">No version of this picture can be read.</p>
-        } @else {
-          <div class="scroll" role="region" tabindex="0" aria-labelledby="dam-versions-heading">
-            <table>
-              <caption class="cp-sr-only"> Every version of this picture, newest first </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Version</th>
-                  <th scope="col">File</th>
-                  <th scope="col">Original name</th>
-                  <th scope="col">How it arrived</th>
-                  <th scope="col">Added</th>
-                  <th scope="col"><span class="cp-sr-only">Download</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (version of shown.versions; track version.versionNumber) {
-                  <tr [attr.data-version]="version.versionNumber">
-                    <th scope="row">
-                      Version {{ version.versionNumber }}
-                      @if (isCurrent(version)) {
-                        <cp-badge tone="success">Current</cp-badge>
-                      }
-                    </th>
-                    <td>{{ versionFacts(version) }}</td>
-                    <td class="file-name">
-                      @if (version.originalFileName) {
-                        {{ version.originalFileName }}
-                      } @else {
-                        <span class="cp-muted">None</span>
-                      }
-                    </td>
-                    <td>{{ versionSource(version) }}</td>
-                    <td>{{ version.createdAt | date: 'mediumDate' }}</td>
-                    <td>
-                      @if (versionDownloadUrl(version); as href) {
-                        <a
-                          cpButton
-                          variant="ghost"
-                          size="sm"
-                          [href]="href"
-                          [attr.aria-label]="'Download version ' + version.versionNumber + ' of ' + shown.title"
-                        >
-                          Download
-                        </a>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-
-        @if (changeAccess() === 'allowed') {
-          <div cpTopicCardActions class="cp-actions">
-            <button cpButton type="button" variant="secondary" (click)="openDialog('version', $event)">
-              Add a version
-            </button>
-          </div>
-        }
-      </cp-topic-card>
-
-      <cp-topic-card heading="Usage history" headingId="dam-usage-heading" wide>
-        <cp-dam-asset-usage-history
-          [workspaceSlug]="workspaceSlug()"
-          [assetId]="shown.id"
-          [reloadToken]="usageReload()"
-        />
-
-        @if (changeAccess() === 'allowed') {
-          <div cpTopicCardActions class="cp-actions">
-            <button cpButton type="button" variant="secondary" (click)="openDialog('use', $event)">Log a use</button>
-          </div>
-        }
-      </cp-topic-card>
-
-      @if (canRemove()) {
-        <cp-topic-card heading="Remove from the library" headingId="dam-remove-heading">
-          <p class="plain">
-            Takes this picture out of the library for everyone in the workspace. Its files, versions and usage history
-            are kept, and anything that links to it is left as it is. You'll be asked before anything happens.
-          </p>
-          <div cpTopicCardActions class="cp-actions">
-            <button
-              cpButton
-              [busy]="removing()"
-              type="button"
-              variant="danger"
-              [disabled]="removing()"
-              (click)="remove()"
-            >
-              {{ removing() ? 'Removing…' : 'Remove from library' }}
-            </button>
-          </div>
         </cp-topic-card>
-      }
 
-      @if (changeAccess() === 'allowed') {
-        <cp-dam-asset-edit
-          [open]="dialog() === 'edit'"
-          [workspaceSlug]="workspaceSlug()"
-          [asset]="shown"
-          [channels]="channels()"
-          (saved)="onSaved($event)"
-          (refreshed)="onRefreshed($event)"
-          (closed)="closeDialog()"
-        />
+        <cp-topic-card heading="Where it came from" headingId="dam-lineage-heading">
+          <cp-dam-asset-lineage [workspaceSlug]="workspaceSlug()" [asset]="shown" />
+        </cp-topic-card>
 
-        <cp-dam-asset-version-upload
-          [open]="dialog() === 'version'"
-          [workspaceSlug]="workspaceSlug()"
-          [assetId]="shown.id"
-          [currentVersionNumber]="shown.currentVersion?.versionNumber ?? shown.versions.length"
-          (added)="onVersionAdded($event)"
-          (cancelled)="onUploadCancelled()"
-          (closed)="closeDialog()"
-        />
+        <cp-topic-card heading="Versions" headingId="dam-versions-heading" wide>
+          @if (shown.versions.length === 0) {
+            <p class="plain cp-muted">No version of this picture can be read.</p>
+          } @else {
+            <div class="scroll" role="region" tabindex="0" aria-labelledby="dam-versions-heading">
+              <table>
+                <caption class="cp-sr-only"> Every version of this picture, newest first </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Version</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Original name</th>
+                    <th scope="col">How it arrived</th>
+                    <th scope="col">Added</th>
+                    <th scope="col"><span class="cp-sr-only">Download</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (version of shown.versions; track version.versionNumber) {
+                    <tr [attr.data-version]="version.versionNumber">
+                      <th scope="row">
+                        Version {{ version.versionNumber }}
+                        @if (isCurrent(version)) {
+                          <cp-badge tone="success">Current</cp-badge>
+                        }
+                      </th>
+                      <td>{{ versionFacts(version) }}</td>
+                      <td class="file-name">
+                        @if (version.originalFileName) {
+                          {{ version.originalFileName }}
+                        } @else {
+                          <span class="cp-muted">None</span>
+                        }
+                      </td>
+                      <td>{{ versionSource(version) }}</td>
+                      <td>{{ version.createdAt | date: 'mediumDate' }}</td>
+                      <td>
+                        @if (versionDownloadUrl(version); as href) {
+                          <a
+                            cpButton
+                            variant="ghost"
+                            size="sm"
+                            [href]="href"
+                            [attr.aria-label]="'Download version ' + version.versionNumber + ' of ' + shown.title"
+                          >
+                            Download
+                          </a>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
 
-        <cp-dam-asset-log-use
-          [open]="dialog() === 'use'"
-          [workspaceSlug]="workspaceSlug()"
-          [assetId]="shown.id"
-          (logged)="onUseLogged($event)"
-          (assetGone)="onAssetGone()"
-          (closed)="closeDialog()"
-        />
+          @if (changeAccess() === 'allowed') {
+            <div cpTopicCardActions class="cp-actions">
+              <button cpButton type="button" variant="secondary" (click)="openDialog('version', $event)">
+                Add a version
+              </button>
+            </div>
+          }
+        </cp-topic-card>
+
+        <cp-topic-card heading="Usage history" headingId="dam-usage-heading" wide>
+          <cp-dam-asset-usage-history
+            [workspaceSlug]="workspaceSlug()"
+            [assetId]="shown.id"
+            [reloadToken]="usageReload()"
+          />
+
+          @if (changeAccess() === 'allowed') {
+            <div cpTopicCardActions class="cp-actions">
+              <button cpButton type="button" variant="secondary" (click)="openDialog('use', $event)">Log a use</button>
+            </div>
+          }
+        </cp-topic-card>
+
+        @if (canRemove()) {
+          <cp-topic-card heading="Remove from the library" headingId="dam-remove-heading">
+            <p class="plain">
+              Takes this picture out of the library for everyone in the workspace. Its files, versions and usage history
+              are kept, and anything that links to it is left as it is. You'll be asked before anything happens.
+            </p>
+            <div cpTopicCardActions class="cp-actions">
+              <button
+                cpButton
+                [busy]="removing()"
+                type="button"
+                variant="danger"
+                [disabled]="removing()"
+                (click)="remove()"
+              >
+                {{ removing() ? 'Removing…' : 'Remove from library' }}
+              </button>
+            </div>
+          </cp-topic-card>
+        }
+
+        @if (changeAccess() === 'allowed') {
+          <cp-dam-asset-edit
+            [open]="dialog() === 'edit'"
+            [workspaceSlug]="workspaceSlug()"
+            [asset]="shown"
+            [channels]="channels()"
+            (saved)="onSaved($event)"
+            (refreshed)="onRefreshed($event)"
+            (closed)="closeDialog()"
+          />
+
+          <cp-dam-asset-version-upload
+            [open]="dialog() === 'version'"
+            [workspaceSlug]="workspaceSlug()"
+            [assetId]="shown.id"
+            [currentVersionNumber]="shown.currentVersion?.versionNumber ?? shown.versions.length"
+            (added)="onVersionAdded($event)"
+            (cancelled)="onUploadCancelled()"
+            (closed)="closeDialog()"
+          />
+
+          <cp-dam-asset-log-use
+            [open]="dialog() === 'use'"
+            [workspaceSlug]="workspaceSlug()"
+            [assetId]="shown.id"
+            (logged)="onUseLogged($event)"
+            (assetGone)="onAssetGone()"
+            (closed)="closeDialog()"
+          />
+        }
       }
     }
   }
-}
+</cp-page-body>

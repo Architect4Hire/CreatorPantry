@@ -7,6 +7,7 @@ import {
   CpChoiceOption,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpTopicCardComponent,
@@ -53,6 +54,7 @@ const NOT_ALLOWED = 'Only an Owner of this workspace can change this.';
   selector: 'cp-workspace-settings',
   standalone: true,
   imports: [
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpButtonComponent,
     CpCardComponent,

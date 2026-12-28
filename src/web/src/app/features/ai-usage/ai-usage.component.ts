@@ -9,6 +9,7 @@ import {
   CpListShellComponent,
   CpListShellState,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpProgressComponent,
   CpProgressTone,
@@ -93,6 +94,7 @@ const COULD_NOT_LOAD = 'We couldn’t load your AI allowance just now. Check you
   standalone: true,
   imports: [
     RouterLink,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpButtonComponent,
     CpCardComponent,

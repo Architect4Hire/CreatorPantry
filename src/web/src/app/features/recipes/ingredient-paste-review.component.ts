@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CpButtonComponent, CpFieldComponent, CpStatusPillComponent, CpStatusPillTone } from '@creator-pantry/ui';
+import {
+  CpButtonComponent,
+  CpFieldComponent,
+  CpStatusPillComponent,
+  CpStatusPillTone,
+  CpComboboxComponent,
+  CpComboboxOption,
+} from '@creator-pantry/ui';
 
 import { IngredientParseService } from '../../services/ingredient-parse.service';
 import {
@@ -27,7 +34,7 @@ export interface IngredientLinesAccepted {
   readonly targetGroupKey: string | null;
 }
 
-/** The option value standing for "a new group at the end"; `''` is what a `<select>` gives for it. */
+/** The option id standing for "a new group at the end". */
 const NEW_GROUP_VALUE = '';
 
 type ParseState =
@@ -47,7 +54,7 @@ const UNRESOLVED_UNIT_LABEL = '— choose or leave unmatched —';
 @Component({
   selector: 'cp-ingredient-paste-review',
   standalone: true,
-  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpStatusPillComponent],
+  imports: [FormsModule, CpButtonComponent, CpFieldComponent, CpStatusPillComponent, CpComboboxComponent],
   templateUrl: './ingredient-paste-review.component.html',
   styleUrl: './ingredient-paste-review.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,8 +116,39 @@ export class IngredientPasteReviewComponent {
     return choices.has(index) ? choices.get(index) : line.unitMatch?.resolved;
   }
 
-  readonly unresolvedIngredientLabel = UNRESOLVED_INGREDIENT_LABEL;
-  readonly unresolvedUnitLabel = UNRESOLVED_UNIT_LABEL;
+  readonly targetGroupChoices = computed<readonly CpComboboxOption[]>(() => [
+    ...this.groups().map((group) => ({ id: group.key, label: group.label })),
+    { id: NEW_GROUP_VALUE, label: 'A new group at the end' },
+  ]);
+
+  ingredientChoicesFor(line: ParsedIngredientLine): readonly CpComboboxOption[] {
+    return [
+      { id: '', label: UNRESOLVED_INGREDIENT_LABEL },
+      ...(line.ingredientMatch?.alternates ?? []).map((candidate) => ({
+        id: candidate.ingredientId,
+        label: candidate.canonicalName,
+      })),
+    ];
+  }
+
+  unitChoicesFor(line: ParsedIngredientLine): readonly CpComboboxOption[] {
+    return [
+      { id: '', label: UNRESOLVED_UNIT_LABEL },
+      ...(line.unitMatch?.alternates ?? []).map((candidate) => ({
+        id: candidate.measurementUnitId,
+        label: candidate.displayName,
+      })),
+    ];
+  }
+
+  /** What a line's picker shows: only what the creator picked in it, not what the parser resolved. */
+  ingredientPicked(index: number): string {
+    return this.ingredientChoices().get(index)?.ingredientId ?? '';
+  }
+
+  unitPicked(index: number): string {
+    return this.unitChoices().get(index)?.measurementUnitId ?? '';
+  }
 
   onIngredientChoiceChange(index: number, line: ParsedIngredientLine, ingredientId: string): void {
     const candidate =

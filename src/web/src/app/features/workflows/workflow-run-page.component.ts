@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CpBackLinkComponent, CpNoticeComponent, CpPageHeadComponent } from '@creator-pantry/ui';
+import { CpBackLinkComponent, CpNoticeComponent, CpPageBodyComponent, CpPageHeadComponent } from '@creator-pantry/ui';
 import { combineLatest, map } from 'rxjs';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -69,6 +69,7 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
     RouterLink,
     CpBackLinkComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     WorkflowShellComponent,
     WorkflowStepDirective,
@@ -104,161 +105,162 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
     <cp-page-head [heading]="heading()" [lede]="lede()">
       <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', params()?.slug, 'workflows']">Workflows</a>
     </cp-page-head>
-
-    @if (params(); as here) {
-      @if (definitionKey() === longForm) {
-        <!-- The journey is built as the writer (LF.6.3); a run of it, however it was made, points there. -->
-        <cp-notice role="note">
-          This is written in the blog and newsletter writer, which keeps your place as you go.
-          <a [routerLink]="writerLink(here.slug)">Open the writer</a>
-        </cp-notice>
-      }
-      <cp-workflow-shell [workspaceSlug]="here.slug" [runId]="here.runId" (described)="described.set($event)">
-        @if (definitionKey() === recipeCreate) {
-          <ng-template cpWorkflowStep="start" let-step let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-create-start-step [step]="step" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="ingredients" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-create-part-step focus="ingredients" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="method" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-create-part-step focus="method" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="yield-and-time" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-create-part-step focus="yield-and-time" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="try-sizes" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-sizes-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === recipeImprove) {
-          <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-choose-step
-              [run]="run"
-              [workspaceSlug]="slug"
-              intro="You’ll be changing its current version. Every earlier version is kept."
-            />
-          </ng-template>
-          <ng-template cpWorkflowStep="change" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-improve-change-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="decide" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-improve-decide-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="compare" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-improve-compare-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="try-sizes" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-sizes-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === recipeTest) {
-          <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-choose-step
-              [run]="run"
-              [workspaceSlug]="slug"
-              intro="You’ll test its current version, exactly as it’s written."
-            />
-          </ng-template>
-          <ng-template cpWorkflowStep="basics" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-test-basics-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="cook" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-test-cook-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="fix" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-test-fix-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="send-for-review" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-test-readiness-step mode="send-for-review" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="approve" let-run="run" let-slug="workspaceSlug">
-            <cp-recipe-test-readiness-step mode="approve" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === brandVoice) {
-          <ng-template cpWorkflowStep="set-up" let-run="run" let-slug="workspaceSlug">
-            <cp-brand-voice-setup-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="examples" let-run="run" let-slug="workspaceSlug">
-            <cp-brand-voice-examples-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="review" let-run="run" let-slug="workspaceSlug">
-            <cp-brand-voice-guide-step mode="review" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="try" let-run="run" let-slug="workspaceSlug">
-            <cp-brand-voice-guide-step mode="try" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="switch-on" let-run="run" let-slug="workspaceSlug">
-            <cp-brand-voice-switch-on-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === images) {
-          <ng-template cpWorkflowStep="about" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="about" subject="idea" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="plan" subject="idea" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="make" subject="idea" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <!-- Only a run begun on version 1 has this step, which put the best picture on a recipe. A run begun now has
-               no recipe and no fourth step; it moved to "Recipe food images". -->
-          <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
-            <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === recipeImages) {
-          <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="about" subject="recipe" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="plan" subject="recipe" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
-            <cp-images-studio-step part="make" subject="recipe" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
-            <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === socialPosts) {
-          <ng-template cpWorkflowStep="about" let-run="run" let-slug="workspaceSlug">
-            <cp-social-studio-step part="about" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="write" let-run="run" let-slug="workspaceSlug">
-            <cp-social-studio-step part="write" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="picture" let-run="run" let-slug="workspaceSlug">
-            <cp-social-studio-step part="picture" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="board" let-run="run" let-slug="workspaceSlug">
-            <cp-social-board-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === organizeAssets) {
-          <ng-template cpWorkflowStep="add" let-run="run" let-slug="workspaceSlug">
-            <cp-assets-add-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="describe" let-run="run" let-slug="workspaceSlug">
-            <cp-assets-detail-step mode="describe" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="tag" let-run="run" let-slug="workspaceSlug">
-            <cp-assets-detail-step mode="tags" [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="note-use" let-run="run" let-slug="workspaceSlug">
-            <cp-assets-use-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-        } @else if (definitionKey() === planAndPublish) {
-          <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-            <cp-publish-choose-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="check" let-run="run" let-slug="workspaceSlug">
-            <cp-publish-check-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="schedule" let-run="run" let-slug="workspaceSlug">
-            <cp-publish-schedule-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
-          <ng-template cpWorkflowStep="confirm" let-run="run" let-slug="workspaceSlug">
-            <cp-publish-confirm-step [run]="run" [workspaceSlug]="slug" />
-          </ng-template>
+    <cp-page-body>
+      @if (params(); as here) {
+        @if (definitionKey() === longForm) {
+          <!-- The journey is built as the writer (LF.6.3); a run of it, however it was made, points there. -->
+          <cp-notice role="note">
+            This is written in the blog and newsletter writer, which keeps your place as you go.
+            <a [routerLink]="writerLink(here.slug)">Open the writer</a>
+          </cp-notice>
         }
-      </cp-workflow-shell>
-    }
+        <cp-workflow-shell [workspaceSlug]="here.slug" [runId]="here.runId" (described)="described.set($event)">
+          @if (definitionKey() === recipeCreate) {
+            <ng-template cpWorkflowStep="start" let-step let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-create-start-step [step]="step" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="ingredients" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-create-part-step focus="ingredients" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="method" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-create-part-step focus="method" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="yield-and-time" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-create-part-step focus="yield-and-time" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="try-sizes" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-sizes-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === recipeImprove) {
+            <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-choose-step
+                [run]="run"
+                [workspaceSlug]="slug"
+                intro="You’ll be changing its current version. Every earlier version is kept."
+              />
+            </ng-template>
+            <ng-template cpWorkflowStep="change" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-improve-change-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="decide" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-improve-decide-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="compare" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-improve-compare-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="try-sizes" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-sizes-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === recipeTest) {
+            <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-choose-step
+                [run]="run"
+                [workspaceSlug]="slug"
+                intro="You’ll test its current version, exactly as it’s written."
+              />
+            </ng-template>
+            <ng-template cpWorkflowStep="basics" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-test-basics-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="cook" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-test-cook-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="fix" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-test-fix-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="send-for-review" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-test-readiness-step mode="send-for-review" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="approve" let-run="run" let-slug="workspaceSlug">
+              <cp-recipe-test-readiness-step mode="approve" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === brandVoice) {
+            <ng-template cpWorkflowStep="set-up" let-run="run" let-slug="workspaceSlug">
+              <cp-brand-voice-setup-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="examples" let-run="run" let-slug="workspaceSlug">
+              <cp-brand-voice-examples-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="review" let-run="run" let-slug="workspaceSlug">
+              <cp-brand-voice-guide-step mode="review" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="try" let-run="run" let-slug="workspaceSlug">
+              <cp-brand-voice-guide-step mode="try" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="switch-on" let-run="run" let-slug="workspaceSlug">
+              <cp-brand-voice-switch-on-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === images) {
+            <ng-template cpWorkflowStep="about" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="about" subject="idea" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="plan" subject="idea" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="make" subject="idea" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <!-- Only a run begun on version 1 has this step, which put the best picture on a recipe. A run begun now has
+               no recipe and no fourth step; it moved to "Recipe food images". -->
+            <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
+              <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === recipeImages) {
+            <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="about" subject="recipe" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="plan" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="plan" subject="recipe" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="make-and-keep" let-run="run" let-slug="workspaceSlug">
+              <cp-images-studio-step part="make" subject="recipe" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="lead-picture" let-run="run" let-slug="workspaceSlug">
+              <cp-images-lead-picture-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === socialPosts) {
+            <ng-template cpWorkflowStep="about" let-run="run" let-slug="workspaceSlug">
+              <cp-social-studio-step part="about" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="write" let-run="run" let-slug="workspaceSlug">
+              <cp-social-studio-step part="write" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="picture" let-run="run" let-slug="workspaceSlug">
+              <cp-social-studio-step part="picture" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="board" let-run="run" let-slug="workspaceSlug">
+              <cp-social-board-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === organizeAssets) {
+            <ng-template cpWorkflowStep="add" let-run="run" let-slug="workspaceSlug">
+              <cp-assets-add-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="describe" let-run="run" let-slug="workspaceSlug">
+              <cp-assets-detail-step mode="describe" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="tag" let-run="run" let-slug="workspaceSlug">
+              <cp-assets-detail-step mode="tags" [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="note-use" let-run="run" let-slug="workspaceSlug">
+              <cp-assets-use-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          } @else if (definitionKey() === planAndPublish) {
+            <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
+              <cp-publish-choose-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="check" let-run="run" let-slug="workspaceSlug">
+              <cp-publish-check-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="schedule" let-run="run" let-slug="workspaceSlug">
+              <cp-publish-schedule-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+            <ng-template cpWorkflowStep="confirm" let-run="run" let-slug="workspaceSlug">
+              <cp-publish-confirm-step [run]="run" [workspaceSlug]="slug" />
+            </ng-template>
+          }
+        </cp-workflow-shell>
+      }
+    </cp-page-body>
   `,
 })
 export class WorkflowRunPageComponent {

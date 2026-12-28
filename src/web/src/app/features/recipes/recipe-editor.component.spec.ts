@@ -4511,7 +4511,9 @@ describe('RecipeEditorComponent', () => {
       root.style.width = '60rem';
       harness.detectChanges();
       expect(getComputedStyle(toolbar()).position).toBe('sticky');
-      expect(getComputedStyle(toolbar()).top).toBe(`${4.25 * 16}px`);
+      // On a window large enough for the page body to scroll on its own, the topbar is outside that box.
+      const bodyScrolls = window.matchMedia('(min-width: 901px) and (min-height: 40rem)').matches;
+      expect(getComputedStyle(toolbar()).top).toBe(bodyScrolls ? '0px' : `${4.25 * 16}px`);
 
       root.style.width = '30rem';
       harness.detectChanges();
@@ -4578,8 +4580,11 @@ describe('RecipeEditorComponent', () => {
       clickButton(harness, 'Add step');
       const root = harness.routeNativeElement!;
       const key = component.form.instructionGroups()[0].steps[0].key;
-      const top = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().top;
-      const bottom = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().bottom;
+      // Measured from the page's own top, not the window's: focusing what opens may scroll the window, which moves
+      // everything and nothing.
+      const page = () => root.getBoundingClientRect().top;
+      const top = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().top - page();
+      const bottom = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().bottom - page();
       const noteOffer = 'button[aria-label="Add a note to step 1"]';
       const durationOffer = 'button[aria-label="Add a duration to step 1"]';
 
@@ -7227,7 +7232,7 @@ describe('RecipeEditorComponent', () => {
     it('sets the yield and times under the head as stored, in one strip, the serving count a fact of its own', async () => {
       const { root } = await open(TIMED);
 
-      const strip = root.querySelector('cp-page-head + dl[cpFacts]');
+      const strip = root.querySelector('cp-page-head + cp-page-body > dl[cpFacts]:first-child');
       expect(strip?.getAttribute('data-layout')).toBe('across');
       expect(factsOf(root)).toEqual(['Makes: A big pot', 'Serves: 8', 'Prep: 20 min', 'Cook: 2 hr', 'Total: 3 hr']);
     });

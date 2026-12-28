@@ -13,6 +13,7 @@ import { ContentSeedService, GenerateContentSeedOutcome } from '../../services/c
 import { DishFacetService } from '../../services/dish-facet.service';
 import { ListReferenceEntriesOutcome, ListTechniquesOutcome, ReferenceService } from '../../services/reference.service';
 import { ContentPipelineIdeaStepComponent } from './content-pipeline-idea-step.component';
+import { chooseOption, combobox, optionIds, optionLabels } from '../../testing/combobox';
 
 function seed(overrides: Partial<ContentSeed> = {}): ContentSeed {
   return {
@@ -148,15 +149,20 @@ const brandProfileFake = {
     ),
 };
 
-function rowPicker(name: string): HTMLSelectElement | null {
-  return el.querySelector(`#cp-pipeline-facet-${name}`);
+function rowPicker(name: string): HTMLInputElement | null {
+  return el.querySelector(`input[id="cp-pipeline-facet-${name}"]`);
+}
+
+/** The catalogue key a picker shows as chosen: its own list is in the page, and marks the chosen row. */
+function chosenKey(inputId: string): string {
+  const row = document.querySelector(`[id="${inputId}-listbox"] [aria-selected="true"]`);
+
+  return row?.id.slice(`${inputId}-option-`.length) ?? '';
 }
 
 /** Change one part of the idea on screen the way a creator does. */
 async function changePart(name: string, value: string): Promise<void> {
-  const control = rowPicker(name)!;
-  control.value = value;
-  control.dispatchEvent(new Event('change'));
+  chooseOption(fixture, `cp-pipeline-facet-${name}`, value);
   await settle();
 }
 
@@ -224,15 +230,18 @@ const dishFacetFake = {
   },
 };
 
-function select(facet: 'cuisine' | 'dishType' | 'method'): HTMLSelectElement | null {
-  return el.querySelector(`#cp-pipeline-stated-${facet}`);
+function select(facet: 'cuisine' | 'dishType' | 'method'): HTMLInputElement | null {
+  return el.querySelector(`input[id="cp-pipeline-stated-${facet}"]`);
+}
+
+/** The key a stated facet shows as chosen; '' for "Suggest one". */
+function statedKey(facet: 'cuisine' | 'dishType' | 'method'): string {
+  return chosenKey(`cp-pipeline-stated-${facet}`);
 }
 
 /** Choose an option in one of the three selects the way a creator does, and let the step settle. */
 async function choose(facet: 'cuisine' | 'dishType' | 'method', code: string): Promise<void> {
-  const control = select(facet)!;
-  control.value = code;
-  control.dispatchEvent(new Event('change'));
+  chooseOption(fixture, `cp-pipeline-stated-${facet}`, code);
   await settle();
 }
 
@@ -924,14 +933,10 @@ describe('ContentPipelineIdeaStepComponent', () => {
     it('offers the three vocabularies, with suggesting one as the default', async () => {
       await mount();
 
-      expect(select('cuisine')!.value).toBe('');
-      expect(Array.from(select('cuisine')!.options).map((option) => option.value)).toEqual(['', 'levantine', 'thai']);
-      expect(Array.from(select('dishType')!.options).map((option) => option.value)).toEqual([
-        '',
-        'salad',
-        'main-course',
-      ]);
-      expect(Array.from(select('method')!.options).map((option) => option.value)).toEqual(['', 'grill', 'stir-fry']);
+      expect(statedKey('cuisine')).toBe('');
+      expect(optionIds(fixture, 'cp-pipeline-stated-cuisine')).toEqual(['', 'levantine', 'thai']);
+      expect(optionIds(fixture, 'cp-pipeline-stated-dishType')).toEqual(['', 'salad', 'main-course']);
+      expect(optionIds(fixture, 'cp-pipeline-stated-method')).toEqual(['', 'grill', 'stir-fry']);
     });
 
     // Before anything has been suggested, which is the whole point: the first idea already honours it.
@@ -1001,7 +1006,7 @@ describe('ContentPipelineIdeaStepComponent', () => {
 
       await click('Keep');
       expect(latest().seed.keep.cuisine).toBe('thai');
-      expect(select('cuisine')!.value).toBe('thai');
+      expect(statedKey('cuisine')).toBe('thai');
     });
 
     // A linked recipe's own cuisine, course and technique win over a pin server-side, so a picker beside them
@@ -1072,11 +1077,13 @@ describe('ContentPipelineIdeaStepComponent', () => {
         ['occasion', 'weeknight'],
         ['day', 'Wednesday'],
       ]) {
-        expect(rowPicker(name)?.value).withContext(name).toBe(value);
+        expect(chosenKey(`cp-pipeline-facet-${name}`))
+          .withContext(name)
+          .toBe(value);
       }
       expect(rowPicker('theme')).toBeNull();
       // A retired style is never offered as a new choice.
-      expect(rowPicker('photographyStyle')!.textContent).not.toContain('Retired look');
+      expect(optionLabels(fixture, 'cp-pipeline-facet-photographyStyle')).not.toContain('Retired look');
     });
 
     it('asks for the same idea again with only the changed part moved', async () => {
@@ -1165,8 +1172,8 @@ describe('ContentPipelineIdeaStepComponent', () => {
         subject: 'Fattoush salad with radishes',
         applied: true,
       });
-      expect(select('cuisine')!.value).toBe('levantine');
-      expect(select('method')!.value).toBe('');
+      expect(statedKey('cuisine')).toBe('levantine');
+      expect(statedKey('method')).toBe('');
       expect(host.announcements).toContain('Filled in 2 of 3 from the name. Change any that are wrong.');
     });
 
@@ -1212,7 +1219,7 @@ describe('ContentPipelineIdeaStepComponent', () => {
 
       expect(nameRequests.length).toBe(0);
       expect(nameWatches).toEqual(['r-7']);
-      expect(select('cuisine')!.value).toBe('');
+      expect(statedKey('cuisine')).toBe('');
       expect(host.emitted.length).toBe(0);
       expect(hintOf('dishType')).toContain('A guess from the name');
     });
@@ -1232,7 +1239,7 @@ describe('ContentPipelineIdeaStepComponent', () => {
 
       expect(nameRequests.length).toBe(2);
       expect(nameRequests[1].key).toBe(nameRequests[0].key);
-      expect(select('cuisine')!.value).toBe('levantine');
+      expect(statedKey('cuisine')).toBe('levantine');
       expect(el.textContent).not.toContain('could not be read just now');
     });
 

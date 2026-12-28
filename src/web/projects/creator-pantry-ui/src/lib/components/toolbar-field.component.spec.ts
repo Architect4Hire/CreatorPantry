@@ -1,21 +1,26 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { CpComboboxComponent, CpComboboxOption } from './combobox.component';
 import { CpSearchFieldComponent, CpSelectFieldComponent } from './toolbar-field.component';
 import { CpToolbarComponent } from './toolbar.component';
 
 @Component({
-  imports: [CpToolbarComponent, CpSearchFieldComponent, CpSelectFieldComponent],
+  imports: [CpToolbarComponent, CpSearchFieldComponent, CpSelectFieldComponent, CpComboboxComponent],
   template: `<div [style.width]="width()">
     <cp-toolbar ariaLabel="Library filters">
       <cp-search-field cpToolbarSearch label="Search the library">
         <input type="search" name="search" [value]="search()" (input)="onInput($event)" />
       </cp-search-field>
-      <cp-select-field cpToolbarFilters label="Filter by channel">
-        <select name="channel" [disabled]="off()" (change)="onChange($event)">
-          <option value="">All channels</option>
-          <option value="long">A channel whose name is very long indeed, longer than a narrow toolbar is wide</option>
-        </select>
+      <cp-select-field cpToolbarFilters forId="channel" label="Filter by channel">
+        <cp-combobox
+          inputId="channel"
+          [searchable]="false"
+          [options]="channels"
+          [disabled]="off()"
+          [selectedId]="channel()"
+          (selectedIdChange)="onChange($event)"
+        />
       </cp-select-field>
       <button cpToolbarActions type="button">Clear filters</button>
     </cp-toolbar>
@@ -25,6 +30,11 @@ class HostComponent {
   readonly width = signal('900px');
   readonly search = signal('');
   readonly off = signal(false);
+  readonly channel = signal('');
+  readonly channels: CpComboboxOption[] = [
+    { id: '', label: 'All channels' },
+    { id: 'long', label: 'A channel whose name is very long indeed, longer than a narrow toolbar is wide' },
+  ];
   readonly typed: string[] = [];
   readonly chosen: string[] = [];
 
@@ -32,8 +42,9 @@ class HostComponent {
     this.typed.push((event.target as HTMLInputElement).value);
   }
 
-  onChange(event: Event): void {
-    this.chosen.push((event.target as HTMLSelectElement).value);
+  onChange(id: string): void {
+    this.chosen.push(id);
+    this.channel.set(id);
   }
 }
 
@@ -51,19 +62,21 @@ function mount(setup?: (host: HostComponent) => void): void {
   fixture.detectChanges();
 }
 
-const input = (): HTMLInputElement => el.querySelector('input')!;
-const select = (): HTMLSelectElement => el.querySelector('select')!;
+const input = (): HTMLInputElement => el.querySelector('input[type="search"]')!;
+const combobox = (): HTMLInputElement => el.querySelector('input[role="combobox"]')!;
 
 describe('CpSearchFieldComponent and CpSelectFieldComponent', () => {
   afterEach(() => el?.remove());
 
-  it('name the control by a label that wraps it, with no id needed', () => {
+  it('name each control by one label', () => {
     mount();
     expect(input().labels?.length).toBe(1);
-    // The label's own text: a wrapping label's textContent also holds a select's options.
     expect(input().labels?.[0].querySelector('.label')?.textContent).toBe('Search the library');
-    expect(select().labels?.[0].querySelector('.label')?.textContent).toBe('Filter by channel');
     expect(input().id).toBe('');
+    expect(combobox().labels?.length).toBe(1);
+    expect(combobox().labels?.[0].textContent).toBe('Filter by channel');
+    // Beside the control, never around it: a wrapping label hands a click in the open list back to the box.
+    expect(combobox().closest('label')).toBeNull();
   });
 
   it('announce the label without showing it', () => {
@@ -81,35 +94,35 @@ describe('CpSearchFieldComponent and CpSelectFieldComponent', () => {
 
     input().value = 'soda';
     input().dispatchEvent(new Event('input'));
-    select().value = 'long';
-    select().dispatchEvent(new Event('change'));
+    combobox().click();
+    fixture.detectChanges();
+    el.querySelectorAll('[role="option"]')[1].dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));
+    fixture.detectChanges();
     expect(host.typed).toEqual(['soda']);
     expect(host.chosen).toEqual(['long']);
 
     host.off.set(true);
     fixture.detectChanges();
-    expect(select().disabled).toBeTrue();
+    expect(combobox().disabled).toBeTrue();
   });
 
   it('draw both controls at least 40px tall', () => {
     mount();
     expect(input().getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
-    expect(select().getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
+    expect(combobox().getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
   });
 
-  // It used to keep the browser's own select — a small native arrow, a different fill — beside forms whose
-  // selects draw their caret, so the same choice looked like two different controls.
-  it('draw the select as a form field draws one: its own caret, not the browser arrow', () => {
+  it('keep room for the caret', () => {
     mount();
-    expect(getComputedStyle(select()).appearance).toBe('none');
-    expect(parseFloat(getComputedStyle(select()).paddingInlineEnd))
-      .withContext('room for the caret')
-      .toBeGreaterThanOrEqual(40);
+    expect(parseFloat(getComputedStyle(combobox()).paddingInlineEnd)).toBeGreaterThanOrEqual(40);
   });
 
   it('do not let a long option or the search box hold the toolbar wider than a 320px page', () => {
-    mount((h) => h.width.set('320px'));
-    expect(select().getBoundingClientRect().width).toBeLessThanOrEqual(320);
+    mount((h) => {
+      h.width.set('320px');
+      h.channel.set('long');
+    });
+    expect(combobox().getBoundingClientRect().width).toBeLessThanOrEqual(320);
     expect(input().getBoundingClientRect().width).toBeLessThanOrEqual(320);
     expect(el.querySelector('cp-toolbar')!.scrollWidth).toBeLessThanOrEqual(320);
   });

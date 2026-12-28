@@ -42,6 +42,7 @@ import { SocialStudioHost } from './social-studio-host';
 import { WorkflowRunService } from '../../services/workflow-run.service';
 import { WorkflowRun } from '../../models/workflow-run.models';
 import { socialStudioCanDeactivateGuard } from './social-studio.guard';
+import { chooseOption, optionLabels } from '../../testing/combobox';
 
 const SLUG = 'cozy-fall';
 const OTHER_SLUG = 'spring-table';
@@ -612,14 +613,12 @@ describe('SocialStudioComponent', () => {
   it('offers the live themed days and stores a day and its theme together', async () => {
     await create();
 
-    const select = root().querySelector<HTMLSelectElement>('#cp-social-theme')!;
-    const offered = Array.from(select.options).map((option) => option.textContent?.trim());
+    const offered = optionLabels(harness.fixture, 'cp-social-theme');
 
     // A retired theme is not offered to work that was not made for it.
     expect(offered).toEqual(['No themed day', 'Monday — Meat-free Monday']);
 
-    select.value = 'meat-free-monday';
-    select.dispatchEvent(new Event('change'));
+    chooseOption(harness.fixture, 'cp-social-theme', 'meat-free-monday');
     await settle();
     await saved();
 
@@ -666,9 +665,7 @@ describe('SocialStudioComponent', () => {
     await settle();
 
     expect(text()).toContain('Your themed days are saved.');
-    const offered = Array.from(root().querySelector<HTMLSelectElement>('#cp-social-theme')!.options).map((option) =>
-      option.textContent?.trim(),
-    );
+    const offered = optionLabels(harness.fixture, 'cp-social-theme');
     expect(offered).toEqual(['No themed day', 'Monday — Meat-free Monday']);
     expect(root().querySelector('[data-testid="announcement"], .cp-sr-only[role="status"]')).not.toBeNull();
   });

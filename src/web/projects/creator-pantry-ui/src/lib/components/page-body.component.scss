@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host(.cp-page-body--stacked) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: inherit;
+}
+
+:host(:not(.cp-page-body--scrolls)) {
+  display: contents;
+}
+
+/* 901px is the shell's compact breakpoint; the height leaves short windows, and 200% zoom, to scroll as a whole
+   rather than through a slot too small to read in. */
+@media screen and (min-width: 901px) and (min-height: 40rem) {
+  :host(.cp-page-body--scrolls) {
+    --cp-page-body-edge: var(--cp-page-body-bleed, var(--cp-space-2));
+    /* The top bar is outside this box. */
+    --cp-topbar-height: 0px;
+
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    margin-inline: calc(-1 * var(--cp-page-body-edge));
+    padding: var(--cp-space-1) var(--cp-page-body-edge) var(--cp-page-body-edge);
+    /* The box runs to the window's edge; what is in it keeps the page's width. */
+    padding-inline-end: max(
+      var(--cp-page-body-edge),
+      calc(100% + var(--cp-page-body-edge) - var(--cp-page-body-measure, 100%))
+    );
+  }
+}

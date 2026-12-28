@@ -8,6 +8,7 @@ import {
   CpSkeletonComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import {
@@ -98,6 +99,7 @@ const DOWNLOADS: readonly Omit<DownloadRow, 'href'>[] = [
     CpFormSectionComponent,
     CpSkeletonComponent,
     CpStatusPillComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './recipe-publish-panel.component.html',
   styleUrl: './recipe-publish-panel.component.scss',
@@ -115,14 +117,26 @@ export class RecipePublishPanelComponent {
    */
   readonly versionHint = input<number | null>(null);
 
-  readonly templateOptions = EXPORT_TEMPLATE_OPTIONS;
-  readonly unitsOptions = EXPORT_UNITS_OPTIONS;
-  readonly pageSizeOptions = EXPORT_PAGE_SIZE_OPTIONS;
+  readonly templateChoices = EXPORT_TEMPLATE_OPTIONS.map((option) => ({ id: option.value, label: option.label }));
+  readonly unitsChoices = EXPORT_UNITS_OPTIONS.map((option) => ({ id: option.value, label: option.label }));
+  readonly pageSizeChoices = EXPORT_PAGE_SIZE_OPTIONS.map((option) => ({ id: option.value, label: option.label }));
 
   readonly state = signal<PublishState>({ status: 'loading' });
   readonly template = signal<RecipeExportTemplate>(DEFAULT_EXPORT_CHOICES.template);
   readonly units = signal<RecipeExportUnits>(DEFAULT_EXPORT_CHOICES.units);
   readonly pageSize = signal<RecipeExportPageSize>(DEFAULT_EXPORT_CHOICES.pageSize);
+
+  setTemplate(value: string): void {
+    this.template.set(value as RecipeExportTemplate);
+  }
+
+  setUnits(value: string): void {
+    this.units.set(value as RecipeExportUnits);
+  }
+
+  setPageSize(value: string): void {
+    this.pageSize.set(value as RecipeExportPageSize);
+  }
 
   /** Announced politely when a read finishes, so a reload is not silent to a screen reader. */
   readonly announcement = signal('');

@@ -26,12 +26,14 @@ import {
   CpListShellState,
   CpMediaCardComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSearchFieldComponent,
   CpSelectFieldComponent,
   CpStatusPillComponent,
   CpStatusPillTone,
   CpToolbarComponent,
+  CpComboboxComponent,
 } from '@creator-pantry/ui';
 
 import { injectRouteTitle } from '../../core/route-title';
@@ -140,11 +142,13 @@ const COULD_NOT_REFRESH =
     CpListShellComponent,
     CpMediaCardComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSearchFieldComponent,
     CpSelectFieldComponent,
     CpStatusPillComponent,
     CpToolbarComponent,
+    CpComboboxComponent,
   ],
   templateUrl: './brand-library.component.html',
   styleUrl: './brand-library.component.scss',
@@ -206,6 +210,23 @@ export class BrandLibraryComponent {
   readonly typeLabels = DOCUMENT_TYPE_LABELS;
   readonly purposeLabels = PURPOSE_LABELS;
   readonly extractionLabels = EXTRACTION_STATE_LABELS;
+
+  protected readonly documentTypeFilterOptions = [
+    { id: '', label: 'Any kind' },
+    ...BRAND_SOURCE_DOCUMENT_TYPES.map((type) => ({ id: type, label: DOCUMENT_TYPE_LABELS[type] })),
+  ];
+  protected readonly purposeFilterOptions = [
+    { id: '', label: 'Any evidence' },
+    ...BRAND_SOURCE_PURPOSES.map((purpose) => ({ id: purpose, label: PURPOSE_LABELS[purpose] })),
+  ];
+  protected readonly extractionFilterOptions = [
+    { id: '', label: 'Any text state' },
+    ...BRAND_SOURCE_EXTRACTION_STATES.map((state) => ({ id: state, label: EXTRACTION_STATE_LABELS[state] })),
+  ];
+  protected readonly channelFilterOptions = computed(() => [
+    { id: '', label: 'Any channel' },
+    ...this.channels().map((channel) => ({ id: channel.key, label: channel.displayName })),
+  ]);
 
   /**
    * Which search the cards on screen belong to. Raised whenever the filters change or an example is added, so
@@ -292,23 +313,22 @@ export class BrandLibraryComponent {
     return this.status() === status;
   }
 
-  setDocumentType(event: Event): void {
-    this.documentType.set(this.chosen(event, this.documentTypeOptions));
+  setDocumentType(value: string): void {
+    this.documentType.set(this.known(value, this.documentTypeOptions));
     this.onFilterChanged();
   }
 
-  setPurpose(event: Event): void {
-    this.purpose.set(this.chosen(event, this.purposeOptions));
+  setPurpose(value: string): void {
+    this.purpose.set(this.known(value, this.purposeOptions));
     this.onFilterChanged();
   }
 
-  setExtractionState(event: Event): void {
-    this.extractionState.set(this.chosen(event, this.extractionStateOptions));
+  setExtractionState(value: string): void {
+    this.extractionState.set(this.known(value, this.extractionStateOptions));
     this.onFilterChanged();
   }
 
-  setChannel(event: Event): void {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+  setChannel(value: string): void {
     this.channelKey.set(this.channels().some((channel) => channel.key === value) ? value : '');
     this.onFilterChanged();
   }
@@ -401,16 +421,6 @@ export class BrandLibraryComponent {
   }
 
   // ---- Internals ----
-
-  /**
-   * The chosen option, or "not filtered" for anything this screen does not offer. An unrecognised value is
-   * never sent on: these are allow-lists the server enforces too, and guessing would turn a broken control
-   * into a refusal the creator cannot read.
-   */
-  private chosen<T extends string>(event: Event, options: readonly T[]): T | '' {
-    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
-    return (options as readonly string[]).includes(value) ? (value as T) : '';
-  }
 
   private firstPage(): PageRequest {
     return { cursor: null, generation: this.generation };

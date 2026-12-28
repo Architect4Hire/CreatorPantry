@@ -25,17 +25,12 @@
         [forId]="prefillFieldId"
         hint="Optional. Fills the temperature below; nothing in the step changes."
       >
-        <select #prefill [id]="prefillFieldId" (change)="prefillFrom(prefill.value)">
-          <option value="">Choose a step…</option>
-          <!-- A step whose heat is only described in words stays listed, disabled, saying so. recipes.md
-               forbids inferring a temperature from that language, and omitting the step would read as a step
-               with no heat in it rather than one whose heat was never written as a number. -->
-          @for (step of stepOptions(); track step.id) {
-            <option [value]="step.id" [disabled]="step.unresolvedReason !== null">
-              {{ step.label }}{{ step.unresolvedReason ? ' — ' + step.unresolvedReason : '' }}
-            </option>
-          }
-        </select>
+        <cp-combobox
+          [inputId]="prefillFieldId"
+          [options]="stepChoices()"
+          [selectedId]="prefilledStepId()"
+          (selectedIdChange)="prefillFrom($event)"
+        />
       </cp-field>
     }
 

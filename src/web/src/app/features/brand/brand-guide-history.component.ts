@@ -18,6 +18,7 @@ import {
   CpListShellState,
   CpNoticeComponent,
   CpNoticeTone,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpStatusPillComponent,
@@ -86,6 +87,7 @@ const ACTIVATE_ROLES: readonly WorkspaceRole[] = ['Owner'];
   selector: 'cp-brand-guide-history',
   standalone: true,
   imports: [
+    CpPageBodyComponent,
     CpPageHeadComponent,
     DatePipe,
     RouterLink,

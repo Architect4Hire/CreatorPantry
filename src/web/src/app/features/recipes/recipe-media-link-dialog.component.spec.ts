@@ -16,6 +16,7 @@ import {
 import { RecipeAssetLinkService } from '../../services/recipe-asset-link.service';
 import { RecipeMediaLinkDialogComponent } from './recipe-media-link-dialog.component';
 import { MEDIA_STEPS, assetDetail, assetSummary, mediaRecipe } from './recipe-media.testing';
+import { chooseOption, combobox, optionLabels } from '../../testing/combobox';
 
 @Component({
   standalone: true,
@@ -308,8 +309,8 @@ describe('RecipeMediaLinkDialogComponent', () => {
       expect(root().querySelector('#cp-recipe-media-step')).toBeNull();
 
       await pick('role-Step');
-      const select = root().querySelector<HTMLSelectElement>('#cp-recipe-media-step')!;
-      expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
+      const select = combobox(fixture, 'cp-recipe-media-step');
+      expect(optionLabels(fixture, 'cp-recipe-media-step')).toEqual([
         'Choose a step',
         'Step 1: Cream the butter and sugar.',
         'Step 2: Fold in the flour.',
@@ -327,9 +328,7 @@ describe('RecipeMediaLinkDialogComponent', () => {
       await choose();
       await pick('role-Step');
 
-      const select = root().querySelector<HTMLSelectElement>('#cp-recipe-media-step')!;
-      select.value = 's2';
-      select.dispatchEvent(new Event('change'));
+      chooseOption(fixture, 'cp-recipe-media-step', 's2');
       await settle();
       await submit();
 
@@ -346,15 +345,13 @@ describe('RecipeMediaLinkDialogComponent', () => {
 
       await pick('pin-keep');
 
-      const select = root().querySelector<HTMLSelectElement>('#cp-recipe-media-version')!;
-      expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
+      expect(optionLabels(fixture, 'cp-recipe-media-version')).toEqual([
         'Version 3 (current)',
         'Version 2',
         'Version 1',
       ]);
 
-      select.value = '1';
-      select.dispatchEvent(new Event('change'));
+      chooseOption(fixture, 'cp-recipe-media-version', '1');
       await settle();
 
       // The preview is of the version being kept, read by its own number.
@@ -529,7 +526,7 @@ describe('RecipeMediaLinkDialogComponent', () => {
       await pick('pin-keep');
       await submit();
 
-      const select = root().querySelector<HTMLSelectElement>('#cp-recipe-media-version')!;
+      const select = combobox(fixture, 'cp-recipe-media-version');
       const described = (select.getAttribute('aria-describedby') ?? '')
         .split(' ')
         .filter(Boolean)

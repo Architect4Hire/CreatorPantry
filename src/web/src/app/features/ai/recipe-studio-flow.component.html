@@ -4,45 +4,46 @@
 >
   <cp-shell-nav-icon cpPageHeadIcon name="ai" />
 </cp-page-head>
+<cp-page-body>
+  <!-- Always in the page, so it is announced when its words change. -->
+  <p class="cp-sr-only" role="status">{{ announcement() }}</p>
 
-<!-- Always in the page, so it is announced when its words change. -->
-<p class="cp-sr-only" role="status">{{ announcement() }}</p>
-
-<!--
+  <!--
   A flow, as the "Create a recipe" workflow and the Image Studio are (AU.5.2): the progress and the steps beside one
   wide card headed by the step's name, holding that step's screen and Back / Continue.
 -->
-<div class="layout">
-  <div class="progress">
-    <cp-progress label="AI Recipe Studio progress" tone="tool" [value]="percent()" [valueText]="progressText()" />
-    <nav aria-label="AI Recipe Studio progress">
-      <cp-stepper label="AI Recipe Studio steps" [steps]="stepperSteps()" />
-    </nav>
-  </div>
+  <div class="layout">
+    <div class="progress">
+      <cp-progress label="AI Recipe Studio progress" tone="tool" [value]="percent()" [valueText]="progressText()" />
+      <nav aria-label="AI Recipe Studio progress">
+        <cp-stepper label="AI Recipe Studio steps" [steps]="stepperSteps()" />
+      </nav>
+    </div>
 
-  <!-- The heading takes focus when the step changes. -->
-  <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
-    <details class="help cp-disclosure">
-      <summary>Need help with this step?</summary>
-      <p class="cp-muted">{{ currentStep().help }}</p>
-    </details>
+    <!-- The heading takes focus when the step changes. -->
+    <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
+      <details class="help cp-disclosure">
+        <summary>Need help with this step?</summary>
+        <p class="cp-muted">{{ currentStep().help }}</p>
+      </details>
 
-    <!-- One ideas screen for the first two steps, so going back to the brief finds it as it was left. -->
-    @if (step() === 'draft') {
-      <cp-recipe-first-draft-review />
-    } @else {
-      <cp-recipe-concept-studio />
-    }
-
-    <cp-flow-moves cpTopicCardActions>
-      @if (!isFirst()) {
-        <button cpFlowBack cpButton type="button" variant="secondary" (click)="back()">Back</button>
+      <!-- One ideas screen for the first two steps, so going back to the brief finds it as it was left. -->
+      @if (step() === 'draft') {
+        <cp-recipe-first-draft-review />
+      } @else {
+        <cp-recipe-concept-studio />
       }
-      <!-- Moving on is each screen's own action — asking, then drafting. Continue returns to what was already
+
+      <cp-flow-moves cpTopicCardActions>
+        @if (!isFirst()) {
+          <button cpFlowBack cpButton type="button" variant="secondary" (click)="back()">Back</button>
+        }
+        <!-- Moving on is each screen's own action — asking, then drafting. Continue returns to what was already
            asked for. -->
-      @if (canContinue()) {
-        <button cpButton type="button" variant="primary" (click)="continue()">Continue</button>
-      }
-    </cp-flow-moves>
-  </cp-topic-card>
-</div>
+        @if (canContinue()) {
+          <button cpButton type="button" variant="primary" (click)="continue()">Continue</button>
+        }
+      </cp-flow-moves>
+    </cp-topic-card>
+  </div>
+</cp-page-body>

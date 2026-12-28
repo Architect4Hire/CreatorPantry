@@ -11,6 +11,7 @@ import { WorkspaceTagService } from '../../services/workspace-tag.service';
 import { MyWeekComponent } from './my-week.component';
 import { applyPlace, tasksIn } from './my-week.moves';
 import { fullWeek } from './my-week.fixtures';
+import { chooseOption } from '../../testing/combobox';
 
 const SLUG = 'sams-kitchen';
 
@@ -100,9 +101,7 @@ describe('MyWeekComponent — moving', () => {
     [...dialog()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text)!;
 
   function choose(selector: string, value: string): void {
-    const select = document.querySelector<HTMLSelectElement>(selector)!;
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
+    chooseOption(harness.fixture, selector.slice(1), value);
     harness.detectChanges();
   }
 

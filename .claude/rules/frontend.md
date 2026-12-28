@@ -52,7 +52,7 @@ The Angular 22 workspace lives at `src/web/`. Its reusable package is `@creator-
   result summary and "Load more". A feature stylesheet that redraws a search box, a chip, a card, a facts
   line or a Previous/Next pager for one is a defect. On a card: state as `cp-status-pill` then kind as
   `cp-badge` in the badges slot, measured and dated values as inline facts, the creator's words as the
-  description. A few fixed answers filter with chips; many, or server-read ones, with a select.
+  description. A few fixed answers filter with chips; many, or server-read ones, with a dropdown (`cp-combobox` in `cp-select-field`; never a native `<select>`).
 - A library whose things are each in one of a few named, ordered states is a board: the same head, toolbar and
   list shell, with `[cpBoard]` of `cp-board-column` where the card grid would be. It is not a fourth shape. A
   move has two paths that send the same request — a drag, and a control on every card that names the column and

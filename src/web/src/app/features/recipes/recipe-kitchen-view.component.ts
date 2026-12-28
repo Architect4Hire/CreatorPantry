@@ -16,6 +16,7 @@ import {
   CpCheckboxComponent,
   CpEmptyStateComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
 } from '@creator-pantry/ui';
@@ -102,6 +103,7 @@ function bySortOrder<T extends { readonly sortOrder: number }>(items: readonly T
     CpCheckboxComponent,
     CpEmptyStateComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSkeletonComponent,
     ShellNavIconComponent,

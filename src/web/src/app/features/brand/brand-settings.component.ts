@@ -25,6 +25,7 @@ import {
   CpFieldRowComponent,
   CpFormSectionComponent,
   CpNoticeComponent,
+  CpPageBodyComponent,
   CpPageHeadComponent,
   CpSkeletonComponent,
   CpToast,
@@ -196,6 +197,7 @@ const BRAND_RULES: FormRules<BrandDraft> = {
     CpToastRegionComponent,
     BrandLogosComponent,
     CpNoticeComponent,
+    CpPageBodyComponent,
     CpPageHeadComponent,
     CpSkeletonComponent,
     CpTopicCardComponent,
@@ -231,7 +233,7 @@ export class BrandSettingsComponent {
   readonly saved = output<BrandProfile>();
 
   readonly limits = BRAND_LIMITS;
-  readonly linkKinds = BRAND_LINK_KINDS;
+  readonly linkKindChoices = BRAND_LINK_KINDS.map((kind) => ({ id: kind, label: kind }));
   readonly locales = COMMON_LOCALES;
 
   readonly workspaceSlug = this.resolveWorkspaceSlug();
