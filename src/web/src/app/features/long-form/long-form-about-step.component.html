@@ -1,7 +1,5 @@
 @if (started()) {
-  <p class="cp-muted" data-testid="kind-settled">
-    {{ kindLabel() }}. This was chosen when the outline was asked for, and stays with the piece.
-  </p>
+  <p class="cp-muted" data-testid="kind-settled"> {{ kindLabel() }}. It stays with the piece. </p>
 } @else {
   <cp-choice-group
     label="What kind of piece"
@@ -39,11 +37,7 @@
     </cp-field>
   }
 
-  <cp-field
-    label="What this piece should say"
-    [forId]="idPrefix() + '-brief'"
-    hint="The angle or the story. A sentence or two is enough."
-  >
+  <cp-field label="What this piece should say" [forId]="idPrefix() + '-brief'" hint="A sentence or two.">
     <textarea
       rows="4"
       [id]="idPrefix() + '-brief'"
@@ -54,9 +48,7 @@
   </cp-field>
 
   @if (drawsOnSavedPrompt()) {
-    <cp-notice role="note" data-testid="saved-prompt">
-      This piece of work also draws on a prompt you saved. It is used as it was saved.
-    </cp-notice>
+    <cp-notice role="note" data-testid="saved-prompt"> This piece of work also draws on a prompt you saved. </cp-notice>
   }
 </cp-form-section>
 

@@ -8,8 +8,7 @@
     <div class="picture-wait" aria-busy="true">
       <cp-status-pill tone="progress" [busy]="true">Generating your picture</cp-status-pill>
       <p class="cp-muted">
-        Your lead picture is being generated from this draft. This usually takes a minute or two, and the page updates
-        on its own.
+        Your lead picture is being generated from this draft. This usually takes a minute or two.
       </p>
       <cp-skeleton shape="card" />
     </div>
@@ -47,8 +46,7 @@
       @case ('read_only') {
         <cp-card>
           <cp-notice role="note">
-            You have view-only access to this workspace, so you can't make a recipe here. Ask an Owner or Editor to run
-            this for you.
+            You have view-only access to this workspace, so you can't make a recipe here. Ask an Owner or Editor.
           </cp-notice>
         </cp-card>
       }
@@ -69,7 +67,7 @@
                 <form class="name-form" (submit)="start($event)" novalidate>
                   <cp-form-section
                     heading="The dish"
-                    intro="Just what it is called. We write a first draft of the recipe, then make one picture from what that draft contains, and you see both before anything is saved."
+                    intro="We draft the recipe and one picture."
                     [problem]="askProblem() ?? ''"
                   >
                     <cp-field
@@ -100,7 +98,7 @@
               @case ('making') {
                 <p class="plain">
                   Making <strong>{{ name() || 'your recipe' }}</strong
-                  >. This usually takes a minute or two, and you can leave this page and come back to it.
+                  >. This usually takes a minute or two.
                 </p>
 
                 <section class="stage" aria-labelledby="cp-quick-recipe-draft-stage">
@@ -182,9 +180,7 @@
                   </div>
                 } @else {
                   @if (alreadySaved()) {
-                    <cp-notice role="status">
-                      This draft has already been saved as a recipe. Opening it will not make a second one.
-                    </cp-notice>
+                    <cp-notice role="status"> This draft has already been saved as a recipe. </cp-notice>
                   }
 
                   <!-- Everything still open, said once: how many lines and steps carry a question where a value
@@ -220,8 +216,7 @@
                             />
                             <p class="cp-muted">
                               <cp-generated-label kind="picture" />
-                              Planned from this draft's ingredients. Nothing has checked the picture against them, so
-                              look that it shows the dish as written.
+                              Nothing has checked the picture against the ingredients. Check it shows the dish.
                             </p>
                           }
                           @case ('working') {
@@ -299,8 +294,7 @@
 
                   <p class="cp-muted">
                     This is a first draft and nobody has cooked it. It has not been checked for food safety, allergens
-                    or nutrition, so read it through before you cook or publish from it. It saves as a draft you can
-                    keep editing.
+                    or nutrition, so read it through before you cook or publish from it.
                   </p>
 
                   @if (saveBlocker(); as blocker) {

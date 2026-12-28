@@ -749,9 +749,7 @@ describe('LongFormPipelineShellComponent', () => {
 
     // The one action that uses the allowance says that it does.
     const cost = button('Plan the outline')!.getAttribute('aria-describedby')!;
-    expect(text(root().querySelector(`#${cost}`)!)).toBe(
-      'This uses some of your AI allowance. Nothing is written yet.',
-    );
+    expect(text(root().querySelector(`#${cost}`)!)).toBe('Uses some of your AI allowance.');
   });
 
   it('plans a piece that has no recipe from the creator’s own words, and moves to the outline', async () => {

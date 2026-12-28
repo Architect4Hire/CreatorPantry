@@ -39,7 +39,7 @@
 
         @if (isAccepted()) {
           <cp-notice tone="success" role="status" data-testid="accepted">
-            You accepted this piece. It is the article of record, and it has not been published anywhere.
+            You accepted this piece. It has not been published.
           </cp-notice>
         } @else if (!open()) {
           <cp-notice role="note">This piece cannot be changed at the moment.</cp-notice>
@@ -52,8 +52,7 @@
                 <li>{{ source }}</li>
               }
             </ul>
-            This happened after you accepted the piece. Nothing in it has been changed, and a download is the piece as
-            you accepted it.
+            Nothing in it has been changed, and a download is the piece as you accepted it.
           </cp-notice>
         }
 
@@ -73,7 +72,7 @@
         }
 
         @if (anyWaiting()) {
-          <p class="cp-muted" role="status">Writing is under way. This page updates as each section arrives.</p>
+          <p class="cp-muted" role="status">Writing is under way.</p>
         }
 
         <!-- One fixed place for what went wrong with something about the whole piece. -->
@@ -219,8 +218,8 @@
 
             @if (card.item?.unresolved) {
               <cp-notice tone="warning" role="note" data-testid="unresolved">
-                The recipe this item covers is no longer part of this piece, so it cannot be written for you. What is
-                here is kept, and you can still write or change it yourself.
+                The recipe this item covers is no longer part of this piece, so it cannot be written for you. You can
+                still write it yourself.
               </cp-notice>
             }
 
@@ -230,7 +229,7 @@
               <cp-field
                 label="This section’s text"
                 [forId]="fieldId(card, 'body')"
-                hint="Plain text with Markdown. Longer than a section may be is kept as you wrote it and flagged, never shortened."
+                hint="Plain text with Markdown. Too long is flagged, never shortened."
                 [error]="card.problem"
               >
                 <textarea

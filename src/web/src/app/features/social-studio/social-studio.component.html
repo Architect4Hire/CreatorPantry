@@ -79,13 +79,7 @@
         @if (canWrite() && shows('picture')) {
           <!-- A drawer, beside the step it is for: choosing a picture is a task done about the page while still reading
              it. It holds nothing the creator typed, so every way of closing it simply closes it. -->
-          <cp-drawer
-            [open]="picking()"
-            heading="Choose a picture"
-            description="Choose a picture already in this workspace’s library to go with these posts."
-            size="wide"
-            (closeRequested)="closePicker()"
-          >
+          <cp-drawer [open]="picking()" heading="Choose a picture" size="wide" (closeRequested)="closePicker()">
             <cp-dam-asset-picker
               [workspaceSlug]="workspaceSlug()"
               [active]="picking()"
@@ -143,8 +137,8 @@
       }
       @if (otherSources().prompts) {
         <cp-notice role="note">
-          This piece of work names a saved image prompt. Posts are not written from one — a prompt describes a picture,
-          not what you want to say — so give them something else to be about.
+          This piece of work names a saved image prompt. Posts are not written from one, so give them something else to
+          be about.
         </cp-notice>
       }
 
@@ -161,13 +155,11 @@
     @if (shows('picture')) {
       <cp-form-section
         heading="A picture"
-        intro="Choose a picture from your library to go with the posts. They can only say about it what is known about what it shows — your alt text, or a reading you ask for below."
+        intro="Posts only know what your alt text or a reading says about the picture."
         sectionId="cp-social-picture"
       >
         @if (pictureReference() !== null) {
-          <p class="state"
-            >A picture goes with these posts. It is shown with the posts{{ hosted ? '' : ' on the next step' }}.</p
-          >
+          <p class="state">A picture goes with these posts. </p>
         }
 
         <!-- Always here while the step is, so "Adding…" is heard when it is set rather than created with it. -->
@@ -208,14 +200,10 @@
     @if (shows('about')) {
       <cp-form-section
         heading="In your own words"
-        intro="A name for this piece, and a few lines on what the posts should say. On their own these are enough when there is no recipe or picture."
+        intro="Enough on their own, without a recipe or picture."
         sectionId="cp-social-words"
       >
-        <cp-field
-          label="What it is called"
-          forId="cp-social-title"
-          hint="Your own name for this piece. It is how you will find these posts again."
-        >
+        <cp-field label="What it is called" forId="cp-social-title">
           <input
             id="cp-social-title"
             type="text"
@@ -229,7 +217,7 @@
         <cp-field
           label="What the posts should say"
           forId="cp-social-brief"
-          hint="A few lines, typed or pasted, kept exactly as you wrote them. A cooking time, an amount or a health claim written here is not a fact about a recipe, so the posts are asked to leave it out — check any figure in a post before you accept it."
+          hint="Posts are asked to leave out times, amounts and health claims written here. Check any figure in a post."
         >
           <textarea
             id="cp-social-brief"
@@ -241,11 +229,7 @@
         </cp-field>
       </cp-form-section>
 
-      <cp-form-section
-        heading="A themed day"
-        intro="If these posts are for one of your themed days, say which, and they follow that day’s theme."
-        sectionId="cp-social-day"
-      >
+      <cp-form-section heading="A themed day" intro="The posts follow that day’s theme." sectionId="cp-social-day">
         <!-- Always here while the step is: it is set as the themed days are read, not created holding the words. -->
         <p class="cp-sr-only" role="status">{{ themes().status === 'loading' ? 'Loading your themed days…' : '' }}</p>
         @switch (themes().status) {

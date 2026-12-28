@@ -83,14 +83,12 @@ export interface ChannelPostRunWording {
 
 /** The Content Pipeline's wording, and the default — it was the first caller. */
 export const PIPELINE_CHANNEL_POST_WORDING: ChannelPostRunWording = {
-  chooseIntro:
-    'Pick where these words are going. Your usual channels are already ticked; add or drop any of them. Each channel gets its own post, written to that channel’s own length.',
+  chooseIntro: 'Your usual channels are already ticked.',
   noWork:
     'There is nothing to write about yet. Go back and give this piece of work a title, a recipe or an idea first.',
   forbidden: 'You do not have permission to write posts in this workspace. Ask an Owner or Editor to run this step.',
   reviewHeading: 'Read them through',
-  reviewIntro:
-    'One post per channel, each on its own. Nothing goes out from here, and nothing counts as yours until you accept it.',
+  reviewIntro: 'Nothing goes out from here.',
 };
 
 /** One channel, ready to render: what the server says about it, and what a creator calls it. */
@@ -378,9 +376,7 @@ export class ChannelPostRunComponent {
    * channels are named as ticked only when some are.
    */
   protected readonly chooserIntro = computed(() =>
-    this.channelDefaults().length > 0
-      ? 'Your usual channels are already ticked. Add or drop any.'
-      : 'Tick the channels you want a post for.',
+    this.channelDefaults().length > 0 ? 'Your usual channels are already ticked. Add or drop any.' : '',
   );
 
   /** The count the creator is about to ask for, said in words and heard as it changes. */

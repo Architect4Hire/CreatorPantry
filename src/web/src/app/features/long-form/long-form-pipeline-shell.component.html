@@ -40,8 +40,7 @@
       @case ('read_only') {
         <cp-card>
           <cp-notice role="note">
-            You have view-only access to this workspace, so you can't write a piece here. Ask an Owner or Editor to
-            write it with you.
+            You have view-only access to this workspace, so you can't write a piece here. Ask an Owner or Editor.
           </cp-notice>
         </cp-card>
       }
@@ -67,7 +66,7 @@
           @if (resumeStep(); as last) {
             <p class="plain">
               You were on <strong>{{ last.label }}</strong
-              >. The piece is saved, and opens where it stands now.
+              >.
             </p>
           }
           <div cpTopicCardActions class="cp-actions">
@@ -183,9 +182,7 @@
 
                 @if (isFirst() && draftId() === null) {
                   <!-- What the button below costs, said above the moves rather than in the row beside them. -->
-                  <p class="cp-muted" id="cp-long-form-plan-cost">
-                    This uses some of your AI allowance. Nothing is written yet.
-                  </p>
+                  <p class="cp-muted" id="cp-long-form-plan-cost"> Uses some of your AI allowance. </p>
                 }
 
                 <cp-flow-moves>

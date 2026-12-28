@@ -12,11 +12,7 @@
   <!-- Above the chooser, because what the posts go with decides what they can say about it. A picture nobody
        has read says so, and offers to have it read before any post is written (AF.6.6). -->
   @if (pictures().length > 0) {
-    <cp-form-section
-      heading="The picture these go with"
-      intro="What the posts can say about your picture depends on what is known about it."
-      [sectionId]="sectionIdPrefix() + '-picture'"
-    >
+    <cp-form-section heading="The picture these go with" [sectionId]="sectionIdPrefix() + '-picture'">
       @for (picture of pictures(); track picture.referenceId) {
         <cp-channel-post-picture
           [workspaceSlug]="workspaceSlug()"
@@ -113,11 +109,7 @@
       Your posts couldn't be read just now. Nothing has been lost — try again in a moment.
     </cp-notice>
   } @else if (!canWrite()) {
-    <cp-empty-state
-      title="No posts yet"
-      description="No posts have been written for this yet. When an Owner or Editor writes some, they are here to read and copy."
-      illustration="post"
-    />
+    <cp-empty-state title="No posts yet" description="No posts have been written for this yet." illustration="post" />
   }
 }
 

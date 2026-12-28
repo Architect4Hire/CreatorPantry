@@ -237,7 +237,7 @@ describe('LongFormSeoSuggestionsComponent', () => {
   it('asks for nothing until it is asked, and says what the suggestions are and are not', () => {
     expect(service.requests).toEqual([]);
     expect(button().textContent).toContain('Suggest SEO details');
-    expect(text()).toContain('Nothing is added to the piece, and none of it is search data.');
+    expect(text()).toContain('None of it is search data.');
     expect(el.querySelector('[data-testid="seo-facts"]')).toBeNull();
   });
 

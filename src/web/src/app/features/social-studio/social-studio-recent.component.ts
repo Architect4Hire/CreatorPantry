@@ -135,11 +135,7 @@ function standingOf(channels: readonly ChannelPostChannel[]): RecentSet['standin
         @if (sets().length === 0) {
           <cp-empty-state
             title="No posts yet"
-            [description]="
-              more()
-                ? 'None of your most recent work has posts yet.'
-                : 'Nothing has posts yet. The first set you write will be listed here.'
-            "
+            [description]="more() ? 'None of your most recent work has posts yet.' : 'Nothing has posts yet.'"
             illustration="post"
           />
         } @else {

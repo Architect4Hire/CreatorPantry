@@ -35,7 +35,7 @@ interface Teaser {
     @if (teasers().length > 0) {
       <cp-form-section
         heading="Posts that tease this piece"
-        intro="Posts you accepted for the same piece of work. They are shown here as you accepted them, and nothing is added to the piece."
+        intro="Posts you accepted for this work."
         [sectionId]="sectionId()"
       >
         <dl cpFacts data-testid="teasers">

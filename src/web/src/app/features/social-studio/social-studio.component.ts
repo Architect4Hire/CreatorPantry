@@ -113,22 +113,19 @@ function stepIndexOf(part: SocialStudioPart): number {
 
 /** The run's sentences on the studio's own page, where what the posts are about is a step or two back (AU.5.3). */
 export const SOCIAL_STUDIO_POST_WORDING: ChannelPostRunWording = {
-  chooseIntro:
-    'Pick where these words are going. Each channel gets its own post, written to that channel’s own length, about what you chose in the steps before this one.',
+  chooseIntro: 'Each channel gets its own post.',
   noWork:
     'There is nothing to write about yet. Go back to the first step to link a recipe or write a few lines, and the channels will be offered here.',
   forbidden:
     'You have view-only access to this workspace, so you can read and copy these posts but not write, edit or decide on them. Ask an Owner or Editor for those.',
   reviewHeading: 'Read them through',
-  reviewIntro:
-    'One post per channel, each on its own. Nothing goes out from here, and nothing counts as yours until you accept it.',
+  reviewIntro: 'Nothing goes out from here.',
 };
 
 /** The same sentences for a guided step, where what the posts are about is a step back rather than above (13A.20). */
 const HOSTED_POST_WORDING: ChannelPostRunWording = {
   ...SOCIAL_STUDIO_POST_WORDING,
-  chooseIntro:
-    'Pick where these words are going. Each channel gets its own post, written to that channel’s own length, about what you chose in the first step.',
+  chooseIntro: 'Each channel gets its own post.',
   noWork:
     'There is nothing to write about yet. Go back to the first step to link a recipe or write a few lines, and the channels will be offered here.',
 };

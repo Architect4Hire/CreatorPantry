@@ -557,7 +557,7 @@ describe('SocialStudioComponent', () => {
     await settle();
 
     expect(server.added.at(-1)?.source).toEqual({ kind: 'DamAsset', mediaAssetId: 'a-loaf' });
-    expect(text()).toContain('A picture goes with these posts. It is shown with the posts on the next step.');
+    expect(text()).toContain('A picture goes with these posts.');
     expect(button('Choose a different picture')).not.toBeNull();
 
     await click('Remove the picture');

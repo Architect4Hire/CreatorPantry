@@ -10,19 +10,15 @@
 
   @if (isStale()) {
     <cp-notice tone="warning" role="status">
-      The recipe has changed since these words were accepted, so they may no longer be right. Reading them again and
-      saying they still stand is the way on — or edit them, or have them written again.
+      The recipe has changed since these words were accepted, so they may no longer be right. Confirm, edit or rewrite
+      them.
     </cp-notice>
   }
 
   @if (isEditing()) {
     <!-- The creator's own words, kept by the caller: a failed save, a neighbour's regeneration and leaving
          the step all leave this box exactly as it is. -->
-    <cp-field
-      label="Your words"
-      [forId]="idPrefix() + '-body'"
-      hint="Saved as you write them. Longer than the channel allows is kept as written and flagged, never shortened."
-    >
+    <cp-field label="Your words" [forId]="idPrefix() + '-body'" hint="Too long is flagged, never shortened.">
       <textarea
         class="body"
         [id]="idPrefix() + '-body'"
@@ -35,9 +31,7 @@
 
     <ng-container [ngTemplateOutlet]="length" />
 
-    <p class="cp-muted">
-      Not saved yet. These words are kept on this device until you save them, so you can come back to them.
-    </p>
+    <p class="cp-muted"> Not saved yet. These words are kept on this device until you save them. </p>
   } @else if (isGenerated()) {
     <!-- Words a model wrote and nobody has taken yet, on the surface that says so, with the decisions about them
          last inside it. The surface goes the moment the creator's own words replace them. -->
@@ -52,8 +46,7 @@
   @if (channel().accepted; as accepted) {
     @if (channel().status === 'Rejected') {
       <p class="cp-muted">
-        The words you turned down are kept in this post’s history. What is shown is revision
-        {{ accepted.revisionNumber }}, the one you accepted.
+        Showing revision {{ accepted.revisionNumber }}, the one you accepted. The rest is kept in this post’s history.
       </p>
     }
   }

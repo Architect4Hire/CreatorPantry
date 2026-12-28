@@ -1,6 +1,6 @@
 <cp-form-section
   heading="SEO suggestions"
-  intro="A title, a slug, a description, key phrases and ideas for linking to your recipes, written from this piece as you accepted it. They are suggestions to copy from. Nothing is added to the piece, and none of it is search data."
+  intro="Suggestions to copy from. None of it is search data."
   [sectionId]="sectionId()"
 >
   <p class="cp-sr-only" role="status" aria-live="polite" data-testid="seo-status">{{ announcement() }}</p>
@@ -11,7 +11,7 @@
     }
 
     @if (current.kind === 'asking' || current.kind === 'waiting') {
-      <p class="cp-muted" data-testid="seo-waiting">Writing suggestions. This card updates when they arrive.</p>
+      <p class="cp-muted" data-testid="seo-waiting">Writing suggestions…</p>
     }
   }
 

@@ -55,11 +55,7 @@
 
     @if (!hasPlan()) {
       @if (!planning() && !outlineProblem()) {
-        <cp-empty-state
-          illustration="article"
-          title="No plan yet"
-          description="Ask for a plan and you’ll get a list of sections to rename, reorder and approve. Nothing is written until you approve it."
-        >
+        <cp-empty-state illustration="article" title="No plan yet">
           <button
             cpEmptyStateActions
             cpButton

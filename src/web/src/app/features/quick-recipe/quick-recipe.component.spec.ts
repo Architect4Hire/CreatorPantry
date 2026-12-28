@@ -622,8 +622,7 @@ describe('QuickRecipeComponent', () => {
       await nameAndStart();
 
       expect(root().querySelector('cp-content-pipeline-staged-image')).not.toBeNull();
-      expect(text()).toContain("Planned from this draft's ingredients");
-      expect(text()).toContain('Nothing has checked the picture against them');
+      expect(text()).toContain('Nothing has checked the picture against the ingredients');
     });
 
     it('shows the recipe on the shared sheet, with the ingredients and the method each under its own heading', async () => {
