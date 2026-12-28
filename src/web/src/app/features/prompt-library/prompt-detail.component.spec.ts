@@ -271,7 +271,7 @@ describe('PromptDetailComponent', () => {
     const draft = root().querySelector('[aria-labelledby="prompt-draft-heading"]') as HTMLElement;
     expect(draft.querySelector('cp-generated-label')?.textContent).toContain('Drafted by AI');
     expect(draft.textContent).toContain('A bowl of chili.');
-    expect(draft.textContent).toContain('The prompt above is the one that counts');
+    expect(draft.textContent).toContain('You changed this before using it.');
   });
 
   it('says the draft was used as written rather than repeating it', async () => {
@@ -280,7 +280,7 @@ describe('PromptDetailComponent', () => {
     await create();
 
     const draft = root().querySelector('[aria-labelledby="prompt-draft-heading"]') as HTMLElement;
-    expect(draft.textContent).toContain('exactly as it was written');
+    expect(draft.textContent).toContain('Used as written.');
     expect(draft.querySelector('.prompt-text')).toBeNull();
   });
 

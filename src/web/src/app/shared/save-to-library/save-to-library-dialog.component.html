@@ -1,7 +1,6 @@
 <cp-dialog
   [open]="open()"
   title="Save to library"
-  description="Keep this picture in your library, with what you want to say about it."
   titleId="cp-save-library-heading"
   (closed)="cancel()"
   (keydown.escape)="onEscape($event)"
@@ -60,7 +59,7 @@
         <cp-field
           label="Alt text"
           [forId]="ids.altText"
-          hint="What the picture shows, in your own words, for anyone who cannot see it."
+          hint="For anyone who cannot see the picture."
           [error]="errorFor('altText')"
         >
           <textarea
@@ -76,13 +75,12 @@
         <p class="generated" role="status">
           @if (altTextIsGenerated()) {
             <cp-generated-label />
-            This alt text was written from a reading of the picture, not by you. Check it and change anything that is
-            wrong before you save.
+            This alt text was written from a reading of the picture, not by you. Check it before you save.
           }
         </p>
       </cp-form-section>
 
-      <cp-form-section heading="Tags" intro="Tags come from this workspace's own list.">
+      <cp-form-section heading="Tags">
         @if (chosenTags().length > 0) {
           <ul class="chosen" aria-label="Tags for this picture">
             @for (tag of chosenTags(); track tag.id) {
@@ -118,7 +116,7 @@
           }
           @default {
             @if (tagsFull()) {
-              <p class="cp-muted">A picture can start with {{ maxTags }} tags. You can add more later.</p>
+              <p class="cp-muted">A picture can start with {{ maxTags }} tags.</p>
             } @else if (addableTags().length === 0) {
               <p class="cp-muted">
                 @if (chosenTags().length === 0) {
@@ -150,11 +148,7 @@
         }
       </cp-form-section>
 
-      <cp-form-section
-        heading="A recipe"
-        intro="Link the recipe this picture is of, so it shows up with that recipe."
-        [problem]="form.recipe ? errorFor('recipe') : ''"
-      >
+      <cp-form-section heading="A recipe" [problem]="form.recipe ? errorFor('recipe') : ''">
         @if (form.recipe; as recipe) {
           <p class="linked">
             <span class="tag-name">{{ recipe.title }}</span>
@@ -184,7 +178,7 @@
           <cp-field
             label="Find a recipe"
             [forId]="ids.recipe"
-            hint="Type part of its name. Archived recipes are not shown."
+            hint="Archived recipes are not shown."
             [error]="errorFor('recipe')"
           >
             <cp-combobox
@@ -207,7 +201,7 @@
       @if (prompt() !== null) {
         <cp-form-section
           heading="The prompt"
-          intro="The words that made this picture. Kept, they can be found and used again from your prompt library."
+          intro="Saved words show in your prompt library."
           [problem]="promptProblem()"
         >
           <cp-checkbox

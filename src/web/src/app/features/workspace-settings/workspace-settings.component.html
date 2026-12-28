@@ -32,7 +32,7 @@
           <form class="form" (submit)="$event.preventDefault(); save()">
             <cp-form-section
               heading="Measurements"
-              intro="The system a new AI recipe draft is written in — its quantities, units and oven temperatures. Recipes you already have are never converted, and you can still edit any line of a draft before you accept it."
+              intro="For new AI recipe drafts. Recipes you already have are never converted."
             >
               @if (canEdit()) {
                 <cp-choice-group
@@ -83,9 +83,7 @@
         <!-- A page of its own rather than a section here: a week of themes, their notes and their history is a
            screen's worth, and it is saved separately from the setting above. -->
         <cp-topic-card class="more" heading="Themed days">
-          <p class="cp-muted">
-            Give a day of your week a standing theme, with notes that what you generate for that day will follow.
-          </p>
+          <p class="cp-muted"> What you generate for a themed day follows its notes. </p>
           <div cpTopicCardActions class="cp-actions">
             <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'settings', 'themed-days']">
               Manage themed days

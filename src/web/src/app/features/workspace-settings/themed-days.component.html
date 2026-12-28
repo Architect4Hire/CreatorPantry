@@ -38,7 +38,7 @@
           <cp-card>
             <cp-empty-state
               title="Give a day of your week a theme"
-              description="A themed day is a standing idea for one day of the week — a soup day, a baking day. Name it, write down anything that should always hold for it, and what you generate for that day will follow it."
+              description="A standing idea for a weekday, like a soup day. What you generate follows it."
               illustration="calendar"
             >
               @if (canEdit()) {
@@ -86,7 +86,7 @@
 
                     <cp-field
                       label="Description"
-                      hint="What the day is for, in a sentence."
+                      hint="In a sentence."
                       [forId]="fieldId(day, 'description')"
                       [error]="fieldError(day, 'description')"
                     >
@@ -146,10 +146,7 @@
               }
 
               @if (retired().length > 0) {
-                <cp-form-section
-                  heading="Retired themes"
-                  intro="Themes that are off the week. Work that used one still shows it, and you can bring one back to its day."
-                >
+                <cp-form-section heading="Retired themes" intro="Work that used one still shows it.">
                   <ul class="retired">
                     @for (row of retired(); track row.theme.key) {
                       <li class="retired-row">
@@ -273,10 +270,7 @@
               }
 
               @if (retired().length > 0) {
-                <cp-form-section
-                  heading="Retired themes"
-                  intro="Themes that are off the week. Work that used one still shows it."
-                >
+                <cp-form-section heading="Retired themes" intro="Work that used one still shows it.">
                   <ul class="retired">
                     @for (row of retired(); track row.theme.key) {
                       <li class="retired-row">

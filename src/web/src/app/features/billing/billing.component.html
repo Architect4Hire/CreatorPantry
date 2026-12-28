@@ -103,10 +103,7 @@
                   }
                 </dl>
                 @if (plan.trialEnded && !billing.subscription) {
-                  <p class="cp-muted"
-                    >Your free trial has ended. Choose a plan below to keep using AI help — everything you made is still
-                    here.</p
-                  >
+                  <p class="cp-muted">Your free trial has ended. Choose a plan below. Your work is still here.</p>
                 }
               } @else {
                 <p class="cp-muted">No plans are set up here yet, so there is nothing to show.</p>
@@ -209,7 +206,7 @@
           <!-- The low-balance notice's setting (AP.6.4, B-59), the same one the allowance page holds: there is no
              auto top-up, so this is what stands in for one. -->
           <cp-topic-card heading="Running low">
-            <p>When your credits are running low we tell you once each period. Nothing is ever bought for you.</p>
+            <p>We tell you once each period. Nothing is bought for you.</p>
             <cp-checkbox
               label="Tell me when my credits are running low"
               [checked]="noticeEnabled()"

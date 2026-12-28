@@ -35,9 +35,9 @@ const SYSTEM_OPTIONS: readonly CpChoiceOption[] = [
   {
     value: 'UsCustomary',
     label: 'US customary',
-    hint: 'Cups, tablespoons, ounces and pounds, with oven temperatures in °F.',
+    hint: 'Cups, ounces and °F.',
   },
-  { value: 'Metric', label: 'Metric', hint: 'Grams, millilitres and litres, with oven temperatures in °C.' },
+  { value: 'Metric', label: 'Metric', hint: 'Grams, litres and °C.' },
 ];
 
 const COULD_NOT_SAVE = 'We couldn’t save that just now. Your choice is still selected — try again.';

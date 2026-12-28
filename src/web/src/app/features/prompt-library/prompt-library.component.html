@@ -30,7 +30,7 @@
 
   @if (channelPhase() === 'unavailable') {
     <cp-notice class="degraded" tone="warning" role="status">
-      Channel names couldn't be loaded, so the channel filter is off for now. Your prompts are still listed.
+      Channel names couldn't be loaded, so the channel filter is off for now.
       <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
     </cp-notice>
   }
@@ -52,7 +52,7 @@
       @if (hasActiveFilters()) {
         <cp-empty-state
           title="No prompts match these filters"
-          description="Try a different search, or clear the filters to see every saved prompt."
+          description="Try a different search or clear the filters."
           variant="no-results"
           illustration="search"
         >
@@ -63,7 +63,7 @@
       } @else {
         <cp-empty-state
           title="No prompts saved yet"
-          description="Prompts you save from Image Studio are kept here, newest first."
+          description="Save one from Image Studio."
           variant="first-use"
           illustration="prompt"
         />

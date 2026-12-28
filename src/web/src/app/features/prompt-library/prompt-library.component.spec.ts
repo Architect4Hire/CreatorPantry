@@ -288,7 +288,7 @@ describe('PromptLibraryComponent', () => {
     await create();
 
     expect(text()).toContain('No prompts saved yet');
-    expect(text()).toContain('Prompts you save from Image Studio are kept here, newest first.');
+    expect(text()).toContain('Save one from Image Studio.');
     expect(hasButton('Clear filters')).toBeFalse();
 
     // Drawn, and roomy (AU.6.3).

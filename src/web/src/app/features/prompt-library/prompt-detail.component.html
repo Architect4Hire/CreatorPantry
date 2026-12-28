@@ -73,10 +73,7 @@
         </cp-topic-card>
 
         <cp-topic-card heading="Use it again" headingId="prompt-reuse-heading">
-          <p class="plain">
-            Start something new in Image Studio with a copy of these words. The prompt saved here stays exactly as it
-            is.
-          </p>
+          <p class="plain"> Starts in Image Studio with a copy of these words. </p>
 
           <!-- Always present, so its words change rather than arrive with it (AU.7): said only while the access is
              still being read, which is every answer but the three below. -->
@@ -91,8 +88,7 @@
           @switch (access) {
             @case ('view_only') {
               <cp-notice role="note">
-                You have view-only access to this workspace, so you can't make pictures from this. You can still copy or
-                download it.
+                You have view-only access to this workspace, but you can still copy or download this.
               </cp-notice>
             }
             @case ('unknown') {
@@ -123,10 +119,10 @@
           <cp-topic-card heading="What was written for you" headingId="prompt-draft-heading">
             <p class="plain"><cp-generated-label /></p>
             @if (draftDiffers()) {
-              <p class="plain">You changed this before using it. The prompt above is the one that counts.</p>
+              <p class="plain">You changed this before using it.</p>
               <p class="prompt-text prompt-text--draft">{{ shown.generatedText }}</p>
             } @else {
-              <p class="plain">You used it exactly as it was written, so it is the prompt above.</p>
+              <p class="plain">Used as written.</p>
             }
           </cp-topic-card>
         }

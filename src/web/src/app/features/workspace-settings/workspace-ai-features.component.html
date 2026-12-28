@@ -23,13 +23,11 @@
       <form class="form" (submit)="$event.preventDefault(); save()">
         <cp-form-section
           heading="AI features"
-          intro="Which kinds of AI help this workspace can ask for. A feature that is off refuses new requests; anything already asked for still finishes. Each request counts against the AI allowance of the person who asks."
+          intro="A feature that is off refuses new requests. Each request uses the AI allowance of the person who asks."
         >
           @if (canEdit()) {
             @if (onDefaults()) {
-              <cp-notice role="note">
-                These are the starting settings for a new workspace. Saving makes them this workspace's own.
-              </cp-notice>
+              <cp-notice role="note"> These are the starting settings. </cp-notice>
             }
             @for (group of groups(); track group.area) {
               <cp-choice-group
@@ -66,7 +64,7 @@
         <div class="result" aria-live="polite">
           @switch (saveState().status) {
             @case ('saved') {
-              <cp-notice tone="success">Saved. Your AI features are updated for everyone in this workspace.</cp-notice>
+              <cp-notice tone="success">Saved. Applies to everyone here.</cp-notice>
             }
             @case ('failed') {
               <cp-notice tone="error">{{ failureMessage() }}</cp-notice>
