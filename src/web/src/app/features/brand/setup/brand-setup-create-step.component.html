@@ -2,8 +2,7 @@
   <cp-form-section heading="What your guide starts from">
     @if (noSources()) {
       <cp-notice role="status">
-        You didn't add any examples, so your guide will be built from your answers alone. You can go back a step to add
-        some.
+        You didn't add any examples, so your guide will be built from your answers alone.
       </cp-notice>
     } @else {
       <!-- Always present, so its words change rather than arrive with it (AU.6.3). -->
@@ -79,8 +78,7 @@
         } @else {
           <!-- Only reachable for a choice saved earlier: the tile itself is disabled while this is true. -->
           <cp-notice tone="warning" role="status">
-            Your allowance can't write a draft just now, so choose "I'll write it myself" to carry on. You can ask for a
-            draft another time.
+            Your allowance can't write a draft just now, so choose "I'll write it myself" to carry on.
           </cp-notice>
         }
       </div>

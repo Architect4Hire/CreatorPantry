@@ -1,10 +1,4 @@
-<cp-drawer
-  [open]="open()"
-  size="wide"
-  heading="Your examples"
-  [description]="selected() ? '' : 'Choose one to read it, and use it in your guide.'"
-  (closeRequested)="close()"
->
+<cp-drawer [open]="open()" size="wide" heading="Your examples" (closeRequested)="close()">
   <!-- Only while open, so the library is read when the drawer is asked for and not before. -->
   @if (open()) {
     <!-- Kept mounted while one example is read, and hidden: coming back is to the same search and the same cards. -->

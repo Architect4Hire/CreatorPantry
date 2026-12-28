@@ -10,7 +10,7 @@
 
     @if (unreachableCitations() > 0) {
       <cp-notice tone="warning" role="status">
-        We couldn't look up every example your guide was written from. Your guide is unchanged.
+        We couldn't look up every example your guide was written from.
         <button cpButton type="button" variant="secondary" size="sm" (click)="retryCitations()">Try again</button>
       </cp-notice>
     }
@@ -25,7 +25,7 @@
         <details class="cp-disclosure part" [open]="$first">
           <summary>
             <span class="head">
-              <span class="name">{{ view.definition.label }}</span>
+              <span class="name" [id]="'cp-guide-name-' + view.definition.id">{{ view.definition.label }}</span>
               @if (view.generated) {
                 <cp-generated-label />
               } @else if (view.preview) {
@@ -52,6 +52,7 @@
             >
               <textarea
                 [id]="'cp-guide-body-' + view.definition.id"
+                [attr.aria-describedby]="'cp-guide-name-' + view.definition.id"
                 class="body"
                 [maxLength]="bodyMax"
                 [value]="view.section.body"

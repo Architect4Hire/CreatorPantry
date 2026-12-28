@@ -271,6 +271,6 @@ describe('BrandLogosComponent', () => {
 
     expect(text().toLowerCase()).not.toMatch(/delete|remove/);
     expect(labels.some((label) => /upload|edit|delete|remove/.test(label))).toBeFalse();
-    expect(text()).toContain('Unlinking one doesn’t change the picture in your library.');
+    expect(text()).toContain('Unlinking a logo keeps the picture in your library.');
   });
 });

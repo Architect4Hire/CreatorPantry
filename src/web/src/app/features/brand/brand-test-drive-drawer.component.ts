@@ -45,8 +45,7 @@ export class BrandTestDriveDrawerComponent {
   readonly closeRequested = output<void>();
 
   protected readonly description = computed(
-    () =>
-      `See what version ${this.versionNumber()} of your guide does to writing, next to the same writing with no guidance at all.`,
+    () => `See what version ${this.versionNumber()} of your guide does to writing.`,
   );
 
   private readonly confirmService = inject(ConfirmService);

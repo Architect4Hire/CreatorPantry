@@ -13,10 +13,7 @@
   }
 
   @if (guide()?.isArchived) {
-    <cp-notice tone="warning">
-      This guide is archived. Its history still reads and its versions still compare; what it cannot do is take a new
-      version or become the workspace default.
-    </cp-notice>
+    <cp-notice tone="warning"> This guide is archived: it can't take a new version or become the default. </cp-notice>
   }
 
   <cp-list-shell [heading]="heading()" [state]="listState()" [errorMessage]="errorMessage()">
@@ -45,7 +42,7 @@
     <div cpListShellEmpty>
       <cp-empty-state
         title="No versions yet"
-        description="A guide records a version every time it is saved. Refresh once one has been written."
+        description="Refresh once the guide has been saved."
         variant="first-use"
         icon="↻"
       >
@@ -194,7 +191,7 @@
 
   @if (loadState().status === 'ready' && canChoose()) {
     @if (comparingWithItself()) {
-      <p class="compare-note">Both sides name the same version, so there will be nothing to show.</p>
+      <p class="compare-note">Pick two different versions.</p>
     }
 
     @switch (comparisonState().status) {

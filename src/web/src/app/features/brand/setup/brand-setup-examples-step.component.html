@@ -98,9 +98,7 @@
         <div aria-busy="true"><cp-skeleton shape="line" [count]="3" /></div>
       }
       @if (library() === 'degraded') {
-        <cp-notice role="status"
-          >We couldn't check your earlier examples just now. They're still saved, and you can keep going.</cp-notice
-        >
+        <cp-notice role="status">We couldn't check your earlier examples just now. You can keep going.</cp-notice>
       }
       @if (note()) {
         <cp-notice role="status">{{ note() }}</cp-notice>
@@ -167,7 +165,7 @@
         }
       }
       @if (adding()) {
-        <p class="cp-muted">Please wait for your examples to finish adding before you continue.</p>
+        <p class="cp-muted">Please wait for your examples to finish adding.</p>
       }
     </cp-form-section>
   }

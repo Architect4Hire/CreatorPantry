@@ -49,9 +49,7 @@
 
   <div class="group" role="group" aria-labelledby="brand-other-logos-label" aria-describedby="brand-other-logos-hint">
     <p class="group-label" id="brand-other-logos-label">Other logos</p>
-    <p class="hint" id="brand-other-logos-hint"
-      >Variants of the logo, such as a mark on its own or a one-colour version.</p
-    >
+    <p class="hint" id="brand-other-logos-hint">A mark on its own, or a one-colour version.</p>
 
     @if (alternates().length > 0) {
       <ul class="rows">
@@ -108,9 +106,7 @@
   <cp-notice role="status" [quiet]="note() === ''">{{ note() }}</cp-notice>
 
   @if (canEdit()) {
-    <p class="hint">
-      Logos are saved with the rest of these settings. Unlinking one doesn’t change the picture in your library.
-    </p>
+    <p class="hint"> Unlinking a logo keeps the picture in your library. </p>
   }
 </div>
 
@@ -118,7 +114,6 @@
   <cp-dialog
     [open]="picking() !== null"
     [title]="pickerTitle()"
-    description="Choose a picture already in this workspace’s library."
     titleId="brand-logo-picker-title"
     (closed)="close()"
     (keydown.escape)="close()"

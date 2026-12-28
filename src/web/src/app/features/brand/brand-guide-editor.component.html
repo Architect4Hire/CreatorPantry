@@ -88,15 +88,12 @@
           <!-- Editing an approved version does not change it: the approval stays with the version it was given
              to, and saving writes a draft beside it. Said before they type, not after they save. -->
           <cp-notice tone="neutral">
-            Version {{ baseVersion() }} is approved. Editing it writes a new version — this one keeps its approval and
-            stays exactly where it is.
+            Version {{ baseVersion() }} is approved and keeps its approval. Editing it writes a new version.
           </cp-notice>
         }
 
         @if (isArchived()) {
-          <cp-notice tone="warning">
-            This guide is archived, so it cannot take a new version. Bring it back before editing it.
-          </cp-notice>
+          <cp-notice tone="warning"> This guide is archived. Bring it back before editing it. </cp-notice>
         }
 
         @if (resumed()) {
@@ -105,7 +102,7 @@
               Picked up where you left off — and version {{ baseVersion() }} has been saved since you started, so your
               changes will be applied on top of it.
             } @else {
-              Picked up where you left off. Nothing is part of the guide until you save a new version.
+              Picked up where you left off. These changes aren't saved to a version yet.
             }
             <button cpButton variant="text" size="sm" type="button" (click)="discardDraft()">
               Discard my unsaved changes
@@ -125,7 +122,7 @@
               Keeping your changes…
             }
             @case ('kept') {
-              Your changes are kept. They become part of the guide when you save a new version.
+              Your changes are kept, but not saved to a version yet.
             }
             @case ('failed') {
               Couldn't keep your changes just now — they are still on screen.
@@ -227,11 +224,7 @@
       <div class="parts">
         @for (part of parts(); track part.anchorId) {
           <cp-form-section [heading]="part.label" [sectionId]="part.anchorId">
-            <cp-field
-              [label]="part.label"
-              [forId]="part.anchorId + '-body'"
-              hint="Your own words. Stored exactly as you type them."
-            >
+            <cp-field [label]="part.label" [forId]="part.anchorId + '-body'">
               <textarea
                 [id]="part.anchorId + '-body'"
                 rows="5"
@@ -258,11 +251,7 @@
           </cp-form-section>
         }
 
-        <cp-form-section
-          heading="Add a part"
-          intro="Pick a part this guide doesn't have yet. A channel part also needs the channel it is for."
-          sectionId="cp-guide-add-part"
-        >
+        <cp-form-section heading="Add a part" sectionId="cp-guide-add-part">
           <!-- A combobox rather than nineteen tiles: this is a long supplied list, and the library's
                  own reference for that is a type-ahead composed inside the field. `restricted`, because
                  only a key the server defines is an answer. -->
@@ -308,11 +297,7 @@
           </p>
         </cp-form-section>
 
-        <cp-form-section
-          heading="Do and don't rules"
-          intro="Short rules the writing follows. Their order is yours."
-          sectionId="cp-guide-rules"
-        >
+        <cp-form-section heading="Do and don't rules" sectionId="cp-guide-rules">
           @if (state().rules.length === 0) {
             <p class="empty">No rules yet.</p>
           }
@@ -423,13 +408,9 @@
           </p>
         </cp-form-section>
 
-        <cp-form-section
-          heading="Examples this guide cites"
-          intro="The exact versions of your examples this guide was written from."
-          sectionId="cp-guide-citations"
-        >
+        <cp-form-section heading="Examples this guide cites" sectionId="cp-guide-citations">
           @if (citationViews().length === 0) {
-            <p class="empty"> This guide cites none of your examples — it is written from your own answers. </p>
+            <p class="empty"> This guide cites none of your examples. </p>
           }
 
           <ul class="citations" role="list">
@@ -476,11 +457,7 @@
           </ul>
         </cp-form-section>
 
-        <cp-form-section
-          heading="Why this change"
-          intro="A note stored on the version you save, in your own words."
-          sectionId="cp-guide-reason"
-        >
+        <cp-form-section heading="Why this change" sectionId="cp-guide-reason">
           <cp-field label="Why this change" forId="cp-guide-reason-text">
             <textarea
               id="cp-guide-reason-text"

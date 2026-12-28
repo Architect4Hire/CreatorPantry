@@ -18,7 +18,7 @@
     </details>
   }
 
-  <cp-field label="Call it" forId="cp-finish-name" hint="Shown wherever your voice is used.">
+  <cp-field label="Call it" forId="cp-finish-name">
     <input
       id="cp-finish-name"
       type="text"
@@ -29,21 +29,20 @@
     />
   </cp-field>
   @if (state().guideId !== null) {
-    <p class="cp-muted">Your guide is saved, so its name is set here. You can rename it in your brand settings.</p>
+    <p class="cp-muted">Rename it in your brand settings.</p>
   }
 
   @switch (outcome()) {
     @case ('activated') {
       <cp-notice tone="success" role="status">
         <strong>Your voice is on.</strong>
-        It is this workspace's default, and <strong>Test my style</strong> writes from it. Blog, caption and newsletter
-        generation does not read it yet. You can switch to another voice in your brand settings.
+        Blog, caption and newsletter generation does not read it yet.
       </cp-notice>
     }
     @case ('kept') {
       <cp-notice role="status">
         <strong>Saved as a draft. Nothing is switched on.</strong>
-        Your guide is in your brand settings, where it can be switched on when you're ready.
+        Switch it on in your brand settings.
       </cp-notice>
     }
     @default {
@@ -62,8 +61,7 @@
               {{ busy() === 'activate' ? 'Switching it on…' : 'Switch my voice on' }}
             </button>
             <p class="cp-muted">
-              Makes it this workspace's default voice, and the one <strong>Test my style</strong> writes from. Blog,
-              caption and newsletter generation does not read it yet.
+              Makes it the default voice. Blog, caption and newsletter generation does not read it yet.
             </p>
           </li>
         }
@@ -82,8 +80,7 @@
             @if (isOwner()) {
               Saves it and changes nothing.
             } @else {
-              Saves it. An Owner of this workspace makes it the voice everything is written with — that decision isn't
-              yours to make here.
+              Saves it. Only an Owner can switch it on.
             }
           </p>
         </li>
@@ -118,8 +115,7 @@
         Test my style…
       </a>
       <p class="cp-muted">
-        Writes a blog opening, a caption and a photo direction twice, with and without your guide, so you can read the
-        difference. It uses a little of your AI allowance, and saves nothing.
+        Writes samples with and without your guide, and saves nothing. It uses a little of your AI allowance.
       </p>
     </div>
   }

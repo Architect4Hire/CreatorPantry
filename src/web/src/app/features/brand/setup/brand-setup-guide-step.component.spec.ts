@@ -274,7 +274,7 @@ describe('BrandSetupGuideStepComponent', () => {
       expect(body('voice').value).toBe('Drafted.');
     });
 
-    it('offers a retry when an example cannot be looked up, and says the guide is untouched', async () => {
+    it('offers a retry when an example cannot be looked up', async () => {
       documents.details.set('d1', detail('d1', 'My best post'));
       documents.unavailable.add('d1');
       await mount({
@@ -283,7 +283,6 @@ describe('BrandSetupGuideStepComponent', () => {
       });
 
       expect(text()).toContain("couldn't look up every example");
-      expect(text()).toContain('Your guide is unchanged');
 
       documents.unavailable.delete('d1');
       button('Try again')!.click();

@@ -19,7 +19,7 @@
       <cp-empty-state
         variant="no-results"
         title="No version chosen"
-        description="Open this from a row in your guide's version history, so it is clear which version is being tried."
+        description="Open this from your guide's version history."
       >
         <a
           cpEmptyStateActions
@@ -51,10 +51,7 @@
           />
         </cp-field>
 
-        <cp-notice tone="neutral">
-          Both versions are written about the same subject, so the only difference between them is your guide. Nothing
-          on this page is saved to your recipes, posts or guide.
-        </cp-notice>
+        <cp-notice tone="neutral"> Nothing on this page is saved. </cp-notice>
 
         <cp-ai-allowance-notice [allowance]="allowance()" [refusal]="quotaRefusal()" />
 
@@ -142,7 +139,7 @@
           @if (result.groundingChangedSince) {
             <cp-notice [tone]="groundingNoticeTone()">
               Your guide or your examples have changed since these samples were written, so the list below is how your
-              guide reads now. The samples are unchanged.
+              guide reads now.
             </cp-notice>
           }
 
@@ -189,8 +186,8 @@
           }
 
           <p class="cp-muted">
-            Written by {{ result.modelName }} using guidance template {{ result.promptTemplateVersion }}. These are
-            examples of what your guide does, not a measurement of it.
+            Written by {{ result.modelName }} using guidance template {{ result.promptTemplateVersion }}. Examples, not
+            a measurement.
           </p>
 
           <!-- Audit 11A.24a, S5: what this run spent is not repeated here. Tokens, latency and cost are

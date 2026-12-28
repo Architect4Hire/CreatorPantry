@@ -7,10 +7,10 @@ export interface GoalOption {
 }
 
 export const PURPOSE_OPTIONS: readonly GoalOption[] = [
-  { key: 'blog', label: 'Grow my food blog', hint: 'Recipes and articles on your own site' },
-  { key: 'social', label: 'Build my following', hint: 'Posts and short captions for social media' },
-  { key: 'newsletter', label: 'Keep readers coming back', hint: 'A newsletter to the people who already follow you' },
-  { key: 'brands', label: 'Work with brands', hint: 'Sponsored posts and partnerships' },
+  { key: 'blog', label: 'Grow my food blog', hint: '' },
+  { key: 'social', label: 'Build my following', hint: '' },
+  { key: 'newsletter', label: 'Keep readers coming back', hint: '' },
+  { key: 'brands', label: 'Work with brands', hint: '' },
   { key: 'other', label: 'Something else', hint: '' },
 ];
 

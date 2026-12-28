@@ -27,7 +27,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'voice',
     heading: 'How do you come across?',
-    intro: 'Pick the one that sounds most like you.',
+    intro: '',
     multiple: false,
     choices: [
       c('warm-friend', 'Warm friend', '“Okay, this lasagna is going to be your new favorite. Trust me.”'),
@@ -52,7 +52,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'audience',
     heading: "Who does it sound like you're talking to?",
-    intro: 'Pick the closest.',
+    intro: '',
     multiple: false,
     choices: [
       c('friend', 'Like chatting with a friend in the kitchen'),
@@ -64,7 +64,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'formality',
     heading: 'How formal are you?',
-    intro: 'Pick the one you would write.',
+    intro: '',
     multiple: false,
     choices: [
       c('casual', 'Very casual', '“Toss it all in, give it a stir, done.”'),
@@ -75,7 +75,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'rhythm',
     heading: 'How do your sentences flow?',
-    intro: 'Pick the one that reads like you.',
+    intro: '',
     multiple: false,
     choices: [
       c('punchy', 'Short and punchy', '“Brown it. Drain it. Layer it.”'),
@@ -86,7 +86,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'words',
     heading: 'What kind of words do you use?',
-    intro: 'Pick one.',
+    intro: '',
     multiple: false,
     choices: [
       c('everyday', 'Everyday words', '“Cook until soft.”'),
@@ -97,7 +97,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'viewpoint',
     heading: 'How do you refer to yourself and your reader?',
-    intro: 'Pick the one you use most.',
+    intro: '',
     multiple: false,
     choices: [
       c('i-you', '“I” and “you”', '“I love this, and you will too.”'),
@@ -108,7 +108,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'humor',
     heading: 'How much humor do you use?',
-    intro: 'Pick one.',
+    intro: '',
     multiple: false,
     choices: [
       c('none', 'None, keep it straight'),
@@ -119,7 +119,7 @@ export const STYLE_QUESTIONS: readonly StyleQuestion[] = [
   {
     key: 'cta',
     heading: 'How do you invite readers to act?',
-    intro: 'Pick the one you would write. A favorite sign-off can go in your own words.',
+    intro: 'A favorite sign-off can go in your own words.',
     multiple: false,
     choices: [
       c('gentle', 'Gentle', '“If you try it, I’d love to hear how it goes.”'),

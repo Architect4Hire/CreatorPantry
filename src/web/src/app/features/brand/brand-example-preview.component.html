@@ -12,7 +12,7 @@
     </div>
   }
   @case ('missing') {
-    <p class="state"> It may have been removed. Go back to your examples to see everything this workspace has. </p>
+    <p class="state"> It may have been removed. </p>
   }
   @case ('error') {
     <p class="state" role="alert">This example couldn’t be loaded. Check your connection and try again.</p>
@@ -57,7 +57,7 @@
           <div class="use">
             @if (cited().has(doc.id)) {
               <cp-status-pill tone="success">Used in your guide</cp-status-pill>
-              <p class="why">Your guide cites this example as something it is based on.</p>
+              <p class="why">Your guide cites this example.</p>
             } @else if (!canUse()) {
               <cp-status-pill tone="neutral">No guide yet</cp-status-pill>
               <p class="why">Build your guide in the first step, then you can use your examples in it.</p>
@@ -71,9 +71,7 @@
               >
             } @else {
               <cp-status-pill tone="neutral">Ready to use</cp-status-pill>
-              <p class="why"
-                >Your guide will cite this example as something it is based on. Nothing else in it changes.</p
-              >
+              <p class="why">Your guide will cite this example.</p>
             }
           </div>
           @if (problem()) {
@@ -118,7 +116,7 @@
                     <!-- A picture or a scan has no text to read. Typing it in is how it becomes something the guide can
                          use, and the creator's own words are what is kept. -->
                     @if (!typing()) {
-                      <p class="state">The guide learns from words, so to use this example, type out what it says.</p>
+                      <p class="state">To use this example, type out what it says.</p>
                       <div class="cp-actions">
                         <button cpButton type="button" variant="secondary" (click)="startTyping($event)">
                           Type the text in yourself
@@ -126,13 +124,7 @@
                       </div>
                     } @else {
                       <form class="type" (submit)="$event.preventDefault()">
-                        <cp-field
-                          label="The text"
-                          forId="example-typed-text"
-                          [required]="true"
-                          [error]="draftError()"
-                          hint="What this file says, in its own words. Your words are kept exactly as typed."
-                        >
+                        <cp-field label="The text" forId="example-typed-text" [required]="true" [error]="draftError()">
                           <textarea
                             id="example-typed-text"
                             rows="10"

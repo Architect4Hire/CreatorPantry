@@ -93,7 +93,7 @@
       forId="brand-source-correct-text"
       [required]="true"
       [error]="draftError()"
-      hint="What this file actually says. For a scan or an image, this is how it becomes usable at all."
+      hint="For a scan or image, this is what makes it usable."
     >
       <textarea
         id="brand-source-correct-text"
@@ -105,13 +105,7 @@
       ></textarea>
     </cp-field>
 
-    <cp-field
-      label="Why you changed it"
-      forId="brand-source-correct-reason"
-      [required]="true"
-      [error]="reasonError()"
-      hint="One line, so a later reader knows where this text came from."
-    >
+    <cp-field label="Why you changed it" forId="brand-source-correct-reason" [required]="true" [error]="reasonError()">
       <input
         id="brand-source-correct-reason"
         type="text"

@@ -78,8 +78,7 @@
           <!-- It no longer says whether the voice is on. The last step owns that: it is where the creator chose,
                and it is the only part of this screen that knows which way they chose. -->
           <p class="plain">
-            Your answers are saved. Whether your voice is switched on, and switching it over to another one, live in
-            your brand settings.
+            Switch your voice on, or over to another, in your brand settings.
             @if (completedAt()) {
               Finished {{ completedAt() }}.
             }
@@ -117,10 +116,7 @@
       @default {
         @if (!canStart()) {
           <cp-card>
-            <cp-notice role="note">
-              You have view-only access to this workspace, so you can't start voice setup. Ask an Owner or Editor to set
-              it up for you.
-            </cp-notice>
+            <cp-notice role="note"> You have view-only access. Ask an Owner or Editor to set up your voice. </cp-notice>
           </cp-card>
         } @else if (currentIndex() !== null) {
           <div class="layout">

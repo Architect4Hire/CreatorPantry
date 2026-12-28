@@ -175,10 +175,9 @@ describe('BrandGuideActivateComponent', () => {
   it('says what activating changes, and what it leaves alone', async () => {
     await render();
 
-    expect(text()).toContain("Version 4 becomes this workspace's default voice");
+    expect(text()).toContain('Version 4 becomes the default voice');
     expect(text()).toContain('replaces version 2');
-    expect(text()).toContain('stays exactly where it is in the history');
-    expect(text()).toContain('Nothing is published anywhere');
+    expect(text()).toContain('stays in the history');
   });
 
   /**
@@ -197,10 +196,9 @@ describe('BrandGuideActivateComponent', () => {
     expect(text()).not.toContain('Everything generated from now on');
   });
 
-  it('says nothing is being replaced when the workspace has no default yet', async () => {
+  it('names no replaced version when the workspace has no default yet', async () => {
     await render({ expectedActiveVersionId: null, expectedActiveVersionNumber: null });
 
-    expect(text()).toContain('no default voice yet');
     expect(text()).not.toContain('replaces version');
   });
 

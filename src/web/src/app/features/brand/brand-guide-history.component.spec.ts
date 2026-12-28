@@ -403,7 +403,7 @@ describe('BrandGuideHistoryComponent', () => {
 
     await choose('from', 3);
 
-    expect(text()).toContain('Both sides name the same version');
+    expect(text()).toContain('Pick two different versions.');
   });
 
   it('renders the comparison the server returned and nothing it worked out itself', async () => {

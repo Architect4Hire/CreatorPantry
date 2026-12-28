@@ -15,7 +15,7 @@
       }
     </cp-form-section>
   } @else {
-    <cp-form-section heading="Your examples" intro="Check the words we read from each one.">
+    <cp-form-section heading="Your examples">
       @if (undecided() > 0) {
         <cp-notice tone="warning" role="status">
           {{ undecided() === 1 ? '1 example still needs' : undecided() + ' examples still need' }} your OK before you
@@ -26,7 +26,7 @@
         <cp-notice tone="warning" role="status">Save or cancel your edit before you continue.</cp-notice>
       }
       @if (gaveUpWaiting()) {
-        <cp-notice role="status">Some examples are taking longer than usual to read. You can check again.</cp-notice>
+        <cp-notice role="status">Some examples are taking longer than usual to read.</cp-notice>
       }
       @if (note()) {
         <cp-notice role="status">{{ note() }}</cp-notice>
@@ -66,7 +66,6 @@
                 [label]="editor.typed ? 'Type or paste the text' : 'Edit the text'"
                 [forId]="'cp-review-text-' + card.documentId"
                 [error]="editor.problem"
-                hint="Your original file isn't changed."
               >
                 <textarea
                   [id]="'cp-review-text-' + card.documentId"

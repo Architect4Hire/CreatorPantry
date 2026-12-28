@@ -291,7 +291,6 @@ describe('BrandSetupReviewTextStepComponent', () => {
     await click('Type or paste the text');
     const area = el.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(area.value).toBe('');
-    expect(text()).toContain("Your original file isn't changed.");
 
     await click('Save text');
     expect(text()).toContain('Type or paste some text first.');

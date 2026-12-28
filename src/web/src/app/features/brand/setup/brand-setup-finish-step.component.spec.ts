@@ -206,7 +206,7 @@ describe('BrandSetupFinishStepComponent', () => {
       // An empty part is not shown and is not sent.
       expect(text()).not.toContain('Anything else');
       // Audit 11A.24a, B1: what switching on actually does today, and what it does not.
-      expect(text()).toContain("this workspace's default voice");
+      expect(text()).toContain('the default voice');
       expect(text()).toContain('does not read it yet');
     });
 
@@ -303,7 +303,7 @@ describe('BrandSetupFinishStepComponent', () => {
 
       // Saved, so renaming here would say something the guide no longer agrees with.
       expect(el.querySelector<HTMLInputElement>('#cp-finish-name')!.disabled).toBeTrue();
-      expect(text()).toContain('rename it in your brand settings');
+      expect(text()).toContain('Rename it in your brand settings');
     });
   });
 
@@ -393,7 +393,7 @@ describe('BrandSetupFinishStepComponent', () => {
       await mount({ role: 'Editor' });
 
       expect(button('Switch my voice on')).toBeNull();
-      expect(text()).toContain('An Owner of this workspace');
+      expect(text()).toContain('Only an Owner can switch it on');
       await click('Keep it as a draft');
       expect(guides.activateCalls).toEqual([]);
       expect(last().canContinue).toBeTrue();

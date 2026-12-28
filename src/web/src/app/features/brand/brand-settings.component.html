@@ -94,11 +94,7 @@
               [disabled]="!canEdit()"
               [attr.aria-describedby]="canEdit() ? null : 'brand-readonly-note'"
             >
-              <cp-form-section
-                sectionId="section-identity"
-                heading="Identity"
-                intro="What your brand is called and what it is about."
-              >
+              <cp-form-section sectionId="section-identity" heading="Identity">
                 <cp-field label="Brand name" forId="brand-name" [required]="true" [error]="fieldError('brandName')">
                   <input
                     id="brand-name"
@@ -129,11 +125,7 @@
                 </cp-field>
               </cp-form-section>
 
-              <cp-form-section
-                sectionId="section-audience"
-                heading="Audience and language"
-                intro="Who you write for, the language you write in, and the time zone your schedule follows."
-              >
+              <cp-form-section sectionId="section-audience" heading="Audience and language">
                 <cp-field
                   label="Default audience"
                   forId="brand-default-audience"
@@ -153,7 +145,7 @@
                   <cp-field
                     label="Language"
                     forId="brand-locale"
-                    hint="A language tag such as en-US. Pick one or type your own."
+                    hint="Such as en-US. Pick one or type your own."
                     [error]="fieldError('locale')"
                   >
                     <cp-combobox
@@ -168,7 +160,7 @@
                   <cp-field
                     label="Time zone"
                     forId="brand-time-zone"
-                    hint="Your workspace's scheduling time zone. Scheduled posts use it."
+                    hint="Scheduled posts use it."
                     [error]="fieldError('timeZoneId')"
                   >
                     <cp-combobox
@@ -184,12 +176,7 @@
                 </cp-field-row>
               </cp-form-section>
 
-              <cp-form-section
-                sectionId="section-links"
-                heading="Links"
-                intro="Your website and any other pages that describe your brand."
-                [problem]="linksProblem()"
-              >
+              <cp-form-section sectionId="section-links" heading="Links" [problem]="linksProblem()">
                 @if (draft().links.length === 0) {
                   <p class="empty">No links yet.</p>
                 }
@@ -279,11 +266,7 @@
                 }
               </cp-form-section>
 
-              <cp-form-section
-                sectionId="section-logo"
-                heading="Logo"
-                intro="The logo your brand is known by, chosen from pictures in your library."
-              >
+              <cp-form-section sectionId="section-logo" heading="Logo">
                 <cp-brand-logos
                   [workspaceSlug]="workspaceSlug"
                   [assets]="draft().assets"
@@ -297,13 +280,12 @@
               <cp-form-section
                 sectionId="section-channels"
                 heading="Default channels"
-                intro="Where you usually publish. Used as the starting point when you plan new work."
+                intro="The starting point for new work."
                 [problem]="channelProblem()"
               >
                 @if (channelsUnavailable()) {
                   <p class="banner warning" role="status">
-                    The list of channels couldn't be loaded, so they can't be changed right now. Anything you've already
-                    chosen is kept.
+                    The list of channels couldn't be loaded, so they can't be changed right now. Your choices are kept.
                   </p>
                   @if (draft().channelKeys.length > 0) {
                     <p>Currently chosen: {{ draft().channelKeys.join(', ') }}.</p>
@@ -327,7 +309,6 @@
               <cp-form-section
                 sectionId="section-content-defaults"
                 heading="Content defaults"
-                intro="What a new run in the Content Pipeline starts from, so you are not asked again each time. Any run can still change it for itself."
                 [problem]="fieldError('defaultPictureCount')"
               >
                 <cp-choice-group
@@ -337,21 +318,11 @@
                   [value]="pictureCountValue()"
                   (valueChange)="setPictureCount($event)"
                 />
-                <p class="hint">
-                  Each picture is a separate charge. With no preference, a run tries two. Your default channels above
-                  are where a run's posts are written for.
-                </p>
+                <p class="hint"> Each picture is a separate charge. With no preference, a run tries two. </p>
               </cp-form-section>
 
-              <cp-form-section
-                sectionId="section-style"
-                heading="Voice, tone and visual style"
-                intro="These live in your Brand Style Guide, not here."
-              >
-                <p>
-                  Brand settings hold the facts about your brand. How it sounds and how it looks will be set up in the
-                  Brand Style Guide, which isn't available yet.
-                </p>
+              <cp-form-section sectionId="section-style" heading="Voice, tone and visual style">
+                <p> How your brand sounds and looks is set in your Brand Style Guide. </p>
               </cp-form-section>
             </fieldset>
 
@@ -361,7 +332,7 @@
                   <cp-field
                     label="Note for history"
                     forId="brand-reason"
-                    hint="Why you're making this change. It is kept with this version of your settings."
+                    hint="Kept with this version of your settings."
                     [error]="fieldError('reason')"
                   >
                     <input

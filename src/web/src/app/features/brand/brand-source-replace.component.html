@@ -1,16 +1,10 @@
-<cp-drawer
-  [open]="open()"
-  heading="Replace this file"
-  description="The new file becomes the next version. Nothing already here is overwritten."
-  (closeRequested)="cancel()"
->
+<cp-drawer [open]="open()" heading="Replace this file" (closeRequested)="cancel()">
   <cp-form-section heading="The new file" [problem]="failure()">
     <!-- Said plainly, because "replace" sounds like loss and is not: the server keeps every earlier version's
          row, bytes, download and extracted text. -->
     <p class="standing">
       Version {{ currentVersionNumber() }} is <strong>{{ currentFileName() || 'the file on record' }}</strong
-      >. It stays downloadable, and keeps the text read from it. The file you choose becomes version
-      {{ nextVersionNumber() }}.
+      >. The file you choose becomes version {{ nextVersionNumber() }}; this one stays downloadable.
     </p>
 
     <cp-uploader

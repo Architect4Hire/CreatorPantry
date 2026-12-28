@@ -135,13 +135,13 @@ export class BrandSetupCreateStepComponent implements OnInit {
     {
       value: 'draft',
       label: 'Draft it for me',
-      hint: "We write a first draft from what's above. You read it next and change anything that doesn't sound like you.",
+      hint: 'A first draft from your answers and examples.',
       disabled: this.draftBlocked(),
     },
     {
       value: 'myself',
       label: "I'll write it myself",
-      hint: 'You get the sections laid out and empty, and you fill them in. Nothing is written for you.',
+      hint: 'Empty sections you fill in.',
     },
   ]);
 

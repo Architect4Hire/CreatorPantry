@@ -39,9 +39,7 @@
     @case ('missing') {
       <cp-card>
         <!-- One answer for three cases, because the API gives one: unknown, another workspace's, and removed. -->
-        <p class="state">
-          It may have been removed, or the link may be wrong. Your brand library shows everything this workspace has.
-        </p>
+        <p class="state"> It may have been removed, or the link may be wrong. </p>
       </cp-card>
     }
     @case ('error') {
@@ -59,8 +57,7 @@
           <!-- Said plainly: archiving is a shelf. The controls it removes are absent below rather than
              present and refusing. -->
           <cp-notice tone="warning" role="status">
-            This example is on the shelf. It still reads and still downloads, but it is not offered as grounding and
-            takes no new file until you bring it back.
+            This example is on the shelf: not offered as grounding, and takes no new file until you bring it back.
           </cp-notice>
         }
 
@@ -218,8 +215,7 @@
               <!-- Stated as the fact it is. Whether a guide should be rewritten is the guide's own state
                      and the server's decision; this only says what was written from what. -->
               <cp-notice tone="warning" role="status">
-                Something here was written from an earlier version of this file. It still points at that exact version,
-                which is still on record — but it has not seen the file you have now.
+                Something here was written from an earlier version of this file.
               </cp-notice>
             }
 
@@ -252,12 +248,9 @@
           headingId="brand-source-shelf-heading"
         >
           @if (isArchived()) {
-            <p class="plain">It returns to the library and can be offered as grounding again. You'll be asked first.</p>
+            <p class="plain">It returns to the library and can be offered as grounding again.</p>
           } @else {
-            <p class="plain">
-              It stays here and keeps every version, but it drops out of the library and stops being offered as
-              grounding. You can bring it back at any time, and you'll be asked before anything happens.
-            </p>
+            <p class="plain"> It leaves the library and stops being offered as grounding. You can bring it back. </p>
           }
           <div cpTopicCardActions class="cp-actions">
             <button

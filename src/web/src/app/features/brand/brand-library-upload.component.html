@@ -1,9 +1,4 @@
-<cp-drawer
-  [open]="open()"
-  heading="Add an example"
-  description="A piece of your own work the library can learn your voice from."
-  (closeRequested)="cancel()"
->
+<cp-drawer [open]="open()" heading="Add an example" (closeRequested)="cancel()">
   <!-- Said once, here, rather than on each field: one of the four is optional, and marking it would make the
        other three read as optional by contrast. -->
 
@@ -25,13 +20,7 @@
       <p class="file-error" role="alert">{{ fileError() }}</p>
     }
 
-    <cp-field
-      label="Name"
-      forId="brand-example-title"
-      [required]="true"
-      [error]="titleError()"
-      hint="How you will recognise this example in the library."
-    >
+    <cp-field label="Name" forId="brand-example-title" [required]="true" [error]="titleError()">
       <input
         id="brand-example-title"
         type="text"
@@ -72,12 +61,7 @@
       />
     </cp-field>
 
-    <cp-field
-      label="Audience"
-      forId="brand-example-audience"
-      [error]="audienceError()"
-      hint="Who this piece was written for, if it matters."
-    >
+    <cp-field label="Audience" forId="brand-example-audience" [error]="audienceError()">
       <input
         id="brand-example-audience"
         type="text"
