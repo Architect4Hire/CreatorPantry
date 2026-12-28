@@ -139,12 +139,12 @@ describe('The library’s forms, inline on a guided step (13A.21)', () => {
       expect(el().querySelector('.legend')).toBeNull();
       expect(el().querySelector('#cp-dam-edit-title')).not.toBeNull();
       expect(el().querySelector('#cp-dam-edit-rights-holder')).not.toBeNull();
-      expect(el().textContent).not.toContain('Tags come from this workspace');
+      expect(Array.from(el().querySelectorAll('h2, h3'), (each) => each.textContent?.trim())).not.toContain('Tags');
 
       fixture.destroy();
       await mount('edit', 'tags');
       expect(el().querySelector('#cp-dam-edit-title')).toBeNull();
-      expect(el().textContent).toContain('Tags come from this workspace');
+      expect(Array.from(el().querySelectorAll('h2, h3'), (each) => each.textContent?.trim())).toContain('Tags');
     });
 
     it('has no Save button of its own, because the step’s Continue saves', async () => {

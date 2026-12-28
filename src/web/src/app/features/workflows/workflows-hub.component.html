@@ -51,12 +51,7 @@
             <h2 #goalsHeading id="hub-goals-heading" tabindex="-1">What do you want to accomplish?</h2>
             @if (firstUse()) {
               <!-- Compact, as the dashboard's "Nothing under way": the goals right below it are the first thing to do. -->
-              <cp-empty-state
-                variant="no-results"
-                illustration="board"
-                title="Nothing in progress yet"
-                description="Pick something below to begin. Each one takes you through it a step at a time."
-              />
+              <cp-empty-state variant="no-results" illustration="board" title="Nothing in progress yet" />
             }
 
             <div class="search">
@@ -92,12 +87,7 @@
             }
 
             @if (shownGoals().length === 0) {
-              <cp-empty-state
-                variant="no-results"
-                illustration="search"
-                title="Try another word"
-                description="Or clear the search to see everything you can do."
-              >
+              <cp-empty-state variant="no-results" illustration="search" title="Try another word">
                 <button cpEmptyStateActions cpButton type="button" variant="secondary" (click)="setQuery('')"
                   >Clear search</button
                 >

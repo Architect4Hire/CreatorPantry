@@ -25,7 +25,6 @@ import { MyWeekDestination, MyWeekPlace, destinationsFor, listOf, placeOf, place
     [open]="task() !== null"
     [title]="heading()"
     titleId="my-week-move-title"
-    description="Choose where it goes and where in that list. Nothing about the task changes but its place."
     (closed)="closed.emit()"
     (keydown.escape)="onEscape($event)"
   >

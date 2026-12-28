@@ -664,7 +664,7 @@ describe('DamAssetDetailComponent', () => {
       const removal = section('dam-remove-heading');
       expect(removal.textContent).toContain('Remove from the library');
       expect(removal.textContent).toContain('files, versions and usage history are kept');
-      expect(removal.textContent).toContain("You'll be asked before anything happens");
+
       expect(hasButton('Remove from library')).withContext(role).toBeTrue();
       expect(text()).not.toMatch(/\bdelet/i);
     }
@@ -843,7 +843,7 @@ describe('DamAssetDetailComponent', () => {
     expect(heading.textContent).toBe('Removed from the library');
     expect(document.activeElement).toBe(heading);
     expect(text()).toContain('“Soda bread hero” was removed on Oct 8, 2026');
-    expect(text()).toContain('Nothing was erased: its files, versions and usage history are kept.');
+    expect(text()).toContain('Its files, versions and usage history are kept.');
     expect(text()).toContain("It can't be brought back from the app yet.");
 
     const links = root().querySelector('ul.links') as HTMLElement;
@@ -904,7 +904,7 @@ describe('DamAssetDetailComponent', () => {
     await settle();
 
     expect(text()).toContain('had already been removed on Oct 7, 2026');
-    expect(text()).toContain('Nothing was');
+
     expect(text()).not.toContain('was removed on');
   });
 

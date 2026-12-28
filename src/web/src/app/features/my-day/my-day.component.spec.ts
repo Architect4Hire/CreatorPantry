@@ -424,7 +424,7 @@ describe('MyDayComponent', () => {
     memberships.set(membership('Viewer'));
     await settle();
 
-    expect(root().textContent).toContain('view-only for you');
+    expect(root().textContent).toContain('view-only access');
     expect(button('+ Add a task')).toBeUndefined();
     expect(button('Choose my top three')).toBeUndefined();
     expect(root().querySelectorAll('li[data-task-id] button').length).toBe(0);

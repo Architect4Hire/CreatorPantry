@@ -108,7 +108,7 @@ function countSaid(shown: number, total: number | null): string {
               loadMoreLabel="Load more recipes"
               (loadMore)="fetchNext()"
               noMatchTitle="No recipe matches that"
-              noMatchDescription="Try another word, or clear the search to see all your recipes."
+              noMatchDescription="Try another word."
             >
               <cp-choice-group
                 label="Your recipes"

@@ -66,7 +66,7 @@ const SEARCH_PAUSE_MS = 250;
     <cp-drawer
       [open]="open()"
       heading="Tag a recipe"
-      description="A tag is made when you tag a recipe. Choose one, add a tag under Details, and save it."
+      description="Choose a recipe, add a tag under Details, and save."
       size="wide"
       closeLabel="Close"
       (closeRequested)="requestClose()"
@@ -87,7 +87,7 @@ const SEARCH_PAUSE_MS = 250;
                 <a [routerLink]="['/', workspaceSlug(), 'workflows']">Create a recipe first</a>.
               </p>
             } @else {
-              <cp-field label="Recipe" [forId]="inputId" hint="Search by name.">
+              <cp-field label="Recipe" [forId]="inputId">
                 <cp-combobox
                   [inputId]="inputId"
                   mode="restricted"

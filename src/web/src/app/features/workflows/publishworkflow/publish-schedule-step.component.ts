@@ -49,7 +49,7 @@ import { recordPointer, runCardId, runRecordId } from './publish-run';
       @if (noProvider() && booking() === null) {
         <cp-notice tone="warning" role="status">
           Without a connected provider this step can’t be finished, because Continue needs a booking. Your place is
-          saved, so you can stop here and pick up once one is connected.
+          saved.
         </cp-notice>
       }
 

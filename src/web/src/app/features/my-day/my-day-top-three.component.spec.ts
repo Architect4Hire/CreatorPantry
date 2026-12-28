@@ -36,13 +36,13 @@ describe('MyDayTopThreeComponent', () => {
     fixture.detectChanges();
   }
 
-  it('is a named dialog that says choosing changes nothing about a task', async () => {
+  it('is a named dialog that says the picks keep their order', async () => {
     await create();
 
     const dialog = root().querySelector('[role="dialog"]')!;
     expect(dialog.getAttribute('aria-labelledby')).toBe('my-day-top-three-title');
     expect(dialog.textContent).toContain('Choose my top three');
-    expect(dialog.textContent).toContain('nothing else about them changes');
+    expect(dialog.textContent).toContain('in that order');
   });
 
   it('keeps the order things were picked in, says it back, and saves exactly that order', async () => {

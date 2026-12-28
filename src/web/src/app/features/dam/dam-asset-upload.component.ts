@@ -132,7 +132,6 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
       <cp-dialog
         [open]="open()"
         title="Upload a picture"
-        description="Add one of your own pictures to the library."
         titleId="cp-dam-upload-title"
         (closed)="close()"
         (keydown.escape)="close()"
@@ -184,7 +183,7 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
       <cp-field
         label="Alt text"
         forId="cp-dam-upload-alt-field"
-        [hint]="inline() ? '' : 'What the picture shows, in your own words, for anyone who cannot see it.'"
+        [hint]="inline() ? '' : 'For anyone who cannot see the picture.'"
         [error]="altTextError()"
       >
         <textarea

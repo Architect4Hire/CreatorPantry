@@ -37,7 +37,7 @@
     @case ('deleted') {
       <cp-card>
         <cp-notice tone="success" role="status">
-          The card was deleted. Nothing it pointed at was removed.
+          The card was deleted.
           <a [routerLink]="boardLink()">Back to the board</a>
         </cp-notice>
       </cp-card>
@@ -89,12 +89,8 @@
 
         <cp-topic-card heading="What it points at" headingId="content-card-lineage-heading">
           @if (lineage().length === 0) {
-            <p class="plain cp-muted">
-              This card points at nothing yet. A card put on the board from a Content Pipeline run links its recipe,
-              picture, prompt and posts.
-            </p>
+            <p class="plain cp-muted"> This card points at nothing yet. </p>
           } @else {
-            <p class="plain cp-muted">The card links to these; it holds no copy of them.</p>
             <dl cpFacts>
               @for (row of lineage(); track row.entry.kind + row.entry.id) {
                 <div cpFact [label]="row.noun">
@@ -119,9 +115,9 @@
           @if (postsLink()) {
             <p class="plain">
               @if (hasPosts()) {
-                Posts have been written for this piece of work. Read, edit and accept them in Social Studio.
+                Posts have been written for this work.
               } @else {
-                No accepted posts are linked to this card yet. Write them for this piece of work in Social Studio.
+                No accepted posts are linked to this card yet.
               }
             </p>
           } @else {
@@ -174,8 +170,7 @@
 
         <cp-topic-card heading="Delete this card" headingId="content-card-delete-heading">
           <p class="plain">
-            Deleting takes the card and its history off the board for everyone in this workspace. Its recipe, picture,
-            prompt and posts stay exactly as they are.
+            Deletes the card and its history for everyone here. Its recipe, picture, prompt and posts stay.
           </p>
           <div cpTopicCardActions class="cp-actions">
             <button

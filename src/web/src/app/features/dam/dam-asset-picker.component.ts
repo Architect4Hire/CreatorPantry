@@ -118,7 +118,7 @@ const SEARCH_ID = 'cp-dam-picker-search';
             <cp-empty-state
               variant="no-results"
               title="No pictures match that search"
-              description="Try fewer words, or clear the search to see the whole library."
+              description="Try fewer words."
               icon="▧"
             >
               <button cpEmptyStateActions cpButton type="button" variant="secondary" (click)="clearSearch()"
@@ -128,7 +128,7 @@ const SEARCH_ID = 'cp-dam-picker-search';
           } @else {
             <cp-empty-state
               title="The library has no pictures yet"
-              description="Pictures are added on the DAM page. Once one is there, it can be chosen from here."
+              description="Add pictures on the DAM page."
               icon="▧"
             />
           }

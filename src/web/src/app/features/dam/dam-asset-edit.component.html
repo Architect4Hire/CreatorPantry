@@ -3,12 +3,7 @@
     <ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: form }" />
   }
 } @else {
-  <cp-drawer
-    [open]="open()"
-    heading="Edit details"
-    description="Change what you said about this picture. The picture itself is not changed here."
-    (closeRequested)="cancel()"
-  >
+  <cp-drawer [open]="open()" heading="Edit details" (closeRequested)="cancel()">
     @if (draft(); as form) {
       <ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: form }" />
     }
@@ -81,7 +76,7 @@
         <cp-field
           label="Alt text"
           [forId]="ids.altText"
-          hint="What the picture shows, in your own words, for anyone who cannot see it."
+          hint="For anyone who cannot see the picture."
           [error]="errorFor('altText')"
         >
           <textarea
@@ -118,7 +113,7 @@
         <cp-field
           label="Platform"
           [forId]="ids.platformKey"
-          hint="A short key of your own, like reels or newsletter."
+          hint="Such as reels or newsletter."
           [error]="errorFor('platformKey')"
         >
           <input
@@ -131,12 +126,7 @@
           />
         </cp-field>
 
-        <cp-field
-          label="Style"
-          [forId]="ids.styleKey"
-          hint="A short key of your own, like overhead-linen."
-          [error]="errorFor('styleKey')"
-        >
+        <cp-field label="Style" [forId]="ids.styleKey" hint="Such as overhead-linen." [error]="errorFor('styleKey')">
           <input
             type="text"
             [id]="ids.styleKey"
@@ -174,7 +164,7 @@
     }
 
     @if (showsTagSection()) {
-      <cp-form-section heading="Tags" intro="Tags come from this workspace's own list.">
+      <cp-form-section heading="Tags">
         @if (chosenTags().length === 0) {
           <p class="plain cp-muted">No tags on this picture.</p>
         } @else {

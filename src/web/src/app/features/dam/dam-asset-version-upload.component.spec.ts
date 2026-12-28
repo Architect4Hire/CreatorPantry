@@ -167,8 +167,8 @@ describe('DamAssetVersionUploadComponent', () => {
   it('says the details, alt text included, are left as they are', async () => {
     await create();
 
-    expect(text()).toContain('are not changed');
-    expect(text()).toContain('check that');
+    expect(text()).toContain('details are not changed');
+    expect(text()).toContain('check that the alt text');
     // Bytes only: this dialog has no field for anything the creator said about the picture.
     expect(root().querySelector('input[type="text"], textarea, select')).toBeNull();
   });

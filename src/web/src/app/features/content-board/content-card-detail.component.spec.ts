@@ -235,7 +235,6 @@ describe('ContentCardDetailComponent', () => {
     expect(lineage.textContent).toContain('A picture in your library');
     expect(lineage.textContent).toContain('Version 2');
     expect(lineage.querySelector('cp-status-pill')!.textContent).toContain('No longer available');
-    expect(lineage.textContent).toContain('it holds no copy of them');
   });
 
   it('offers the way to the posts for the card’s piece of work', async () => {
@@ -480,7 +479,7 @@ describe('ContentCardDetailComponent', () => {
       expect(server.removes[0].token).toBe('a-t1');
       expect(server.removes[0].key).not.toBe('');
       expect(root().querySelector('h1')!.textContent).toBe('Card deleted');
-      expect(text()).toContain('Nothing it pointed at was removed.');
+      expect(text()).toContain('The card was deleted.');
       expect(root().querySelector('cp-notice[role="status"] a')!.getAttribute('href')).toBe(`/${SLUG}/content-board`);
     });
 

@@ -81,12 +81,7 @@ const FIELD_IDS: Readonly<Record<DamUseField, string>> = {
         <ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: form }" />
       }
     } @else {
-      <cp-drawer
-        [open]="open()"
-        heading="Log a use"
-        description="Record where this picture was used, and on which day."
-        (closeRequested)="cancel()"
-      >
+      <cp-drawer [open]="open()" heading="Log a use" (closeRequested)="cancel()">
         @if (draft(); as form) {
           <ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: form }" />
         }

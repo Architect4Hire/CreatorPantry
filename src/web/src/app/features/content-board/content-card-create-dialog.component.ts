@@ -63,7 +63,7 @@ const PROBLEMS = {
     [open]="open()"
     title="New card"
     titleId="content-card-create-heading"
-    description="Plan a piece of work. It goes to the bottom of the column you choose."
+    description="It goes to the bottom of the column you choose."
     (closed)="cancel()"
   >
     <form id="content-card-create-form" class="form" (ngSubmit)="submit()">

@@ -95,7 +95,7 @@ const PROBLEMS = {
       <cp-drawer
         [open]="open()"
         heading="Schedule a publication"
-        description="Confirm what goes out, where, and when. Nothing is sent until you confirm."
+        description="Nothing is sent until you confirm."
         (closeRequested)="cancel()"
       >
         <ng-container [ngTemplateOutlet]="body" />

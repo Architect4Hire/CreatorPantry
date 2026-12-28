@@ -34,9 +34,7 @@
   </cp-notice>
 
   @if (!online() && state().status === 'ready' && canAct()) {
-    <cp-notice tone="warning" role="status"
-      >You’re offline. Your day is as it was last read; changes can be made when you’re back.</cp-notice
-    >
+    <cp-notice tone="warning" role="status">You’re offline. Changes can be made when you’re back.</cp-notice>
   }
 
   <!-- Always present, and outside the busy cards (APP-003, AU.7): one place the page says the day is on its way. -->
@@ -55,10 +53,7 @@
     }
     @case ('no_time_zone') {
       <cp-topic-card heading="Your day needs a time zone" headingId="my-day-heading-zone">
-        <p class="plain">
-          Today starts and ends at midnight where your workspace is, so My Day needs the workspace’s time zone before it
-          can show anything. Nothing is guessed in the meantime.
-        </p>
+        <p class="plain"> My Day needs your workspace’s time zone. </p>
         <div cpTopicCardActions class="cp-actions">
           <a cpButton variant="primary" [routerLink]="link('brand')">Set the time zone in Brand settings</a>
         </div>
@@ -79,9 +74,7 @@
     @case ('ready') {
       @if (layout(); as shown) {
         @if (isViewer()) {
-          <cp-notice tone="neutral" role="status"
-            >You can see your day here, but this workspace is view-only for you.</cp-notice
-          >
+          <cp-notice tone="neutral" role="status">You have view-only access.</cp-notice>
         }
 
         <!-- What to do next: the creator's own top three, or the one task the day puts first. Either is what matters
@@ -151,7 +144,7 @@
         <!-- Offers, never plans: nothing is scheduled until "Plan for today" is pressed. -->
         @if (suggestions().length > 0) {
           <cp-topic-card heading="If you have time" headingId="my-day-heading-suggested">
-            <p class="plain cp-muted">From your backlog. Nothing here is planned until you say so.</p>
+            <p class="plain cp-muted">From your backlog.</p>
             <ul class="tasks suggestions">
               @for (suggestion of suggestions(); track suggestion.task.id) {
                 <li [attr.data-task-id]="suggestion.task.id">

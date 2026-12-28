@@ -66,7 +66,7 @@
 
   @if (channelPhase() === 'unavailable') {
     <cp-notice class="degraded" tone="warning" role="status">
-      Channel names couldn't be loaded, so the channel filter is off for now. Your pictures are still listed.
+      Channel names couldn't be loaded, so the channel filter is off for now.
       <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
     </cp-notice>
   }
@@ -91,7 +91,7 @@
       @if (hasActiveFilters()) {
         <cp-empty-state
           title="No pictures match these filters"
-          description="Try a different search, or clear the filters to see the whole library."
+          description="Try a different search or clear the filters."
           variant="no-results"
           illustration="search"
         >
@@ -102,7 +102,7 @@
       } @else {
         <cp-empty-state
           title="No pictures in the library yet"
-          description="Pictures uploaded here, or saved from the Image Studio, are listed newest first."
+          description="Upload one, or save one from the Image Studio."
           variant="first-use"
           illustration="picture"
         >

@@ -115,7 +115,7 @@
               variant="first-use"
               illustration="recipe"
               title="Nothing here yet"
-              description="Start a recipe, let a workflow walk you through a piece of work, or plan something on the board, and this page will keep track of what needs you and what you were in the middle of."
+              description="Start a recipe, a workflow or a card."
             >
               <div cpEmptyStateActions class="cp-actions">
                 <a cpButton variant="primary" [routerLink]="link('recipes', 'new')">Start a recipe</a>
@@ -153,12 +153,7 @@
   >
     @if (workflows(); as workflows) {
       @if (workflows.continue.length === 0 && workflows.inProgressCount === 0) {
-        <cp-empty-state
-          variant="no-results"
-          illustration="board"
-          title="Nothing under way"
-          description="A workflow takes you through a piece of work a step at a time, and you can leave it and pick it up later."
-        />
+        <cp-empty-state variant="no-results" illustration="board" title="Nothing under way" />
       } @else {
         <p class="plain count">
           <strong>{{ workflows.inProgressCount }}</strong>
@@ -602,7 +597,7 @@
           variant="no-results"
           illustration="recipe"
           title="No recipes in progress"
-          description="A recipe shows up here while you are working on it, with what it is waiting on."
+          description="Recipes you’re working on show here."
         />
       } @else {
         <dl cpFacts layout="inline">
@@ -647,7 +642,7 @@
           variant="no-results"
           illustration="board"
           title="Nothing on the board"
-          description="A card you plan sits here in the column it has reached, from idea to published."
+          description="Cards you plan show here."
         />
       } @else {
         <dl cpFacts layout="inline">
@@ -711,8 +706,7 @@
      is missing and goes straight to where it is set, as My Day and My Week do for the same condition. -->
 <ng-template #needsZoneNotice>
   <cp-notice tone="neutral" role="status">
-    This needs your workspace’s time zone before it can show anything — a day starts and ends at midnight where your
-    workspace is. Nothing is guessed in the meantime.
+    This needs your workspace’s time zone before it can show anything.
     <a cpButton variant="secondary" size="sm" [routerLink]="link('brand')">Set the time zone in Brand settings</a>
   </cp-notice>
 </ng-template>

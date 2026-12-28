@@ -66,7 +66,7 @@ interface PageRequest {
       }
       @default {
         @if (items().length === 0) {
-          <p class="plain">Not used yet. Nothing has been logged for this picture.</p>
+          <p class="plain">Not used yet.</p>
         } @else {
           <div class="scroll" role="region" tabindex="0" aria-label="Usage history">
             <table>

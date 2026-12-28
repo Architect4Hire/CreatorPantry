@@ -94,7 +94,7 @@
 
   @if (labelsState().status === 'unavailable') {
     <cp-notice class="degraded" tone="warning" role="status">
-      Your labels couldn’t be loaded, so the label filter is off for now. Your tasks are still shown.
+      Your labels couldn’t be loaded, so the label filter is off for now.
       <button cpButton type="button" variant="secondary" size="sm" (click)="retryLabels()">Try again</button>
     </cp-notice>
   }
@@ -138,7 +138,7 @@
       @if (state().status === 'no_time_zone') {
         <cp-empty-state
           title="Your week needs a time zone"
-          description="A week starts and ends at midnight where your workspace is, so My Week needs the workspace’s time zone before it can show anything. Nothing is guessed in the meantime."
+          description="My Week needs your workspace’s time zone."
           illustration="calendar"
         >
           <div cpEmptyStateActions>
@@ -150,7 +150,7 @@
       } @else if (filtered() && week() && !weekIsEmptyNow()) {
         <cp-empty-state
           title="No tasks match these filters"
-          description="Try other words or another label, or clear the filters to see the whole week."
+          description="Try other words or another label."
           variant="no-results"
           illustration="search"
         >

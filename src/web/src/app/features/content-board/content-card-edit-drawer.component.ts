@@ -48,12 +48,7 @@ const REBASED =
   selector: 'cp-content-card-edit-drawer',
   standalone: true,
   imports: [CpButtonComponent, CpDrawerComponent, CpNoticeComponent, ContentCardFieldsComponent],
-  template: `<cp-drawer
-    [open]="open()"
-    heading="Edit card"
-    description="Change what this card says. Where it sits on the board is changed there."
-    (closeRequested)="cancel()"
-  >
+  template: `<cp-drawer [open]="open()" heading="Edit card" (closeRequested)="cancel()">
     <form id="content-card-edit-form" class="form" novalidate (submit)="onSubmit($event)">
       <!-- Optionality is said once, here, rather than field by field. -->
 

@@ -70,20 +70,17 @@ const FAILURE_MESSAGE: Readonly<Record<DamVersionUploadFailure, string>> = {
   template: `
     <cp-drawer
       [open]="open()"
+      description="Nothing already here is overwritten."
       heading="Add a version"
-      description="The new file becomes the next version. Nothing already here is overwritten."
       (closeRequested)="close()"
     >
       <cp-form-section heading="The new file" [problem]="failure()">
         <!-- Said plainly, because adding a version sounds like replacing one and is not. -->
         <p class="standing">
           Version {{ currentVersionNumber() }} stays downloadable, as does every version before it. The file you choose
-          becomes version {{ nextVersionNumber() }} and is the one shown from then on.
+          becomes version {{ nextVersionNumber() }}.
         </p>
-        <p class="standing">
-          Your title, alt text and other details are not changed. If the new picture looks different, check that the alt
-          text still describes it.
-        </p>
+        <p class="standing"> Your details are not changed, so check that the alt text still describes the picture. </p>
 
         <cp-uploader
           label="Choose the picture"

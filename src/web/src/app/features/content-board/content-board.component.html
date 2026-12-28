@@ -41,7 +41,7 @@
 
   @if (channelPhase() === 'unavailable') {
     <cp-notice class="degraded" tone="warning" role="status">
-      Channel names couldn't be loaded, so the channel filter is off for now. Your cards are still listed.
+      Channel names couldn't be loaded, so the channel filter is off for now.
       <button cpButton type="button" variant="secondary" size="sm" (click)="retryChannels()">Try again</button>
     </cp-notice>
   }
@@ -81,7 +81,7 @@
       @if (hasActiveFilters()) {
         <cp-empty-state
           title="No cards match these filters"
-          description="Try a different channel or day, or clear the filters to see the whole board."
+          description="Try a different channel or day."
           variant="no-results"
           illustration="search"
         >
@@ -92,7 +92,7 @@
       } @else {
         <cp-empty-state
           title="Nothing planned yet"
-          description="A card is one piece of work you mean to do. Add one here, or finish a Content Pipeline run and put it on the board from its last step."
+          description="Add one here, or from the last step of a Content Pipeline run."
           variant="first-use"
           illustration="board"
         >

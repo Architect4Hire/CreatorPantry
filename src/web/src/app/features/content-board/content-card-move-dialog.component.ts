@@ -55,7 +55,6 @@ const BOTTOM = '';
     [open]="card() !== null"
     [title]="title()"
     titleId="content-card-move-heading"
-    description="Choose a column, then where in it."
     (closed)="closed.emit()"
   >
     <form id="content-card-move-form" class="form" (ngSubmit)="submit()">
