@@ -391,3 +391,22 @@ test('every exemption names a real rule and says why', () => {
     assert.match(exemption.file, /^src\/app\/[^\\]+$/, `${exemption.file} is relative to src/web, with forward slashes`);
   }
 });
+
+test('page-lede: a fixed sentence under a page title is refused, a live one is not', () => {
+  assert.deepEqual(rules(featureTemplateViolations('<cp-page-head heading="Recipes" lede="All your recipes." />')), ['page-lede']);
+  assert.deepEqual(rules(featureTemplateViolations('<cp-page-head\n  [heading]="a > b ? x : y"\n  lede="Words."\n></cp-page-head>')), ['page-lede']);
+  assert.deepEqual(featureTemplateViolations('<cp-page-head heading="My Day" [lede]="today()" /><!-- <cp-page-head lede="old"> -->'), []);
+});
+
+test('optional: only what is required is marked', () => {
+  for (const markup of [
+    '<cp-field label="Audience" hint="Optional. Who it was for." />',
+    '<cp-form-section heading="Notes" intro="Everything here is optional." />',
+    '<fieldset><legend>Optional details</legend></fieldset>',
+    '<label>Note (optional)</label>',
+  ]) {
+    assert.deepEqual(rules(featureTemplateViolations(markup)), ['optional'], markup);
+  }
+  // An ingredient the creator marked as optional is their recipe, not a form saying which fields to skip.
+  assert.deepEqual(featureTemplateViolations('<cp-checkbox label="Optional ingredient" /><cp-field [hint]="option.hint" /><span> (optional)</span>'), []);
+});

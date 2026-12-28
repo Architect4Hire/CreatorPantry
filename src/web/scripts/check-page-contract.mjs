@@ -48,6 +48,10 @@ export const RULES = {
     'A routed page opens with `cp-page-head` (and `a[cpBackLink]` for its breadcrumb); it draws no header of its own.',
   'page-body':
     'What a page draws under its `cp-page-head` is inside `cp-page-body`, which scrolls while the head stays put; a page shown inside another sets `[scrolls]="false"` there (DESIGN-SYSTEM.md, "The head stays, the page body scrolls").',
+  'page-lede':
+    'A page head says nothing under its title that never changes. `[lede]` is for live information or the record\'s own words; drop the static one (DESIGN-SYSTEM.md, "Words on a screen").',
+  optional:
+    'Only a required field is marked, with the `*`. No hint, intro or legend says that something is optional (DESIGN-SYSTEM.md, "Words on a screen").',
   'card-grid':
     'A list of cards is `ul[cpCardGrid]`; short fields in a line are `cp-field-row`; term-and-value pairs are `dl[cpFacts]`.',
   facts: 'Term-and-value pairs are `dl[cpFacts]` of `div[cpFact]`: `stacked`, `inline`, `across` or `aligned`.',
@@ -418,16 +422,37 @@ export function stylesheetViolations(css) {
 const FEATURE = /[\\/]src[\\/]app[\\/]features[\\/]/;
 
 /**
+ * A form telling the creator which fields to skip. Static words only: an ingredient they marked optional is their
+ * recipe, and a template binds that.
+ */
+const OPTIONAL_COPY = [
+  /\s(?:hint|intro)="[^"]*\boptional\b[^"]*"/gi,
+  /<legend\b[^>]*>[^<]*\boptional\b/gi,
+  /\slabel="[^"]*\(\s*optional\s*\)[^"]*"/gi,
+  /<label\b[^>]*>[^<]*\(\s*optional\s*\)/gi,
+];
+
+/**
  * `illustration`, for a feature's template: an inline `<svg>` is a drawing the feature made for itself, which is
  * `cp-illustration`'s to draw (AU.2.4). Comments are left out; a picture of the creator's is an `<img>`, not this.
  */
 export function featureTemplateViolations(html) {
   const markup = html.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
-  return [...markup.matchAll(/<svg[\s>]/g)].map((m) => ({
+  const found = [...markup.matchAll(/<svg[\s>]/g)].map((m) => ({
     rule: 'illustration',
     line: lineAt(markup, m.index),
     what: 'draws an inline <svg>',
   }));
+  // Quoted values are stepped over, so a `>` inside a binding does not end the tag early.
+  for (const m of markup.matchAll(/<cp-page-head\b(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (/\slede="/.test(m[0]))
+      found.push({ rule: 'page-lede', line: lineAt(markup, m.index), what: 'gives <cp-page-head> a fixed lede' });
+  }
+  for (const pattern of OPTIONAL_COPY) {
+    for (const m of markup.matchAll(pattern))
+      found.push({ rule: 'optional', line: lineAt(markup, m.index), what: 'says something is optional' });
+  }
+  return found;
 }
 
 /** `native-select`: the one dropdown is `cp-combobox`, on every template the application has. Comments are left out. */
