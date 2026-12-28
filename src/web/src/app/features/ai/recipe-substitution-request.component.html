@@ -5,8 +5,7 @@
     } @else {
       <h2 id="cp-substitution-heading">Find alternatives for an ingredient</h2>
     }
-    @if (offerSwap()) {
-    } @else {
+    @if (!offerSwap()) {
       <p class="substitution-lede"> This changes nothing in the recipe: you make the edit yourself. </p>
     }
   </header>
