@@ -185,8 +185,8 @@ describe('ContentCardScheduleDrawerComponent', () => {
     expect(panel().querySelector('input[type="checkbox"]')).toBeTruthy();
   });
 
-  it('says optionality once, and that everything is needed', async () => {
-    expect(text()).toContain('Everything here is needed');
+  it('says nothing about which fields are needed beyond marking them', async () => {
+    expect(text()).not.toMatch(/optional|everything here is needed/i);
   });
 
   it('offers only the profiles the provider will post to, and says why the others are out', async () => {

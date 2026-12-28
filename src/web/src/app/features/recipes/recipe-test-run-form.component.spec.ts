@@ -256,12 +256,10 @@ describe('RecipeTestRunFormComponent', () => {
 
   // ---- What the form promises -------------------------------------------
 
-  it('names the version under test and says nothing here changes the recipe', async () => {
+  it('names the version under test', async () => {
     const element = await render(null, 4);
 
-    const text = element.textContent ?? '';
-    expect(text).toContain('version 4');
-    expect(text).toContain('nothing on this form changes the recipe');
+    expect(element.textContent).toContain('version 4');
   });
 
   /** A version is shown, never chosen: the PATCH route accepts no source version at all. */
@@ -283,10 +281,10 @@ describe('RecipeTestRunFormComponent', () => {
   });
 
   /** Optionality is stated once, in the legend, rather than field by field. */
-  it('states in one place that only the date is required', async () => {
+  it('marks only the date as required', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('Only the date is required.');
+    expect(element.textContent).not.toContain('is required');
 
     // The date and an issue's two required fields are the only `*`s a form with no issues can show.
     const marks = element.querySelectorAll('cp-field label span[aria-hidden="true"]');
@@ -1257,7 +1255,7 @@ describe('RecipeTestRunFormComponent', () => {
       return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     }
 
-    it('is the step’s own content: no card inside its card, a heading one level down, one fact in the legend', async () => {
+    it('is the step’s own content: no card inside its card, a heading one level down, one fact under it', async () => {
       const element = await inStep();
 
       expect(element.querySelector('cp-card')).toBeNull();
@@ -1265,7 +1263,7 @@ describe('RecipeTestRunFormComponent', () => {
       expect(element.querySelector('h2.title')).toBeNull();
       const legend = element.querySelector('.legend')!.textContent!;
       expect(legend).toContain('version 3');
-      expect(legend).toContain('Only the date is required.');
+      expect(legend).not.toContain('is required');
       expect(legend).not.toContain('nothing on this form changes the recipe');
     });
 

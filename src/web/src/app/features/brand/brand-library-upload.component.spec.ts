@@ -337,12 +337,11 @@ describe('BrandLibraryUploadComponent', () => {
 
   // ---- Accessibility and dialog behaviour ----
 
-  it('states optionality once, in a legend, rather than field by field', async () => {
+  it('marks required fields only, with no legend and nothing called optional', async () => {
     await create();
 
-    expect(root().querySelectorAll('.required-legend').length).toBe(1);
-    expect(text()).toContain('Everything else is optional');
-    expect(text()).not.toContain('(optional)');
+    expect(root().querySelector('.required-legend')).toBeNull();
+    expect(text()).not.toMatch(/optional/i);
   });
 
   it('marks the required controls for assistive technology, not only with an asterisk', async () => {

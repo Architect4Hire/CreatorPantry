@@ -299,10 +299,10 @@ describe('ContentPipelinePromptStepComponent', () => {
     expect(el.textContent).toContain('Warm morning');
   });
 
-  it('offers a brief and a reference, both optional and neither asked for', async () => {
+  it('offers a brief and a reference, neither asked for', async () => {
     await mount();
 
-    expect(el.textContent).toContain('Both optional');
+    expect(el.textContent).not.toContain('Both optional');
     expect(el.querySelector('cp-content-pipeline-reference-panel')).not.toBeNull();
     // Two pickers: the brief's, and the one inside the reference panel.
     expect(el.querySelectorAll('cp-content-pipeline-document-picker').length).toBe(2);

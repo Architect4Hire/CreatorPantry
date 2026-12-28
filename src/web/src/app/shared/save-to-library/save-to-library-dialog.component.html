@@ -16,7 +16,6 @@
   } @else if (draft(); as form) {
     <form class="form" novalidate (submit)="onSubmit($event)">
       <!-- Optionality is said once, here, rather than field by field. -->
-      <p class="legend">Only the title is needed.</p>
 
       @if (problem()) {
         <cp-notice tone="error" role="alert">{{ problem() }}</cp-notice>

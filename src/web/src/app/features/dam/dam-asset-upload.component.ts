@@ -137,10 +137,6 @@ const FAILURE_MESSAGE: Readonly<Record<DamAssetUploadFailure, string>> = {
         (closed)="close()"
         (keydown.escape)="close()"
       >
-        <p class="legend">
-          Title is required. Alt text is optional, and you can add the rest of the details afterwards.
-        </p>
-
         <cp-form-section heading="The picture" [problem]="failure()">
           <cp-uploader
             label="Choose the picture"

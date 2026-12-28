@@ -34,12 +34,7 @@ import { CONTENT_CARD_DESCRIPTION_MAX, CONTENT_CARD_TITLE_MAX } from './content-
       />
     </cp-field>
 
-    <cp-field
-      label="What it is for"
-      [forId]="id('description')"
-      hint="Notes for you and your collaborators. Optional."
-      [error]="errorFor('description')"
-    >
+    <cp-field label="What it is for" [forId]="id('description')" [error]="errorFor('description')">
       <textarea
         rows="4"
         [id]="id('description')"
@@ -51,7 +46,7 @@ import { CONTENT_CARD_DESCRIPTION_MAX, CONTENT_CARD_TITLE_MAX } from './content-
       ></textarea>
     </cp-field>
 
-    <cp-field label="Channel" [forId]="id('channel')" hint="Optional." [error]="errorFor('channelKey')">
+    <cp-field label="Channel" [forId]="id('channel')" [error]="errorFor('channelKey')">
       <cp-combobox
         [inputId]="id('channel')"
         [searchable]="false"
@@ -65,7 +60,7 @@ import { CONTENT_CARD_DESCRIPTION_MAX, CONTENT_CARD_TITLE_MAX } from './content-
     <cp-field
       label="Planned date"
       [forId]="id('date')"
-      hint="The day you plan this for. It schedules nothing. Optional."
+      hint="This schedules nothing."
       [error]="errorFor('plannedDate')"
     >
       <input

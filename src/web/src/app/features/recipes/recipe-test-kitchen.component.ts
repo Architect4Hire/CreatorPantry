@@ -383,9 +383,7 @@ export class RecipeTestKitchenComponent {
   readonly drawerDescription = computed(() => {
     const version = this.versionForForm();
     if (version === null) return '';
-    return this.openSummary() === null
-      ? `Testing version ${version}. Only the date is required.`
-      : `Testing version ${version}.`;
+    return this.openSummary() === null ? `Testing version ${version}.` : `Testing version ${version}.`;
   });
 
   /**

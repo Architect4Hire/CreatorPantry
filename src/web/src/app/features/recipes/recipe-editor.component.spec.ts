@@ -3431,16 +3431,12 @@ describe('RecipeEditorComponent', () => {
        * The convention the asterisk relies on, stated once. Three fields across the three tabs are required and
        * sixteen are not, so marking the optional ones would mean marking almost everything.
        */
-      it('states once what the asterisk means, and marks the step text required to assistive tech', async () => {
+      it('marks the step text required to assistive tech, with no legend for the asterisk', async () => {
         const recipeService = recipeServiceSpy();
         recipeService.getRecipeDetail.and.resolveTo({ status: 'found', recipe: WITH_DURATION });
         const { harness } = await openInstructionsTab('/cozy-fall/recipes/r1', recipeService);
 
-        const legend = harness.routeNativeElement!.querySelector('.required-legend');
-        expect(legend?.textContent).toContain('are required');
-        // The glyph is decoration; the words beside it are what is read out.
-        expect(legend?.querySelector('[aria-hidden="true"]')?.textContent).toBe('*');
-        expect(legend?.querySelector('.cp-sr-only')?.textContent).toContain('asterisk');
+        expect(harness.routeNativeElement!.querySelector('.required-legend')).toBeNull();
 
         const stepText = harness.routeNativeElement!.querySelector('textarea[id="step-text-s1"]');
         expect(stepText?.getAttribute('aria-required')).withContext('the * is no longer visual only').toBe('true');

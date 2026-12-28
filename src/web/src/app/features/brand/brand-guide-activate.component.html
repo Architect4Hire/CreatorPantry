@@ -50,11 +50,7 @@
     <cp-notice role="status">Version {{ version().versionNumber }} is approved.</cp-notice>
   }
 
-  <cp-field
-    label="Why this version?"
-    [forId]="reasonFieldId"
-    hint="Recorded with the decision, in your words. Optional."
-  >
+  <cp-field label="Why this version?" [forId]="reasonFieldId">
     <textarea
       [id]="reasonFieldId"
       rows="3"

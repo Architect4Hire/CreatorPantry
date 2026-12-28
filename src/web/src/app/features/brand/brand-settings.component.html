@@ -42,9 +42,7 @@
       @default {
         @if (isFirstUse()) {
           <cp-topic-card heading="Set up your brand">
-            <p class="plain"
-              >Start with a name. Everything else is optional and you can fill it in whenever you like.</p
-            >
+            <p class="plain">Start with a name.</p>
           </cp-topic-card>
         }
 
@@ -91,11 +89,6 @@
           }
 
           <ng-template #formBody>
-            <p class="required-legend"
-              >Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are
-              required.</p
-            >
-
             <fieldset
               class="form-fields"
               [disabled]="!canEdit()"
@@ -240,7 +233,7 @@
                         </cp-field>
 
                         <cp-field
-                          label="Label (optional)"
+                          label="Label"
                           [forId]="'brand-link-' + link.id + '-label'"
                           [error]="linkError(index, 'label')"
                         >
@@ -366,7 +359,7 @@
               <div class="save-area">
                 @if (!isFirstUse()) {
                   <cp-field
-                    label="Note for history (optional)"
+                    label="Note for history"
                     forId="brand-reason"
                     hint="Why you're making this change. It is kept with this version of your settings."
                     [error]="fieldError('reason')"

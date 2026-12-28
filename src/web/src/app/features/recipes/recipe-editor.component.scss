@@ -185,15 +185,3 @@ cp-page-body {
     --cp-anchor-nav-direction: column;
   }
 }
-
-/* The one statement of what the asterisk means, at the top of each of the three form tabs. */
-.required-legend {
-  margin: 0 0 var(--cp-space-3);
-  color: var(--cp-text-muted);
-  font-size: var(--cp-font-size-md);
-}
-
-.required-legend span[aria-hidden='true'] {
-  color: var(--cp-danger);
-  font-weight: 700;
-}

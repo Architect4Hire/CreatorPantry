@@ -120,12 +120,7 @@
           }
         }
 
-        <cp-field
-          label="Caption"
-          [forId]="ids.caption"
-          hint="Optional. Your own words about this picture in this recipe."
-          [error]="errorFor('caption')"
-        >
+        <cp-field label="Caption" [forId]="ids.caption" [error]="errorFor('caption')">
           <textarea
             rows="2"
             [id]="ids.caption"

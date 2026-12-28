@@ -20,11 +20,7 @@
 
   <form class="conversion-form" (ngSubmit)="convert()">
     @if (hasSteps()) {
-      <cp-field
-        label="Start from a step"
-        [forId]="prefillFieldId"
-        hint="Optional. Fills the temperature below; nothing in the step changes."
-      >
+      <cp-field label="Start from a step" [forId]="prefillFieldId" hint="Fills the temperature below.">
         <cp-combobox
           [inputId]="prefillFieldId"
           [options]="stepChoices()"
@@ -119,7 +115,7 @@
     <fieldset class="context-group">
       <legend>Carried through untouched — not used in the calculation</legend>
 
-      <cp-field label="Oven mode" [forId]="ovenModeFieldId" hint="Optional, for example convection or fan.">
+      <cp-field label="Oven mode" [forId]="ovenModeFieldId" hint="For example convection or fan.">
         <input
           type="text"
           [id]="ovenModeFieldId"
@@ -129,11 +125,7 @@
         />
       </cp-field>
 
-      <cp-field
-        label="Safety note"
-        [forId]="safetyNoteFieldId"
-        hint="Optional. Your own words, kept with the result and never checked."
-      >
+      <cp-field label="Safety note" [forId]="safetyNoteFieldId" hint="Kept with the result and never checked.">
         <input
           type="text"
           [id]="safetyNoteFieldId"

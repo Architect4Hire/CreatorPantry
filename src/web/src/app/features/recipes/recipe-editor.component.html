@@ -395,12 +395,7 @@
         <!-- Said once per form tab rather than on each field: three fields across the three form tabs are required
            and the other sixteen are not, so marking the optional ones would be marking almost everything — and
            marking one of them makes the rest read as required by contrast. -->
-        <ng-template #requiredLegend>
-          <p class="required-legend">
-            Fields marked with <span aria-hidden="true">*</span><span class="cp-sr-only">an asterisk</span> are
-            required.
-          </p>
-        </ng-template>
+        <ng-template #requiredLegend> </ng-template>
 
         <!-- The version history, opened from the History control in the page head. Mounted the first time it is opened
          and kept, so the history and any comparison are fetched once rather than on every recipe load. Reading is

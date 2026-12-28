@@ -56,7 +56,6 @@ const REBASED =
   >
     <form id="content-card-edit-form" class="form" novalidate (submit)="onSubmit($event)">
       <!-- Optionality is said once, here, rather than field by field. -->
-      <p class="cp-muted legend">Only the title is needed. Leave anything else empty to clear it.</p>
 
       @if (problem(); as sentence) {
         <cp-notice tone="error" role="alert">{{ sentence }}</cp-notice>

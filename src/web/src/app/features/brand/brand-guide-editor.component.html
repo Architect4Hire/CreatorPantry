@@ -217,11 +217,6 @@
 
 <ng-template #editorForm>
   <form class="editor" (submit)="$event.preventDefault()">
-    <p class="legend">
-      Every part is optional — write what sounds like you and leave the rest. Nothing here is part of the guide until
-      you save a new version.
-    </p>
-
     <div class="layout" [class.layout--navigable]="anchors().length >= 2">
       @if (anchors().length >= 2) {
         <div class="nav">
@@ -486,7 +481,7 @@
           intro="A note stored on the version you save, in your own words."
           sectionId="cp-guide-reason"
         >
-          <cp-field label="Why this change" forId="cp-guide-reason-text" hint="Optional.">
+          <cp-field label="Why this change" forId="cp-guide-reason-text">
             <textarea
               id="cp-guide-reason-text"
               rows="2"

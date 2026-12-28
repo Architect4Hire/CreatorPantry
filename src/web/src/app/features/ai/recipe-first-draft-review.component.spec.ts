@@ -1193,13 +1193,6 @@ describe('RecipeFirstDraftReviewComponent', () => {
     expect(listed.slice().sort()).toEqual(rendered.slice().sort());
   }));
 
-  it('explains what the required marker means rather than leaving a bare glyph', fakeAsync(() => {
-    service.statuses = [ready()];
-    render();
-
-    expect(text()).toContain('Fields marked * are needed');
-  }));
-
   /** The lede says nothing here is saved; the edit hint must not then say the opposite. */
   it('does not tell the creator their rewrite was saved', fakeAsync(() => {
     service.statuses = [ready()];

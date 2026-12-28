@@ -55,10 +55,6 @@
           <cp-card>
             <form class="form" novalidate (submit)="$event.preventDefault(); save()">
               <!-- Stated once, here: only a theme's name is required, and only when the day has a theme at all. -->
-              <p class="legend">
-                Every day is optional, and most weeks have fewer than seven themes. A day with a theme needs a name;
-                everything else about it is optional.
-              </p>
 
               @for (day of days; track day) {
                 @let theme = draft()[day];

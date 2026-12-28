@@ -7,13 +7,7 @@
   (keydown.escape)="onEscape($event)"
 >
   <form class="capture" novalidate (submit)="save($event)">
-    <cp-field
-      label="What needs doing?"
-      forId="cp-quick-capture-title-input"
-      hint="Only this is needed. Everything else is optional."
-      [error]="titleError()"
-      [required]="true"
-    >
+    <cp-field label="What needs doing?" forId="cp-quick-capture-title-input" [error]="titleError()" [required]="true">
       <input
         #titleInput
         id="cp-quick-capture-title-input"

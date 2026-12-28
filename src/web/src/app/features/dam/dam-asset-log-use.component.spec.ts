@@ -161,11 +161,10 @@ describe('DamAssetLogUseComponent', () => {
     expect(text()).not.toMatch(/Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/);
   });
 
-  it('says once which fields are needed, marks them required, and labels every control', async () => {
+  it('marks the needed fields required, and labels every control', async () => {
     await create();
 
-    expect(text()).toContain('Platform and date are needed. The rest is optional.');
-    expect(text()).not.toContain('(optional)');
+    expect(text()).not.toMatch(/optional|are needed/i);
     expect(field('platform').getAttribute('aria-required')).toBe('true');
     expect(field('date').getAttribute('aria-required')).toBe('true');
     expect(field('campaign').getAttribute('aria-required')).toBeNull();

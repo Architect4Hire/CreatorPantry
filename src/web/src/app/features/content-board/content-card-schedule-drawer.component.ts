@@ -120,9 +120,7 @@ const PROBLEMS = {
 
     <ng-template #body>
       <form id="content-card-schedule-form" class="form" novalidate (submit)="onSubmit($event)">
-        @if (!inline()) {
-          <p class="cp-muted legend">Everything here is needed.</p>
-        }
+        @if (!inline()) {}
 
         @if (problem(); as sentence) {
           <cp-notice tone="error" role="alert">{{ sentence }}</cp-notice>

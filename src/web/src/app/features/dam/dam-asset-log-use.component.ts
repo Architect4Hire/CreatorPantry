@@ -110,9 +110,7 @@ const FIELD_IDS: Readonly<Record<DamUseField, string>> = {
     <ng-template #body let-form>
       <form class="form" novalidate (submit)="onSubmit($event)">
         <!-- Optionality is said once, here, rather than field by field. Inline, the step that hosts the form says it. -->
-        @if (!inline()) {
-          <p class="legend">Platform and date are needed. The rest is optional.</p>
-        }
+        @if (!inline()) {}
 
         @if (problem()) {
           <cp-notice tone="error" role="alert">{{ problem() }}</cp-notice>

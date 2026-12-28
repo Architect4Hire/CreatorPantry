@@ -256,8 +256,7 @@ describe('SaveToLibraryDialogComponent', () => {
     expect(field('title').value).toBe('Soda bread hero');
     expect(field('title').getAttribute('aria-required')).toBe('true');
     expect(field<HTMLTextAreaElement>('alt-text').value).toBe('');
-    expect(text()).toContain('Only the title is needed.');
-    expect(text()).not.toContain('(optional)');
+    expect(text()).not.toMatch(/optional|only the title is needed/i);
   });
 
   it('never fills alt text from the prompt, the title or the recipe', async () => {

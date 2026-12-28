@@ -478,14 +478,11 @@ describe('BrandSettingsComponent', () => {
     expect(input('brand-name').closest('cp-field')!.textContent).not.toContain('A brand needs a name.');
   });
 
-  it('says once that the asterisk marks a required field, for a screen reader as well', async () => {
+  it('draws no legend for the asterisk and calls nothing optional', async () => {
     await create();
-    const legend = root().querySelector('.required-legend')!;
 
-    expect(legend.textContent).toContain('Fields marked with');
-    expect(legend.textContent).not.toContain('Everything else is optional');
-    expect(legend.querySelector('[aria-hidden="true"]')?.textContent).toBe('*');
-    expect(legend.querySelector('.cp-sr-only')?.textContent).toBe('an asterisk');
+    expect(root().querySelector('.required-legend')).toBeNull();
+    expect(root().textContent).not.toMatch(/optional/i);
   });
 
   it('draws no summary while nothing is wrong', async () => {

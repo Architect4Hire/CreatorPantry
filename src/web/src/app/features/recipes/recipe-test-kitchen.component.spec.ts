@@ -738,7 +738,7 @@ describe('RecipeTestKitchenComponent', () => {
       expect(dialog).withContext('in the drawer').not.toBeNull();
       expect(dialog!.getAttribute('aria-modal')).toBe('true');
       expect(dialog!.textContent).toContain('Record a test');
-      expect(dialog!.textContent).toContain('Testing version 3. Only the date is required.');
+      expect(dialog!.textContent).toContain('Testing version 3.');
       // The drawer names the task and the version once, so the form draws no legend of its own, and no card.
       expect(form!.querySelector('.legend')).toBeNull();
       expect(form!.querySelector('cp-card')).toBeNull();
@@ -820,7 +820,7 @@ describe('RecipeTestKitchenComponent', () => {
       await click(element, 'Record a test');
 
       expect(fixture.componentInstance.drawerHeading()).toBe('Record a test');
-      expect(fixture.componentInstance.drawerDescription()).toBe('Testing version 3. Only the date is required.');
+      expect(fixture.componentInstance.drawerDescription()).toBe('Testing version 3.');
     });
 
     it('closes the drawer from its close request when nothing was written', async () => {

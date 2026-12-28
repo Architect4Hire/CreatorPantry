@@ -877,9 +877,8 @@ describe('DamAssetEditComponent', () => {
     expect(
       Array.from(root().querySelectorAll('cp-form-section h3, cp-form-section h2')).map((h) => h.textContent?.trim()),
     ).toEqual(['What it is', 'What it is for', 'Rights', 'Tags']);
-    // Optionality is said once, not field by field.
-    expect(text()).toContain('Only the title is needed');
-    expect(text()).not.toContain('(optional)');
+    // Only the required mark says which is needed.
+    expect(text()).not.toMatch(/optional|only the title is needed/i);
   });
 
   it('has a status region waiting for the conflict outcome before there is one', async () => {

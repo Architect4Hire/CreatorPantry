@@ -109,7 +109,7 @@
              here sends the issue anywhere. -->
         <cp-form-section
           heading="Subject and note"
-          intro="Your own words for this issue. Both are optional, and neither counts towards its length."
+          intro="Neither counts towards the issue’s length."
           [sectionId]="idPrefix() + '-framing'"
           [problem]="framingErrors()['subject'] || framingErrors()['note'] ? '' : framingProblem()"
         >
@@ -295,7 +295,7 @@
               <cp-field
                 label="What should change?"
                 [forId]="fieldId(card, 'instruction')"
-                hint="Optional. Leave it empty for a different take on the same section."
+                hint="Leave it empty for a different take on the same section."
               >
                 <textarea
                   rows="3"

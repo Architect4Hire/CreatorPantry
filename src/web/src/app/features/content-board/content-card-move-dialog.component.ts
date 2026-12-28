@@ -87,11 +87,7 @@ const BOTTOM = '';
       }
 
       @if (changesColumn()) {
-        <cp-field
-          label="Note"
-          forId="content-card-move-note"
-          hint="Kept in the card's history with this move. Optional."
-        >
+        <cp-field label="Note" forId="content-card-move-note" hint="Kept in the card's history.">
           <textarea
             id="content-card-move-note"
             name="note"

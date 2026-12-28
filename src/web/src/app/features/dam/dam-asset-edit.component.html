@@ -32,9 +32,7 @@
 <ng-template #body let-form>
   <form class="form" novalidate (submit)="onSubmit($event)" (keydown.escape)="onEscape($event)">
     <!-- Optionality is said once, here, rather than field by field. Inline, the step that hosts the form says it. -->
-    @if (!inline()) {
-      <p class="legend">Only the title is needed. Leave anything else empty to clear it.</p>
-    }
+    @if (!inline()) {}
 
     @if (problem()) {
       <cp-notice tone="error" role="alert">

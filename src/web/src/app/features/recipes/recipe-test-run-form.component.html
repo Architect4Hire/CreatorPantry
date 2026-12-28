@@ -577,19 +577,10 @@
         } @else {
           <h2 class="title">{{ isEditing() ? 'Correct this test' : 'Record a test' }}</h2>
         }
-        @if (inStep()) {
-          <!-- In a step the step has said that nothing here changes the recipe. -->
-          <p class="intro"
-            >Testing <strong>version {{ versionNumber() }}</strong
-            >. Only the date is required.</p
-          >
-        } @else {
-          <p class="intro">
-            Testing <strong>version {{ versionNumber() }}</strong
-            >. Everything you record here sits beside what that version says — nothing on this form changes the recipe.
-            Only the date is required.
-          </p>
-        }
+        <p class="intro"
+          >Testing <strong>version {{ versionNumber() }}</strong
+          >.</p
+        >
       </header>
     }
 
