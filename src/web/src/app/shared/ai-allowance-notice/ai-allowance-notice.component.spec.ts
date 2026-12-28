@@ -71,7 +71,7 @@ describe('AiAllowanceNoticeComponent', () => {
     const notice = host.querySelector('[role="status"]');
 
     expect(notice?.textContent).toContain('spent');
-    expect(notice?.textContent).toContain('keep writing and editing recipes');
+    expect(notice?.textContent).toContain('still write and edit recipes');
     expect(notice?.textContent).toContain('April');
   });
 

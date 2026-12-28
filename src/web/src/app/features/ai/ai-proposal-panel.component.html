@@ -36,7 +36,7 @@
       </p>
       <cp-empty-state
         title="These suggestions are no longer here"
-        description="The request has gone, or it belongs to a recipe you can't see. Nothing was changed."
+        description="The request has gone, or it belongs to a recipe you can't see."
         illustration="search"
         variant="no-results"
       />
@@ -79,8 +79,7 @@
       @if (state() === 'stale' && !condensed()) {
         <div class="panel-recovery">
           <p class="panel-notice">
-            Start again from your recipe as it stands now. These suggestions can't be applied to it, and nothing about
-            them was saved.
+            These suggestions can't be applied to your recipe as it stands now. Start again from it.
           </p>
           <div class="cp-actions">
             <button cpButton type="button" variant="primary" size="sm" (click)="requestRestart()">
@@ -144,8 +143,7 @@
                ai.md forbids presenting a safety, allergen or nutrition conclusion as settled, and an empty flag
                list is exactly the place a reader would otherwise infer one. -->
           <p class="panel-notice">
-            A suggestion with no flag beside it hasn't been checked for safety, allergens or nutrition — it simply
-            wasn't flagged. Your own judgement decides.
+            A suggestion with no flag hasn't been checked for safety, allergens or nutrition.
           </p>
 
           @if (state() === 'proposed' && mayDecide()) {

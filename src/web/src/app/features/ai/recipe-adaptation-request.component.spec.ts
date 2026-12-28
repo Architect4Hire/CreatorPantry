@@ -147,8 +147,8 @@ describe('RecipeAdaptationRequestComponent', () => {
   it('never says anything has been changed', fakeAsync(() => {
     render();
 
-    expect(text()).toContain('nothing changes until you accept');
-    expect(text()).toContain('Nothing is changed until you review');
+    expect(text()).not.toContain('has been changed');
+    expect(text()).not.toContain('has been updated');
   }));
 
   // ---- text goals --------------------------------------------------------------------------------------

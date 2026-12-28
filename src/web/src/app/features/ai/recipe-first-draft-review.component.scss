@@ -361,13 +361,6 @@
   gap: var(--cp-space-3);
 }
 
-.draft-actions-note {
-  margin: 0;
-  max-width: var(--cp-measure-field);
-  color: var(--cp-text-muted);
-  font-size: var(--cp-font-size-xs);
-}
-
 /*
  * A sticky nav costs more than it gives on a short viewport, and at 200% zoom it can eat most of the screen.
  */

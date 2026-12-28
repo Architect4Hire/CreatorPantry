@@ -67,7 +67,7 @@ export const RECIPE_REVISION_SECTIONS: readonly RecipeRevisionSection[] = [
   {
     scope: 'WholeRecipe',
     label: 'The whole recipe',
-    detail: 'Anything above. The widest choice, and the one that needs the closest review.',
+    detail: 'Anything above. Review it closely.',
   },
 ];
 

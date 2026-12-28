@@ -11,10 +11,6 @@
         <h2 id="cp-revision-heading">{{ heading() }}</h2>
       }
     }
-    <p class="revision-lede">
-      Choose one part of the recipe and say what you want. Suggestions come back for you to review — nothing changes
-      until you accept them.
-    </p>
   </header>
 
   <!-- The same fact the calculators in this tablist state: the request is pinned to the last saved version, so
@@ -22,9 +18,6 @@
   @if (editorIsDirty()) {
     <p class="revision-caveat">
       <cp-status-pill tone="warning" role="status">Unsaved edits aren't included</cp-status-pill>
-      <span>
-        This works from the recipe as last saved. Save your edits and ask again to have them taken into account.
-      </span>
     </p>
   }
 
@@ -50,7 +43,6 @@
       <cp-drawer
         [open]="suggestionsOpen()"
         heading="Suggested changes"
-        description="Read what would change and say yes or no to each. Nothing changes until you do."
         size="wide"
         closeLabel="Close suggestions"
         (closeRequested)="closeSuggestions()"
@@ -74,7 +66,6 @@
         fields a section covers is the server's answer, and a request that could name them could widen the
         bound it was just asked to respect.
       -->
-      <p class="revision-hint">Anything outside the part you choose is left alone.</p>
 
       <ul class="revision-section-list" role="list">
         @for (section of sections; track section.scope) {
@@ -132,7 +123,6 @@
       >
         {{ state() === 'submitting' ? 'Asking…' : 'Ask for suggestions' }}
       </button>
-      <span class="revision-hint">Nothing is changed until you review and accept what comes back.</span>
     </div>
   }
 </section>

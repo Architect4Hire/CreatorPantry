@@ -105,7 +105,7 @@ export class AiAllowanceNoticeComponent {
           refused: false,
           heading: 'Your AI allowance is spent',
           detail:
-            'You can keep writing and editing recipes as usual. ' +
+            'You can still write and edit recipes. ' +
             resetSentence(allowance.period.resetsAt, allowance.period.timeZoneId),
         };
 
@@ -144,14 +144,13 @@ export class AiAllowanceNoticeComponent {
 const TRIAL_ENDED = {
   kind: 'trial-ended',
   heading: 'Your free trial has ended',
-  detail:
-    'Choose a plan to keep using AI assistance. Everything you made is still here, and the rest of CreatorPantry works as usual.',
+  detail: 'Choose a plan to keep using AI assistance. Your work is still here.',
 } as const satisfies Omit<Notice, 'refused'>;
 
 const SUSPENDED = {
   kind: 'suspended',
   heading: 'AI assistance is switched off for your account',
-  detail: 'Get in touch and we can look into it. Everything else in CreatorPantry works as usual.',
+  detail: 'Get in touch and we can look into it.',
 } as const satisfies Omit<Notice, 'refused'>;
 
 function resetSentence(resetsAt: string, timeZoneId: string | null): string {

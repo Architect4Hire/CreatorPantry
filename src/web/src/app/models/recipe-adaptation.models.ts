@@ -61,7 +61,7 @@ export const RECIPE_ADAPTATION_GOALS: readonly RecipeAdaptationGoalOption[] = [
   {
     goal: 'Yield',
     label: 'A different batch size',
-    detail: 'Scale by a factor or toward a target yield. Ingredient quantities are computed, never guessed.',
+    detail: 'Scale by a factor or toward a target yield.',
     takesDetail: false,
   },
   {

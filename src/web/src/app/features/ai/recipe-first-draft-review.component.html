@@ -25,10 +25,7 @@
       />
     } @else if (state() === 'discarded') {
       <div class="draft-notice" role="status">
-        <p>
-          Draft discarded. It was cleared from this page and left to expire on its own — nothing was sent anywhere, and
-          no recipe was created.
-        </p>
+        <p> Draft discarded. No recipe was created. </p>
         <button cpButton type="button" variant="secondary" size="sm" (click)="watchRequest(null)">
           {{ host ? 'Back to your ideas' : 'Review another draft' }}
         </button>
@@ -38,7 +35,7 @@
       <cp-empty-state
         variant="no-results"
         title="We couldn't find that draft request"
-        description="It has gone, or it belongs to a workspace you can't see. Nothing was changed."
+        description="It has gone, or it belongs to a workspace you can't see."
         illustration="search"
       />
       @if (host) {
@@ -87,7 +84,7 @@
       <ng-container *ngTemplateOutlet="watchControls" />
 
       @if ((state() === 'failed' || state() === 'expired') && canAskAgain()) {
-        <p class="draft-notice" role="status">Asking again usually works. Start a new draft request to try.</p>
+        <p class="draft-notice" role="status">Start a new draft request to try again.</p>
       }
 
       @if (state() === 'proposed' && compact) {
@@ -121,23 +118,20 @@
         @if (unresolvedQuestions().length > 0) {
           <section class="draft-section draft-unresolved" aria-labelledby="cp-draft-unresolved">
             <h3 id="cp-draft-unresolved" tabindex="-1">Unresolved questions</h3>
-            <p class="draft-section-note">
-              The model wouldn't guess at these. They're questions for you, not problems with the draft.
-            </p>
+            <p class="draft-section-note"> The model wouldn't guess at these. </p>
             <!--
             Nothing here takes an answer, and saying so is the point: an answer is the edited line or step it is
             about, so this says where, and how many are still open. The count falls as the creator types them in.
           -->
             <p class="draft-section-note draft-answer-guide">
-              You answer them by editing the line or step each one is about: use Edit beside it in
+              Answer each by editing its line or step in
               <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-ingredients')"
                 >Ingredients</button
               >
               or
               <button cpButton type="button" variant="text" size="sm" (click)="goToSection('cp-draft-method')"
                 >Method</button
-              >. A line or step still carrying a question is marked <cp-icon name="warning" class="draft-flag-icon" />,
-              and the mark goes once you've replaced the words.
+              >. Lines and steps with a question are marked <cp-icon name="warning" class="draft-flag-icon" />.
               @if (openInLines(); as open) {
                 @if (open.lines + open.steps > 0) {
                   {{ open.lines }} {{ open.lines === 1 ? 'ingredient line' : 'ingredient lines' }} and {{ open.steps }}
@@ -311,9 +305,7 @@
             total time independently and no write path sums it; reconciling the two is the recipe editor's job
             at acceptance, and a number quietly corrected here would be this page inventing one.
           -->
-            <p class="draft-section-note">
-              Total time is whatever the model proposed — it isn't added up from the others.
-            </p>
+            <p class="draft-section-note"> Total time is the model's own figure, not a sum. </p>
           </cp-card>
         </section>
 
@@ -577,7 +569,7 @@
               variant="primary"
               class="draft-accept"
               [attr.aria-disabled]="canAccept() ? null : 'true'"
-              [attr.aria-describedby]="acceptBlocker() ? 'draft-accept-blocker' : 'draft-actions-note'"
+              [attr.aria-describedby]="acceptBlocker() ? 'draft-accept-blocker' : null"
               (click)="accept()"
             >
               {{ accepting() ? 'Creating your recipe…' : 'Create recipe from this draft' }}
@@ -586,11 +578,6 @@
               Discard draft
             </button>
           </div>
-
-          <p class="draft-actions-note" id="draft-actions-note">
-            Creating the recipe adds it to your library with your rewrites, and you will be asked to confirm first.
-            Discarding clears the draft from this page and leaves it to expire — nothing is sent anywhere.
-          </p>
         </section>
       }
 
@@ -655,7 +642,7 @@
     @if (unresolvedQuestions().length > 0) {
       <section class="preview-part" aria-labelledby="cp-draft-unresolved">
         <h3 id="cp-draft-unresolved" class="preview-heading">The draft left these to you</h3>
-        <p class="plain cp-muted">The model wouldn’t guess at these. You can settle them in the next steps.</p>
+        <p class="plain cp-muted">The model wouldn’t guess at these.</p>
         <ul class="preview-list">
           @for (question of unresolvedQuestions(); track $index) {
             <li>{{ question.message }}</li>
@@ -681,7 +668,7 @@
 
     <!-- Size and time: only what the draft says, and one sentence when it says nothing. -->
     @if (noSizeOrTime()) {
-      <p class="plain cp-muted preview-missing">No yield or times yet. You’ll add them in a later step.</p>
+      <p class="plain cp-muted preview-missing">No yield or times yet.</p>
     } @else {
       <dl cpFacts layout="across" class="preview-facts">
         @for (fact of sizeAndTime(); track fact.label) {
@@ -774,9 +761,7 @@
         </button>
         <button cpButton type="button" variant="text" class="draft-discard" (click)="discard()">Discard</button>
       </div>
-      <p class="plain cp-muted preview-note" id="draft-actions-note">
-        Adds it to your recipes and moves on to the next step, where you can change anything in it.
-      </p>
+      <p class="plain cp-muted preview-note" id="draft-actions-note"> Adds it to your recipes. </p>
     </div>
 
     <!-- What made it, out of the way: the model is recorded on the request, and a creator rarely needs it here. -->
@@ -830,7 +815,7 @@
         [label]="'Your wording for ' + target.label"
         [forId]="'cp-draft-edit-' + target.key"
         [error]="editError()"
-        hint="Kept on this page only. Nothing is sent anywhere."
+        hint="Kept on this page only."
       >
         <textarea
           [id]="'cp-draft-edit-' + target.key"

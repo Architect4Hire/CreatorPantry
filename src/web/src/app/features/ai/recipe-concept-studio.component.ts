@@ -96,19 +96,16 @@ export const CONCEPT_HANDOFF_DESTINATIONS: readonly HandoffDestination[] = [
   {
     key: 'image-studio',
     label: 'Make a picture',
-    detail: 'Opens Image Studio to plan a photo for this idea.',
     route: HANDOFF_ROUTES.imageStudio,
   },
   {
     key: 'content-pipeline',
     label: 'Start a content run',
-    detail: 'Opens the Content Pipeline to build posts around it.',
     route: HANDOFF_ROUTES.contentPipeline,
   },
   {
     key: 'social-studio',
     label: 'Write posts',
-    detail: 'Opens Social Studio to write posts about this idea.',
     route: HANDOFF_ROUTES.socialStudio,
   },
 ];

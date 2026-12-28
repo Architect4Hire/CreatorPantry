@@ -442,9 +442,9 @@ export class AiUsageComponent {
 
     switch (this.allowance().kind) {
       case 'suspended':
-        return 'AI assistance is switched off for your account. Get in touch and we can look into it. Everything else in CreatorPantry works as usual.';
+        return 'AI assistance is switched off for your account. Get in touch and we can look into it.';
       case 'exhausted':
-        return sentences('You can keep writing and editing recipes as usual.', reset);
+        return sentences('You can still write and edit recipes.', reset);
       case 'nearly-spent':
         // The server's line is about the allowance alone, as a picture quote's is (AP.2.6); the packs are why
         // "not much more" would be untrue, so they are said rather than folded into the warning.

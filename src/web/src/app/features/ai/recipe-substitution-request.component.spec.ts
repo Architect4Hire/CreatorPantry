@@ -413,7 +413,7 @@ describe('RecipeSubstitutionRequestComponent', () => {
       ),
     };
     render('Contributor', { offerSwap: true });
-    expect(element().textContent).toContain('nothing changes until you keep it');
+    expect(element().textContent).not.toContain('you make the edit yourself');
     pickIngredient();
     buttonWith('Find alternatives').click();
     settle();

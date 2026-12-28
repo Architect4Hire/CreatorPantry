@@ -490,9 +490,7 @@ describe('AiUsageComponent', () => {
     expect(healthy.querySelector('[role="status"]')?.textContent).toContain('Comes back on');
 
     const spent = await render(payload({ plan: CREATOR, remaining: 0 }));
-    expect(spent.querySelector('.explanation')?.textContent?.trim()).toBe(
-      'You can keep writing and editing recipes as usual.',
-    );
+    expect(spent.querySelector('.explanation')?.textContent?.trim()).toBe('You can still write and edit recipes.');
     expect(spent.querySelector('[role="status"]')?.textContent).toContain('Comes back on');
   });
 
@@ -586,7 +584,7 @@ describe('AiUsageComponent', () => {
     )!;
 
     expect(card).toBeTruthy();
-    expect(card.textContent).toContain('Nothing is ever bought for you');
+    expect(card.textContent).toContain('Nothing is bought for you');
 
     const checkbox = card.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     expect(checkbox.checked).toBeTrue();

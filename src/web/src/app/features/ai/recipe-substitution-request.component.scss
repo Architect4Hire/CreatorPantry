@@ -24,16 +24,11 @@
   color: var(--cp-text);
 }
 
-.substitution-lede,
-.substitution-hint {
+.substitution-lede {
   margin: 0;
   max-width: var(--cp-measure-prose);
   color: var(--cp-text-muted);
   font-size: var(--cp-font-size-sm);
-}
-
-.substitution-hint {
-  font-size: var(--cp-font-size-xs);
 }
 
 /* The reading measure, on the field wrapper rather than the control inside it — see the recipe editor's own

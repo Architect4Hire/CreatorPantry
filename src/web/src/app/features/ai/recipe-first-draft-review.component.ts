@@ -801,9 +801,7 @@ export class RecipeFirstDraftReviewComponent {
   async discard(): Promise<void> {
     const confirmed = await this.confirmService.confirm({
       title: 'Discard this draft?',
-      message:
-        'It will be cleared from this page and left to expire on its own. Nothing is sent anywhere, and no ' +
-        'recipe was created. Your own edits to it are lost.',
+      message: 'Your edits are lost. The draft is left to expire, and no recipe was created.',
       confirmLabel: 'Discard draft',
       cancelLabel: 'Keep reviewing',
       tone: 'danger',

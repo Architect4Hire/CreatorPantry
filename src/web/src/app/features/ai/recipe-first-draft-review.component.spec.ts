@@ -406,7 +406,7 @@ describe('RecipeFirstDraftReviewComponent', () => {
       render();
 
       const guide = element().querySelector('.draft-answer-guide')!;
-      expect(guide.textContent).toContain('You answer them by editing the line or step each one is about');
+      expect(guide.textContent).toContain('Answer each by editing its line or step');
       expect(guide.textContent).toContain('1 ingredient line and 1 step still to answer');
       expect(Array.from(guide.querySelectorAll('button')).map((button) => button.textContent?.trim())).toEqual([
         'Ingredients',
@@ -503,7 +503,7 @@ describe('RecipeFirstDraftReviewComponent', () => {
     service.statuses = [ready()];
     render();
 
-    expect(text()).toContain("isn't added up from the others");
+    expect(text()).toContain('not a sum');
   }));
 
   // ---- editing ----------------------------------------------------------------------------------------
@@ -814,7 +814,7 @@ describe('RecipeFirstDraftReviewComponent', () => {
 
     expect(fixture.componentInstance.state()).toBe('discarded');
     expect(discards).toBe(1);
-    expect(text()).toContain('nothing was sent anywhere');
+    expect(text()).toContain('No recipe was created');
     expect(text()).not.toContain('Weeknight Mapo Tofu');
   }));
 
@@ -1885,7 +1885,7 @@ describe('RecipeFirstDraftReviewComponent', () => {
         render({});
 
         expect(element().querySelector('.preview-facts')).toBeNull();
-        expect(text()).toContain('No yield or times yet. You’ll add them in a later step.');
+        expect(text()).toContain('No yield or times yet.');
       }));
 
       it('makes the recipe at one press, without asking again, and hands it to the host', fakeAsync(() => {

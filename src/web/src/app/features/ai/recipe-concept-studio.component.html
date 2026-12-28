@@ -60,10 +60,7 @@
           <!-- No legend: no field is marked, none is required, and the choice that opened the studio has already
              said what it does. Said only when more than these fields goes with them: work the creator made. -->
           @if (work().status === 'found') {
-            <p class="brief-legend">
-              These fields are sent to the model, together with this work's themed day: its name, what you say it is
-              about, its standing notes, and the titles of what you have already made for it.
-            </p>
+            <p class="brief-legend"> The model also gets this work's themed day and the titles you've made for it. </p>
           }
 
           <div class="brief-sections">
@@ -306,12 +303,7 @@
         }
       } @else if (state() === 'idle') {
         <!-- Where the concepts will land, before anything has been asked: a first use, not a blank. -->
-        <cp-empty-state
-          class="studio-first-use"
-          title="Your concepts will appear here"
-          description="Ask, and a few different takes on your brief come back to compare side by side. Nothing is added to your recipes."
-          illustration="sparkle"
-        />
+        <cp-empty-state class="studio-first-use" title="Your concepts will appear here" illustration="sparkle" />
       } @else {
         <ng-container *ngTemplateOutlet="results" />
       }
@@ -380,9 +372,7 @@
               }
             </div>
             <!-- Under both buttons, about the one it describes: what drafting costs and what it does not do. -->
-            <p class="studio-selection-hint" id="studio-selection-hint">
-              Uses your AI allowance. Nothing is saved until you accept the draft.
-            </p>
+            <p class="studio-selection-hint" id="studio-selection-hint"> Uses your AI allowance. </p>
 
             <!--
           After the one primary action, and visibly second to it: both of these are secondary buttons under a
@@ -417,7 +407,6 @@
     <cp-drawer
       [open]="conceptsOpen()"
       heading="Recipe concepts"
-      description="Compare them and choose one. Nothing is added to your recipes."
       size="wide"
       closeLabel="Close concepts"
       (closeRequested)="closeConcepts()"
@@ -444,7 +433,7 @@
       </p>
       <cp-empty-state
         title="This request is no longer here"
-        description="It has gone, or it belongs to a workspace you can't see. Nothing was changed."
+        description="It has gone, or it belongs to a workspace you can't see."
         illustration="search"
         variant="no-results"
       />

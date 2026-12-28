@@ -6,15 +6,8 @@
       <h2 id="cp-substitution-heading">Find alternatives for an ingredient</h2>
     }
     @if (offerSwap()) {
-      <p class="substitution-lede">
-        Choose one ingredient line and say why if you like. Pick an alternative and you'll see exactly what would change
-        in your recipe — nothing changes until you keep it.
-      </p>
     } @else {
-      <p class="substitution-lede">
-        Choose one ingredient line and say why if you like. This changes nothing in the recipe — you read the
-        alternatives and edit the recipe yourself.
-      </p>
+      <p class="substitution-lede"> This changes nothing in the recipe: you make the edit yourself. </p>
     }
   </header>
 
@@ -23,9 +16,6 @@
   @if (editorIsDirty()) {
     <p class="substitution-caveat">
       <cp-status-pill tone="warning" role="status">Unsaved edits aren't included</cp-status-pill>
-      <span>
-        This asks about the recipe as last saved. Save your edits and ask again to have them taken into account.
-      </span>
     </p>
   }
 
@@ -88,7 +78,7 @@
     <cp-field
       label="Why are you asking?"
       forId="cp-substitution-reason"
-      hint="Your own words — an allergy, a preference, something you don't have on hand."
+      hint="An allergy, a preference, or something you’re out of."
       [error]="errorFor('Reason')"
     >
       <textarea
@@ -122,7 +112,6 @@
       >
         {{ state() === 'submitting' ? 'Asking…' : 'Find alternatives' }}
       </button>
-      <span class="substitution-hint">Nothing about the recipe changes because of this.</span>
     </div>
   }
 </section>

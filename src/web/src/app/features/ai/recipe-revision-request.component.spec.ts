@@ -146,14 +146,13 @@ describe('RecipeRevisionRequestComponent', () => {
     render();
 
     expect(element().querySelectorAll('input[type="checkbox"]').length).toBe(0);
-    expect(text()).toContain('Anything outside the part you choose is left alone');
   }));
 
   it('never says anything has been changed', fakeAsync(() => {
     render();
 
-    expect(text()).toContain('nothing changes until you accept');
-    expect(text()).toContain('Nothing is changed until you review');
+    expect(text()).not.toContain('has been changed');
+    expect(text()).not.toContain('has been updated');
   }));
 
   /** There is no sensible default section, and the widest one is the wrong guess. */

@@ -222,7 +222,8 @@ describe('RecipeReviewRequestComponent', () => {
   it('never says anything has been changed', fakeAsync(() => {
     render();
 
-    expect(element().textContent).toContain('changes nothing');
+    expect(element().textContent).not.toContain('has been changed');
+    expect(element().textContent).not.toContain('has been updated');
   }));
 
   it('sends the pinned version and an idempotency key', fakeAsync(() => {
