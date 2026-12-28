@@ -62,20 +62,17 @@
   cursor: not-allowed;
 }
 
-/* A drawn caret, so a select reads as a choice and not as a text box. Two gradient triangles in the muted
-   ink rather than an image, so it follows the theme with no second asset. After the disabled rule, which
-   resets the background, so a disabled select keeps its caret. */
+/* A drawn caret, so a select reads as a choice and not as a text box. One triangle in the muted ink, drawn as a
+   single conic wedge from its apex rather than two butted half-triangles, whose shared seam rounds to a visible
+   hairline at some zoom levels and pixel offsets. A gradient rather than an image, so it follows the theme with
+   no second asset. After the disabled rule, which resets the background, so a disabled select keeps its caret. */
 :host ::ng-deep select:not([multiple]) {
   appearance: none;
   padding-inline-end: 2.5rem;
   cursor: pointer;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--cp-text-muted) 50%),
-    linear-gradient(135deg, var(--cp-text-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 1.15rem) 52%,
-    calc(100% - 0.8rem) 52%;
-  background-size: 0.35rem 0.35rem;
+  background-image: conic-gradient(from -45deg at 50% 100%, var(--cp-text-muted) 0 90deg, transparent 90deg);
+  background-position: calc(100% - 0.8rem) 52%;
+  background-size: 0.7rem 0.35rem;
   background-repeat: no-repeat;
 }
 
@@ -94,16 +91,12 @@
     position: relative;
     padding-inline-end: 2.5rem;
     background-image:
-      linear-gradient(315deg, var(--cp-text-muted) 50%, transparent 50%),
-      linear-gradient(45deg, var(--cp-text-muted) 50%, transparent 50%),
-      linear-gradient(45deg, transparent 50%, var(--cp-text-muted) 50%),
-      linear-gradient(135deg, var(--cp-text-muted) 50%, transparent 50%);
+      conic-gradient(from 135deg at 50% 0%, var(--cp-text-muted) 0 90deg, transparent 90deg),
+      conic-gradient(from -45deg at 50% 100%, var(--cp-text-muted) 0 90deg, transparent 90deg);
     background-position:
-      calc(100% - 1.15rem) 34%,
       calc(100% - 0.8rem) 34%,
-      calc(100% - 1.15rem) 68%,
       calc(100% - 0.8rem) 68%;
-    background-size: 0.35rem 0.35rem;
+    background-size: 0.7rem 0.35rem;
     background-repeat: no-repeat;
   }
 
