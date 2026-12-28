@@ -77,7 +77,7 @@ const MOST_SEARCH_PAGES = 8;
       @case ('ready') {
         @if (cards().length === 0) {
           <cp-notice role="note">
-            There is nothing on your board yet. Put the work on a card first — that is what gets a time and goes out.
+            There is nothing on your board yet.
             <a [routerLink]="['/', workspaceSlug(), 'content-board']">Open your board</a>
           </cp-notice>
         } @else {

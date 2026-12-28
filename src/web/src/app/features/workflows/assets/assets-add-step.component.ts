@@ -140,7 +140,7 @@ const MISSING_PICTURE: Readonly<Record<Way, string>> = {
             size="wide"
             [open]="detailsOpen()"
             [heading]="shown.title"
-            description="Everything about this picture. Changes here are kept as you make them."
+            description="Changes are saved as you make them."
             (closeRequested)="closeDetails()"
           >
             @if (detailsOpen()) {
@@ -210,7 +210,7 @@ const MISSING_PICTURE: Readonly<Record<Way, string>> = {
             <!-- Pictures made with AI and kept, not yet in the library: saving one is what puts it there. -->
             <cp-form-section
               heading="Made with AI, not saved yet"
-              [intro]="'Kept in your ' + lookback + ' most recent pieces of work.'"
+              [intro]="'From your ' + lookback + ' most recent pieces of work.'"
             >
               <ul class="waiting">
                 @for (picture of waitingPictures(); track picture.generatedImageId; let index = $index) {

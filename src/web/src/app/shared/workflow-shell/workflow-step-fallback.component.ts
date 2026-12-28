@@ -16,10 +16,7 @@ import { WorkflowNextAction } from '../../models/workflow-run.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (doable().length > 0) {
-      <p class="lead"
-        >This step is done on {{ doable().length === 1 ? 'its own page' : 'one of these pages' }}. Come back here when
-        you’ve finished, and carry on.</p
-      >
+      <p class="lead">This step is done on {{ doable().length === 1 ? 'its own page' : 'one of these pages' }}.</p>
       <div class="cp-actions">
         @for (action of doable(); track action.capabilityKey) {
           <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug(), action.route]">{{ action.name }}</a>

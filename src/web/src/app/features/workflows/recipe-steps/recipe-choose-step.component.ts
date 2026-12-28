@@ -78,7 +78,7 @@ function countSaid(shown: number, total: number | null): string {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <cp-form-section sectionId="recipe-choose" heading="Which recipe?" [intro]="intro()">
+    <cp-form-section sectionId="recipe-choose" heading="Which recipe?">
       <!-- Always present, outside the busy lines, so the step says once what it is waiting for (AU.7). -->
       <p class="cp-sr-only" role="status">{{ found().status === 'loading' ? 'Finding your recipes…' : '' }}</p>
       @switch (found().status) {
@@ -141,7 +141,6 @@ export class RecipeChooseStepComponent implements OnInit {
   readonly run = input.required<WorkflowRun>();
   readonly workspaceSlug = input.required<string>();
   /** One line under the question, saying what will be done with the recipe picked. */
-  readonly intro = input('You’ll be working on its current version. Every earlier version is kept.');
 
   private readonly recipes = inject(RecipeService);
   private readonly port = inject(WorkflowStepPort);

@@ -299,7 +299,7 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       });
       const fixture = await setUp();
 
-      expect(text(fixture)).toContain('It’s already switched on, so you can skip the next steps');
+      expect(text(fixture)).toContain('It’s already switched on.');
     });
 
     it('offers to start again when the setup finished without keeping a guide', async () => {
@@ -843,7 +843,7 @@ describe('"Create my brand voice" step screens (13A.17)', () => {
       role = 'Editor';
       const fixture = await switchOn();
 
-      expect(text(fixture)).toContain('The workspace Owner switches a voice on.');
+      expect(text(fixture)).toContain('Only the workspace Owner can switch a voice on.');
       expect(
         Array.from(root(fixture).querySelectorAll('button')).some(
           (button) => button.textContent?.trim() === 'Switch it on',

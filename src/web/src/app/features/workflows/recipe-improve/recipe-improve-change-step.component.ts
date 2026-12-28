@@ -46,27 +46,11 @@ type Way = 'revise' | 'adapt' | 'swap' | 'check' | 'edit';
  * creator came here to do, so the first screen is the ask rather than a menu in front of it.
  */
 const WAYS: readonly CpChoiceOption[] = [
-  {
-    value: 'revise',
-    label: 'Get suggestions',
-    hint: 'Say what you want, or leave it blank for ideas. You see every suggested change and choose which to keep.',
-  },
-  {
-    value: 'check',
-    label: 'Check it over',
-    hint: 'Get a read-through, then pick the findings you want fixed. You choose which changes to keep.',
-  },
-  {
-    value: 'adapt',
-    label: 'Adapt it for a need',
-    hint: 'One need at a time: a diet, the equipment you have, a different size, or a different skill level.',
-  },
-  {
-    value: 'swap',
-    label: 'Swap an ingredient',
-    hint: 'Get alternatives for one ingredient and pick one. You see every change the swap makes and choose which to keep.',
-  },
-  { value: 'edit', label: 'Change it myself', hint: 'Edit any part of the recipe directly.' },
+  { value: 'revise', label: 'Get suggestions' },
+  { value: 'check', label: 'Check it over', hint: 'A quality read-through' },
+  { value: 'adapt', label: 'Adapt it for a need', hint: 'Diet, equipment, size or skill' },
+  { value: 'swap', label: 'Swap an ingredient' },
+  { value: 'edit', label: 'Change it myself' },
 ];
 
 type Loaded =
@@ -131,10 +115,7 @@ type Loaded =
         @if (ready(); as recipe) {
           <div class="change">
             @if (changedThisRun()) {
-              <cp-notice tone="success" role="status">
-                Your recipe has changes saved since you started. Make more, or carry on to check every suggestion is
-                answered.
-              </cp-notice>
+              <cp-notice tone="success" role="status"> Your recipe has changes saved since you started. </cp-notice>
             }
 
             <!-- One line, not the list: the next step lists them in full. Here they are found again after a reload,
@@ -153,7 +134,6 @@ type Loaded =
             <cp-drawer
               [open]="waitingOpen() && (open.waiting() ?? 0) > 0"
               heading="Suggestions waiting for you"
-              description="Read what would change and say yes or no to each. Nothing changes until you do."
               size="wide"
               closeLabel="Close suggestions"
               (closeRequested)="closeWaiting()"
@@ -168,11 +148,7 @@ type Loaded =
               />
             </cp-drawer>
 
-            <cp-form-section
-              sectionId="recipe-improve-way"
-              heading="What do you want to do?"
-              intro="Nothing changes until you say yes to it, or save it yourself."
-            >
+            <cp-form-section sectionId="recipe-improve-way" heading="What do you want to do?">
               <cp-choice-group
                 label="What do you want to do?"
                 idPrefix="recipe-improve-way-"

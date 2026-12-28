@@ -137,9 +137,7 @@ type Read =
               <button cpButton type="button" variant="secondary" size="sm" (click)="retryRole()">Try again</button>
             </cp-notice>
           } @else if (role() !== 'owner') {
-            <p class="plain"
-              >The workspace Owner switches a voice on. You can Save and exit — it will be here for them.</p
-            >
+            <p class="plain">Only the workspace Owner can switch a voice on.</p>
           } @else if (state.guide.isArchived) {
             <cp-notice tone="warning" role="status"
               >“{{ state.guide.displayName }}” is archived, so it can’t be switched on.</cp-notice
@@ -152,9 +150,7 @@ type Read =
               Switching on makes version {{ version.versionNumber }} of “{{ state.guide.displayName }}” this workspace’s
               voice.
               @if (state.current; as current) {
-                It replaces “{{ current.displayName }}”, which is kept as it is, and you can switch back later.
-              } @else {
-                You can switch to another one later, and nothing is removed.
+                It replaces “{{ current.displayName }}”.
               }
             </p>
             <div class="cp-actions">
@@ -171,9 +167,7 @@ type Read =
               Version {{ version.versionNumber }} of “{{ state.guide.displayName }}” hasn’t been approved yet. Switching
               on approves it, then makes it this workspace’s voice.
               @if (state.current; as current) {
-                It replaces “{{ current.displayName }}”, which is kept as it is, and you can switch back later.
-              } @else {
-                You can switch to another one later, and nothing is removed.
+                It replaces “{{ current.displayName }}”.
               }
             </p>
             <div class="cp-actions">

@@ -497,7 +497,7 @@ describe('"Test and approve" step screens (13A.16)', () => {
       const fixture = await at('ReadyForReview', 'approve');
 
       expect(panel(fixture).availableMoves()).toEqual([]);
-      expect(text(fixture)).toContain('Someone with the Editor role gives the final yes.');
+      expect(text(fixture)).toContain('Only an Editor or Owner can approve it.');
     });
 
     it('says once, in the page, where a blocker is fixed, and offers no control for it', async () => {

@@ -49,12 +49,6 @@ export type BrandVoiceGuideStepMode = 'review' | 'try';
           <p class="plain">
             <strong>{{ guide.displayName }}</strong
             >, version {{ guide.workingVersion.versionNumber }}.
-            @if (mode() === 'review') {
-              It’s your guide: change any word that doesn’t sound like you. Every version you save is kept.
-            } @else {
-              See a short piece written with this version before you decide. Nothing is saved to your recipes, posts or
-              guide.
-            }
           </p>
           <div class="cp-actions">
             <!-- Both open here, beside the step, rather than on a page of their own. -->
@@ -62,7 +56,6 @@ export type BrandVoiceGuideStepMode = 'review' | 'try';
               {{ mode() === 'review' ? 'Open your guide' : 'Try it out' }}
             </button>
           </div>
-          <p class="plain cp-muted">When you’re done, close it and carry on here.</p>
           @if (mode() === 'review') {
             <cp-brand-guide-drawer
               [open]="drawerOpen()"

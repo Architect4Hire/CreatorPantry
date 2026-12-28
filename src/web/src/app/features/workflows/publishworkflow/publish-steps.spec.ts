@@ -652,7 +652,7 @@ describe('"Plan and publish content" step screens (13A.22)', () => {
       role = 'Contributor';
       const fixture = await render(PublishScheduleStepComponent, chosen());
 
-      expect(text(fixture)).toContain('An Editor or Owner makes the booking');
+      expect(text(fixture)).toContain('Only an Editor or Owner can make the booking.');
     });
 
     it('says it cannot tell whether there is a booking when that could not be read', async () => {

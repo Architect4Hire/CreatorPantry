@@ -40,9 +40,7 @@ import { RecipeOpenSuggestionsComponent } from './recipe-open-suggestions.compon
         (askAgain)="askAgain()"
       />
       @if (askedAgain()) {
-        <cp-notice role="status">
-          To ask for a suggestion again, go Back to “Make your changes”: it will use your recipe as it is now.
-        </cp-notice>
+        <cp-notice role="status"> To ask for a suggestion again, go Back to “Make your changes”. </cp-notice>
       }
     } @else {
       <cp-notice tone="warning" role="status"

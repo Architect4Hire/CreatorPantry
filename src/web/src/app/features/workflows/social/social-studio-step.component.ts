@@ -52,8 +52,7 @@ import { contextPointer, newestLinked, runContextId } from '../creative-work/cre
           @switch (guide().status) {
             @case ('found') {
               <cp-notice role="note">
-                Your posts are written in your brand guide, “{{ voiceName() }}”, version {{ voiceVersion() }}, with its
-                advice for social posts.
+                Your posts are written in your brand guide, “{{ voiceName() }}”, version {{ voiceVersion() }}.
                 <button cpButton type="button" variant="text" size="sm" (click)="openGuide($event)">
                   Change it in your guide
                 </button>

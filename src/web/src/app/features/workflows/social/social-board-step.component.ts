@@ -92,7 +92,7 @@ const KEY_PREFIX = 'cp.workflow-board-key.';
         @case ('no-work') {
           <cp-empty-state
             title="Nothing for the board yet"
-            description="There is nothing to put on the board yet. Go back to the first step to say what the posts are about."
+            description="Go back to the first step to say what the posts are about."
             illustration="board"
           />
         }
@@ -103,16 +103,14 @@ const KEY_PREFIX = 'cp.workflow-board-key.';
           </cp-notice>
         }
         @case ('ready') {
-          <p class="plain">One card goes in To do, so you can plan when it goes out. Nothing is scheduled or posted.</p>
+          <p class="plain">Nothing is scheduled or posted.</p>
           <dl cpFacts>
             <div cpFact label="Called">{{ cardTitle() }}</div>
             <div cpFact label="Posts you kept">{{ keptText() }}</div>
             <div cpFact label="Picture">{{ pictureText() }}</div>
           </dl>
           @if (keptCount() === 0) {
-            <cp-notice role="note"
-              >You haven’t kept a post yet. The card can still go on the board and be filled in later.</cp-notice
-            >
+            <cp-notice role="note">You haven’t kept a post yet.</cp-notice>
           }
           @if (problem(); as sentence) {
             <cp-notice tone="error" role="alert">{{ sentence }}</cp-notice>

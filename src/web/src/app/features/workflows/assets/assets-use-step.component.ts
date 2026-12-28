@@ -31,10 +31,6 @@ import { runAssetId } from './assets-run';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (assetId(); as id) {
-      <!-- Which fields are needed, said once: the shell's legend says only whether the step is. -->
-      <p class="legend cp-muted"
-        >To log a use, platform and date are needed; the rest is optional. Leave it empty to log nothing.</p
-      >
       <cp-dam-asset-log-use
         [inline]="true"
         [workspaceSlug]="workspaceSlug()"

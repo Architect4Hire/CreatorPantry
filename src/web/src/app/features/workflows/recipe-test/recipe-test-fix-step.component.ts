@@ -39,17 +39,15 @@ const WAYS: readonly CpChoiceOption[] = [
   {
     value: 'problems',
     label: 'Sort out the problems you noted',
-    hint: 'Close each one, and say which version fixed it. If the test went wrong, cook it again here once it’s fixed.',
   },
   {
     value: 'change',
     label: 'Change the recipe',
-    hint: 'Edit any part of it. Your saved change is a new version, ready to cook again.',
   },
   {
     value: 'check',
     label: 'Check it over',
-    hint: 'Get a read-through for anything worth a second look. It’s advice, not a safety check, and it changes nothing on its own.',
+    hint: 'Advice, not a safety check',
   },
 ];
 
@@ -94,11 +92,7 @@ const WAYS: readonly CpChoiceOption[] = [
       @case ('ready') {
         @if (ready(); as recipe) {
           <div class="fix">
-            <cp-form-section
-              sectionId="recipe-test-fix-way"
-              heading="What’s needed?"
-              intro="Nothing counts as fixed until it is."
-            >
+            <cp-form-section sectionId="recipe-test-fix-way" heading="What’s needed?">
               <cp-choice-group
                 label="What’s needed?"
                 idPrefix="recipe-test-fix-"

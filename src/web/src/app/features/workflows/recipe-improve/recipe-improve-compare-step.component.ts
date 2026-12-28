@@ -58,8 +58,7 @@ type Compared =
       @case ('ready') {
         @if (ready(); as shown) {
           <p class="plain"
-            >Version {{ shown.from }}, from before you started, beside version {{ shown.to }}, as it is now. Every
-            version is kept.</p
+            >Version {{ shown.from }}, from before you started, beside version {{ shown.to }}, as it is now.</p
           >
           <cp-recipe-version-comparison [comparison]="shown.comparison" />
         }

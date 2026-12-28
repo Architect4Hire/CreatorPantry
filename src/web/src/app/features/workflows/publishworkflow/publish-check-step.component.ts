@@ -82,16 +82,10 @@ type Read =
           @if (shown.description; as words) {
             <p class="prose">{{ words }}</p>
           } @else {
-            <cp-notice role="note">
-              This card has no words on it yet. You can still pick a time, and write them on the card before it goes
-              out.
-            </cp-notice>
+            <cp-notice role="note"> This card has no words on it yet. Add them before it goes out. </cp-notice>
           }
           @if (shown.card.lineage.mediaAssetId) {
-            <cp-notice role="note">
-              A picture can’t be sent through the provider yet, so what goes out is the words. The picture stays on the
-              card.
-            </cp-notice>
+            <cp-notice role="note"> Only the words go out. Pictures can’t be sent yet. </cp-notice>
           }
           <p class="plain">
             <button cpButton type="button" variant="secondary" size="sm" (click)="openCard($event)">

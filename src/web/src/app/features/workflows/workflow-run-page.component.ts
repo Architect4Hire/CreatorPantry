@@ -106,7 +106,7 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
         @if (definitionKey() === longForm) {
           <!-- The journey is built as the writer (LF.6.3); a run of it, however it was made, points there. -->
           <cp-notice role="note">
-            This is written in the blog and newsletter writer, which keeps your place as you go.
+            This is written in the blog and newsletter writer.
             <a [routerLink]="writerLink(here.slug)">Open the writer</a>
           </cp-notice>
         }
@@ -129,11 +129,7 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
             </ng-template>
           } @else if (definitionKey() === recipeImprove) {
             <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-              <cp-recipe-choose-step
-                [run]="run"
-                [workspaceSlug]="slug"
-                intro="You’ll be changing its current version. Every earlier version is kept."
-              />
+              <cp-recipe-choose-step [run]="run" [workspaceSlug]="slug" />
             </ng-template>
             <ng-template cpWorkflowStep="change" let-run="run" let-slug="workspaceSlug">
               <cp-recipe-improve-change-step [run]="run" [workspaceSlug]="slug" />
@@ -149,11 +145,7 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
             </ng-template>
           } @else if (definitionKey() === recipeTest) {
             <ng-template cpWorkflowStep="choose" let-run="run" let-slug="workspaceSlug">
-              <cp-recipe-choose-step
-                [run]="run"
-                [workspaceSlug]="slug"
-                intro="You’ll test its current version, exactly as it’s written."
-              />
+              <cp-recipe-choose-step [run]="run" [workspaceSlug]="slug" />
             </ng-template>
             <ng-template cpWorkflowStep="basics" let-run="run" let-slug="workspaceSlug">
               <cp-recipe-test-basics-step [run]="run" [workspaceSlug]="slug" />

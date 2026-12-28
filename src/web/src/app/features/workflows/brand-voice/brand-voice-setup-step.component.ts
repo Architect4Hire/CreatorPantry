@@ -48,7 +48,6 @@ type Read =
         </cp-notice>
       }
       @case ('none') {
-        <p class="plain">Answer a few questions and we’ll write your guide.</p>
         <div class="cp-actions">
           <a cpButton variant="primary" [routerLink]="setupLink('goals')" [queryParams]="returnQuery()"
             >Start the setup</a
@@ -60,9 +59,7 @@ type Read =
           <cp-notice tone="success" role="status">
             Your guide “{{ guideName() }}” is built.
             @if (switchedOn()) {
-              It’s already switched on, so you can skip the next steps if you like.
-            } @else {
-              Next, add to it, read it, and try it before you switch it on.
+              It’s already switched on.
             }
           </cp-notice>
         } @else if (finished()) {

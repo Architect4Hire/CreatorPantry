@@ -383,7 +383,6 @@ describe('"Create social posts" step screens (13A.20)', () => {
     it('says what the card will link before anything is added, and that nothing is scheduled', async () => {
       const fixture = await render(SocialBoardStepComponent, { run: withWork(), workspaceSlug: SLUG });
 
-      expect(text(fixture)).toContain('One card goes in To do');
       expect(text(fixture)).toContain('Nothing is scheduled or posted.');
       expect(text(fixture)).toContain('Plum galette week');
       expect(text(fixture)).toContain('Posts you keptOne');
@@ -569,7 +568,7 @@ describe('"Create social posts" step screens (13A.20)', () => {
     it('says there is nothing to add when the run holds no work', async () => {
       const fixture = await render(SocialBoardStepComponent, { run: socialRun([]), workspaceSlug: SLUG });
 
-      expect(text(fixture)).toContain('There is nothing to put on the board yet.');
+      expect(text(fixture)).toContain('Nothing for the board yet');
       expect(
         (fixture.nativeElement as HTMLElement)
           .querySelector('cp-empty-state cp-illustration')

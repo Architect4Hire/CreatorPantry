@@ -197,7 +197,6 @@
       @if (run(); as stopped) {
         <cp-topic-card #summaryCard heading="This run was stopped" headingId="cp-workflow-summary-heading">
           <p class="plain">
-            It’s kept as it was, with everything it made.
             @if (stopped.abandonedAt) {
               Stopped {{ finishedOn(stopped.abandonedAt) }}.
             }
@@ -419,14 +418,14 @@
 <cp-dialog
   [open]="stopping()"
   title="Stop this run?"
-  description="It’s kept as it is, with everything it made. You won’t be able to carry on with it, but you can start the journey again."
+  description="You can’t carry on with it afterwards. What it made is kept."
   titleId="cp-workflow-stop-title"
   (closed)="cancelStop()"
 >
   <cp-field
     label="Why are you stopping?"
     forId="cp-workflow-stop-reason"
-    hint="Optional. Only people in this workspace can see it."
+    hint="Only people in this workspace can see it."
   >
     <textarea
       id="cp-workflow-stop-reason"

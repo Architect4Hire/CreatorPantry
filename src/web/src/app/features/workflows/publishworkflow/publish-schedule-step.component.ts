@@ -36,9 +36,7 @@ import { recordPointer, runCardId, runRecordId } from './publish-run';
   template: `
     @if (cardId(); as card) {
       @if (!canSchedule() && membershipsRead()) {
-        <cp-notice role="note">
-          An Editor or Owner makes the booking. You can read what is scheduled, and ask someone who can confirm it.
-        </cp-notice>
+        <cp-notice role="note"> Only an Editor or Owner can make the booking. </cp-notice>
       }
 
       <cp-content-card-publishing
@@ -57,8 +55,7 @@ import { recordPointer, runCardId, runRecordId } from './publish-run';
 
       @if (booking(); as record) {
         <cp-notice tone="success" role="status">
-          Booked for {{ record.scheduledLocal }} ({{ zoneName(record.scheduleTimeZoneId, record.scheduledAt) }}). The
-          next step says whether it went through.
+          Booked for {{ record.scheduledLocal }} ({{ zoneName(record.scheduleTimeZoneId, record.scheduledAt) }}).
         </cp-notice>
         @if (keepFailed()) {
           <cp-notice tone="warning" role="status">

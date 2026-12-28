@@ -82,7 +82,7 @@ const LINK_PROBLEMS: Readonly<Record<string, string>> = {
             still choose one from your library below.
           </cp-notice>
         } @else if (offers().length > 0) {
-          <p class="plain">Put one of the pictures you just saved at the top of “{{ title() }}”.</p>
+          <p class="plain">For “{{ title() }}”.</p>
           <div class="cp-actions">
             @for (picture of offers(); track picture.id; let first = $first) {
               <button

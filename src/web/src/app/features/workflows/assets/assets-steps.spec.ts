@@ -520,7 +520,7 @@ describe('"Organize your pictures" step screens (13A.21)', () => {
 
       expect(list).toHaveBeenCalledOnceWith(SLUG, null, 10);
       expect(text(fixture)).toContain('Made with AI, not saved yet');
-      expect(text(fixture)).toContain('Kept in your 10 most recent pieces of work.');
+      expect(text(fixture)).toContain('From your 10 most recent pieces of work.');
       expect(text(fixture)).toContain('In your library');
       expect((fixture.nativeElement as HTMLElement).querySelector('.stub-picker')).not.toBeNull();
       expect(text(fixture)).toContain('From “Plum galette week”');

@@ -93,14 +93,11 @@ function movesLeft(offers: readonly RecipeMoveOffer[], from: RecipeStatus): numb
                   ? 'One more move and it’s ready for review.'
                   : left + ' moves, one at a time, and it’s ready for review.'
               }}
-              Anything in the way is listed first.
             </p>
           } @else if (mode() === 'approve' && recipe.status !== 'ReadyForReview') {
             <p class="plain">It needs to be sent for review before it can be approved. Go Back a step to do that.</p>
           } @else if (mode() === 'approve' && !mayApprove()) {
-            <p class="plain">
-              Someone with the Editor role gives the final yes. You can Save and exit — it will be here for them.
-            </p>
+            <p class="plain"> Only an Editor or Owner can approve it. </p>
           }
 
           <cp-recipe-readiness
@@ -118,9 +115,8 @@ function movesLeft(offers: readonly RecipeMoveOffer[], from: RecipeStatus): numb
             <!-- Every record the checks name is dealt with on the recipe's own page, which this is not: so they are named
                  here as text, and this says where to go, above them, rather than each pretending to be a way there. -->
             <cp-notice cpReadinessEvidenceNote>
-              These are dealt with on the recipe’s own page.
-              <a [routerLink]="['/', workspaceSlug(), 'recipes', recipe.id]">Open the recipe</a>, then come back here
-              and carry on.
+              Sort these out on the recipe’s own page.
+              <a [routerLink]="['/', workspaceSlug(), 'recipes', recipe.id]">Open the recipe</a>.
             </cp-notice>
           </cp-recipe-readiness>
         }
