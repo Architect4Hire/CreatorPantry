@@ -47,4 +47,15 @@ describe('CpPageBodyComponent', () => {
 
     expect(getComputedStyle(body()).display).toBe('contents');
   });
+
+  it('keeps what is placed out of the flow inside its scroll box, so the window gains no second scrollbar', () => {
+    // A column of a known height, as the shell lays the page out, holding far more than it shows. The hidden
+    // words at the end are placed absolutely: in a scroll box that is not positioned they stretch the document.
+    body().parentElement!.style.cssText = 'display: flex; flex-direction: column; height: 200px';
+    body().innerHTML = '<div style="height: 3000px"></div><span class="cp-sr-only">Said aloud</span>';
+
+    expect(getComputedStyle(body()).overflowY).withContext('the desktop layout applies').toBe('auto');
+    expect(body().querySelector<HTMLElement>('.cp-sr-only')!.offsetParent).toBe(body());
+    expect(document.documentElement.scrollHeight).toBeLessThan(3000);
+  });
 });
