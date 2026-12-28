@@ -30,21 +30,18 @@ import { RecipeStudioHost } from './recipe-studio-host';
 /** The studio's steps, in order. */
 export type RecipeStudioStep = 'brief' | 'concepts' | 'draft';
 
-const STEPS: readonly { readonly step: RecipeStudioStep; readonly label: string; readonly help: string }[] = [
+const STEPS: readonly { readonly step: RecipeStudioStep; readonly label: string }[] = [
   {
     step: 'brief',
     label: 'Describe what you’re after',
-    help: 'Say what kind of dish you want. Ask, and a few different takes on it come back on the next step.',
   },
   {
     step: 'concepts',
     label: 'Choose a concept',
-    help: 'Compare the concepts side by side and choose one to draft. Each is a proposal; nothing is saved until you keep a draft.',
   },
   {
     step: 'draft',
     label: 'Review the first draft',
-    help: 'Read the draft and change any of it. It becomes a recipe only when you keep it.',
   },
 ];
 

@@ -40,14 +40,6 @@
   gap: var(--cp-space-4);
 }
 
-.help summary {
-  color: var(--cp-text-muted);
-}
-
-.help p {
-  margin: 0;
-}
-
 .loading {
   display: grid;
   gap: var(--cp-space-6);
@@ -60,7 +52,6 @@
 }
 
 .state,
-.legend,
 .saved {
   margin: 0;
 }

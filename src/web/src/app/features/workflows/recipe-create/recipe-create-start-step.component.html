@@ -31,9 +31,6 @@
   <p class="cp-sr-only" role="status">{{ stage().kind === 'finding' ? 'Picking up where you left off…' : '' }}</p>
   @switch (stage().kind) {
     @case ('write') {
-      <p class="plain cp-muted"
-        >Give it a name to start. You’ll add what goes in, the method and the timing in the next steps.</p
-      >
       <cp-recipe-editor />
     }
     @case ('recipe') {

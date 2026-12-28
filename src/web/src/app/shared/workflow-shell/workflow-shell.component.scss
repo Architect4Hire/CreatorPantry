@@ -32,15 +32,6 @@
 }
 
 .plain,
-.hint {
-  margin: 0;
-}
-
-/* The step's hint reads as its lede, in the ink of the step. */
-.hint {
-  max-width: var(--cp-measure-prose);
-}
-
 .steps-disclosure summary {
   font-weight: 700;
 }

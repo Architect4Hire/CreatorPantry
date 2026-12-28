@@ -14,10 +14,7 @@ import { ContentPipelineStepDefinition } from '../../models/content-pipeline.mod
   selector: 'cp-content-pipeline-step-placeholder',
   standalone: true,
   imports: [CpNoticeComponent],
-  template: `
-    <cp-notice role="note">{{ step().comingSoon }}</cp-notice>
-    <p class="cp-muted">{{ step().help }}</p>
-  `,
+  template: ` <cp-notice role="note">{{ step().comingSoon }}</cp-notice> `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContentPipelineStepPlaceholderComponent {

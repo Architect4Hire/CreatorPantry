@@ -22,12 +22,8 @@
     } @else {
       @if (lineageNote(); as sentence) {
         <cp-notice tone="warning" role="note">{{ sentence }}</cp-notice>
-      } @else if (keepPrompt() !== null) {
-        <p class="cp-muted">
-          The prompt that made these pictures is kept with each one, so you can find it again in your prompt library.
-          Each save asks before it does.
-        </p>
       }
+      <p class="cp-muted">Pictures you don’t save aren’t kept.</p>
 
       <ul class="keepers" aria-label="The pictures you kept">
         @for (row of rows(); track row.generatedImageId) {

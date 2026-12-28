@@ -280,13 +280,6 @@
           />
         }
         @if (step(); as here) {
-          <!-- What the step is for, shown under its name rather than folded away: every step's help is a sentence
-               or two, too short to be worth a click to read. While the screen asks a question, the question heads
-               the card and its own line stands here instead. -->
-          @if (hint(); as line) {
-            <p class="hint">{{ line }}</p>
-          }
-
           <!-- No sentence about whether the step is needed: an optional step offers "Skip for now" beside Continue,
                which says it where it can be acted on; a required one offers none, and says why if asked to skip. -->
 
@@ -369,10 +362,10 @@
               </cp-notice>
             }
 
-            <!-- Saving is the step's own and leaving keeps the place, so there is no "Save and exit": the line says
-                 so, and "Workflows" at the top, or any other way out, is how to leave. -->
-            @if (!saysSaveStatus()) {
-              <p class="save-status">{{ saveStatus() }} You can leave and pick up here later.</p>
+            <!-- Saving is the step's own and leaving keeps the place, so there is no "Save and exit": "Workflows" at
+                 the top, or any other way out, is how to leave. -->
+            @if (!saysSaveStatus() && saveStatus()) {
+              <p class="save-status">{{ saveStatus() }}</p>
             }
 
             <!-- The moves through the steps, and nothing else: Back at the start, the way on at the end. Skip, Start

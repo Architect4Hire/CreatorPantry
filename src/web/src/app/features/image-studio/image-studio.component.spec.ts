@@ -1008,9 +1008,10 @@ describe('ImageStudioComponent', () => {
       expect(root().querySelectorAll('[aria-required="true"]').length).toBe(0);
 
       showStep('plan');
+      TestBed.tick();
 
-      expect(text()).toContain('Only the prompt is needed to make pictures');
-      expect(text()).not.toContain('Everything on this step is optional');
+      expect(root().querySelector('#cp-pipeline-final-prompt')!.getAttribute('aria-required')).toBe('true');
+      expect(text()).not.toMatch(/optional|is needed to make pictures/i);
     });
 
     it('has one polite live region, and announcements land in it', async () => {

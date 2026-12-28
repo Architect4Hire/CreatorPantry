@@ -73,26 +73,23 @@ import { SocialStudioRecentComponent } from './social-studio-recent.component';
 type Phase = 'loading' | 'unavailable' | 'not_found' | 'context_not_found' | 'context_unavailable' | 'ready';
 
 /**
- * The studio's steps, in order (AU.5.3). The names and help are the "Create social posts" workflow's (13A.20), so
+ * The studio's steps, in order (AU.5.3). The names are the "Create social posts" workflow's (13A.20), so
  * writing posts reads the same wherever it is started. The order is not quite: the picture comes before the posts
  * here, as it always has on this page, because what is known about the picture is part of what the posts are
  * written from — moving it after them would change what the posts can say.
  */
-const STUDIO_STEPS: readonly { readonly part: SocialStudioPart; readonly label: string; readonly help: string }[] = [
+const STUDIO_STEPS: readonly { readonly part: SocialStudioPart; readonly label: string }[] = [
   {
     part: 'about',
     label: 'Choose what it’s about',
-    help: 'A recipe, or a few lines of your own. A themed day is optional.',
   },
   {
     part: 'picture',
     label: 'Pick a picture to go with them',
-    help: 'Choose one from your library, if you like. The posts can only say what is known about what it shows.',
   },
   {
     part: 'write',
     label: 'Write and choose your posts',
-    help: 'Each channel gets its own post, kept within its length. Edit any of them, then keep the ones you like.',
   },
 ];
 
@@ -289,23 +286,6 @@ export class SocialStudioComponent {
   protected readonly workflowRun = this.hosted
     ? null
     : workflowRunFrom(this.route.snapshot.queryParamMap.get(WORKFLOW_RUN_PARAM));
-
-  /**
-   * Said once above the step's sections, on the studio's own page — never on each field, where one optional field
-   * among unmarked ones makes the rest read as required. Hosted, the step's card carries the shell's legend.
-   */
-  protected readonly legend = computed(() => {
-    if (this.hosted) return '';
-
-    switch (this.currentPart()) {
-      case 'about':
-        return 'Give the posts one thing to be about — a recipe or a few lines. Everything else is optional.';
-      case 'picture':
-        return 'Optional. Posts can be written without a picture.';
-      default:
-        return '';
-    }
-  });
 
   protected readonly wording = this.hosted ? HOSTED_POST_WORDING : SOCIAL_STUDIO_POST_WORDING;
   protected readonly limits = CONTENT_PIPELINE_LIMITS;

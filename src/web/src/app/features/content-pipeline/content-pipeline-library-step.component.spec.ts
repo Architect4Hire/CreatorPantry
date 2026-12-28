@@ -542,10 +542,10 @@ describe('ContentPipelineLibraryStepComponent (AF.4.3, FLU-002)', () => {
   });
 
   describe('the prompt that made them', () => {
-    it('is kept with each picture, and says so once rather than per row', async () => {
+    it('is kept with each picture, and the step says only what is not kept', async () => {
       await mount();
 
-      expect(text()).toContain('kept with each one');
+      expect(text()).toContain('Pictures you don’t save aren’t kept.');
       expect(dialog()?.prompt()).not.toBeNull();
     });
 

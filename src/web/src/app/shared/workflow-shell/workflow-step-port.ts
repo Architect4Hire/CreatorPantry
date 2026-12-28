@@ -6,12 +6,10 @@ import { WorkflowNextAction, WorkflowResourcePointer, WorkflowRun } from '../../
 /** How the shell keeps a step's draft pointer on the run: the shell's, because the run and its token are. */
 export type WorkflowDraftKeeper = (draft: WorkflowResourcePointer) => Promise<boolean>;
 
-/** What heads the step's card while its screen asks one question: the question, and a line under it. */
+/** What heads the step's card while its screen asks one question. */
 export interface WorkflowStepLead {
-  /** The question, in place of the step's name; null keeps the step's name, changing only the line under it. */
-  readonly heading: string | null;
-  /** The line under the heading, in place of the step's help; null shows none, for a screen saying it itself. */
-  readonly hint: string | null;
+  /** The question, in place of the step's name. */
+  readonly heading: string;
 }
 
 /**
@@ -83,9 +81,9 @@ export interface WorkflowStepRegistration {
    */
   readonly ready?: Signal<boolean>;
   /**
-   * The question the screen is asking, to head the step's card in place of the step's name and help while it
-   * asks — so a step that opens on one question says it once, rather than under a heading and a hint that say
-   * the same. Null, or left out, keeps the step's name and help; the stepper always shows the step's name.
+   * The question the screen is asking, to head the step's card in place of the step's name while it asks, so a
+   * step that opens on one question says it once. Null, or left out, keeps the step's name; the stepper always
+   * shows it.
    */
   readonly lead?: Signal<WorkflowStepLead | null>;
   /**

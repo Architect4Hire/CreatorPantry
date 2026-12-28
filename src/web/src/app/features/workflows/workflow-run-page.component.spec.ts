@@ -56,9 +56,7 @@ describe('WorkflowRunPageComponent', () => {
     const page = harness.routeNativeElement!;
     expect(page.querySelectorAll('h1').length).toBe(1);
     expect(page.querySelector('h1')!.textContent).toContain('Create a recipe');
-    expect(page.textContent).toContain(
-      'A saved recipe you can keep improving. You can stop at any time and pick up where you left off.',
-    );
+    expect(page.querySelector('cp-page-head .lede')).toBeNull();
     expect(page.querySelector('a[cpBackLink]')!.getAttribute('href')).toBe('/sams-kitchen/workflows');
   });
 

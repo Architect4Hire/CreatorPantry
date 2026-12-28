@@ -1,11 +1,7 @@
 @let d = draft();
 
-<!--
-  The lede is said once, plainly, at the top. Every state below repeats some form of it, because a creator may
-  read only one of them — but this is the line the whole page rests on. Not once the draft has become a recipe.
--->
 @if (!host) {
-  <cp-page-head [heading]="pageTitle" [lede]="state() === 'accepted' ? '' : lede">
+  <cp-page-head [heading]="pageTitle">
     <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'ai-recipe-studio']">AI Recipe Studio</a>
     <cp-shell-nav-icon cpPageHeadIcon name="ai" />
   </cp-page-head>

@@ -55,10 +55,7 @@
       @if (state.status === 'ready') {
         <!-- The head is the recipe's name, with where it stands beside it: the status was only ever said inside
              the readiness tab, so a creator could not tell from the page where the recipe was. -->
-        <cp-page-head
-          [heading]="state.recipe.title"
-          lede="Check what is left, approve it, then download it for the places it goes."
-        >
+        <cp-page-head [heading]="state.recipe.title">
           <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug, 'recipes', recipeId]">Edit recipe</a>
           <cp-shell-nav-icon cpPageHeadIcon name="recipes" />
           <cp-status-pill cpPageHeadBadges [tone]="statusTone(state.recipe)">{{

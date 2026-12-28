@@ -514,11 +514,9 @@ describe('LongFormPipelineShellComponent', () => {
 
     expect(root().querySelectorAll('cp-topic-card').length).toBe(1);
     expect(text(root().querySelector(`#${LONG_FORM_PIPELINE_HEADING_ID}`)!)).toBe('What it is about');
-    // The step's own heading and fields say it; a legend that repeated them is not drawn.
+    // The step's own heading and fields say it; no legend or help is drawn over them.
     expect(root().querySelector('[data-testid="legend"]')).toBeNull();
-    expect(text(root().querySelector('details.help')!)).toContain(
-      'An article and a newsletter issue are planned differently',
-    );
+    expect(root().querySelector('details.help')).toBeNull();
     expect(text(root().querySelector('cp-progress')!)).toContain('Step 1 of 4');
 
     // A live region that exists before it has anything to say.
@@ -913,9 +911,7 @@ describe('LongFormPipelineShellComponent', () => {
     expect(documentSurface().show()).toBe('accept');
     expect(button('Continue')).toBeNull();
     expect(button('Accept this piece')).not.toBeNull();
-    expect(text(root().querySelector('[data-testid="legend"]')!)).toBe(
-      'Nothing is accepted until you say so, and accepting does not publish anything.',
-    );
+    expect(root().querySelector('[data-testid="legend"]')).toBeNull();
   });
 
   it('accepts from the footer on the last step, and says why when it cannot', async () => {

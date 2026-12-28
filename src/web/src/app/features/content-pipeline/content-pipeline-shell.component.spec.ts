@@ -535,7 +535,7 @@ describe('ContentPipelineShellComponent', () => {
 
     expect(root().querySelectorAll('h1').length).toBe(1);
     expect(root().querySelector('cp-page-head h1')?.textContent).toContain('Make a picture and posts from one idea');
-    expect(root().querySelector('cp-page-head .lede')?.textContent).toContain('one step at a time');
+    expect(root().querySelector('cp-page-head .lede')).toBeNull();
 
     const crumb = root().querySelector('cp-page-head a[cpBackLink]') as HTMLAnchorElement;
     expect(crumb.textContent).toContain('Workflows');
@@ -1065,12 +1065,11 @@ describe('ContentPipelineShellComponent', () => {
     expect(held('Continue')).toBeFalse();
   });
 
-  it('shows the step legend once, in the shell, rather than on each field', async () => {
+  it('draws no legend and no help over a step, and labels nothing optional', async () => {
     await create();
 
-    const legends = root().querySelectorAll('.legend');
-    expect(legends.length).toBe(1);
-    expect(legends[0].textContent).toContain('optional');
+    expect(root().querySelector('.legend')).toBeNull();
+    expect(root().querySelector('details.help')).toBeNull();
   });
 
   describe('a linked recipe', () => {

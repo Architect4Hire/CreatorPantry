@@ -602,7 +602,7 @@ describe('ContentPipelineImagesStepComponent', () => {
       await mount();
       await generate();
 
-      expect(text()).toContain('Nothing is filed in your library on this step');
+      expect(text()).toContain('Kept pictures aren’t in your library until you save them.');
       expect(text()).toContain('stop being available after');
     });
 

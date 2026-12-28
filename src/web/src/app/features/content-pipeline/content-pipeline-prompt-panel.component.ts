@@ -101,6 +101,8 @@ export class ContentPipelinePromptPanelComponent implements OnInit {
   readonly workspaceSlug = input.required<string>();
 
   /** The panel's sentences. The Content Pipeline's own unless a screen passes another set. */
+  /** Whether the prompt must be written before pictures can be made: the studio asks for nothing else. */
+  readonly required = input(false);
   readonly wording = input<PromptPanelWording>(DEFAULT_PROMPT_WORDING);
   readonly config = input.required<ContentPipelineConfig>();
   readonly prompt = input.required<ContentPipelinePromptState>();

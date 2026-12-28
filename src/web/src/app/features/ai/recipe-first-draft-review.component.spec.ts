@@ -362,8 +362,8 @@ describe('RecipeFirstDraftReviewComponent', () => {
     service.statuses = [ready()];
     render();
 
-    expect(text()).toContain('No recipe has been created');
-    expect(text()).toContain('nothing on this page is saved');
+    expect(text()).toContain('Nothing has been saved to your recipe.');
+    expect(text()).not.toContain('Recipe created');
   }));
 
   it('shows a field the model did not propose as not suggested, not as a blank', fakeAsync(() => {
@@ -1253,7 +1253,7 @@ describe('RecipeFirstDraftReviewComponent', () => {
     expect(element().querySelectorAll('h1').length).toBe(1);
     expect(element().querySelector('cp-page-head h1')).toBeTruthy();
     expect(element().querySelector('h2')).toBeNull();
-    expect(element().querySelector('cp-page-head .lede')?.textContent).toContain('nothing on this page is saved');
+    expect(element().querySelector('cp-page-head .lede')).toBeNull();
   }));
 
   // ---- units CreatorPantry does not recognise ----------------------------------------------------------
@@ -1489,7 +1489,6 @@ describe('RecipeFirstDraftReviewComponent', () => {
       expect(text()).not.toContain("isn't built yet");
 
       // Still a suggestion, still editable, until that button is pressed and confirmed.
-      expect(element().querySelector('cp-page-head .lede')?.textContent).toContain('No recipe has been created');
       expect(element().querySelector('button[data-edit-for="recipe:title"]')).not.toBeNull();
     }));
 

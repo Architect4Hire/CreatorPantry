@@ -342,10 +342,10 @@ describe('AiUsageComponent', () => {
     expect(host.querySelector('cp-page-head h1')).toBeTruthy();
   });
 
-  it('says what the page is for in the head, and puts the allowance in a card named for it', async () => {
+  it('heads the page with no intro, and puts the allowance in a card named for it', async () => {
     const host = await render();
 
-    expect(host.querySelector('cp-page-head .lede')?.textContent).toContain('What you have left for AI help');
+    expect(host.querySelector('cp-page-head .lede')).toBeNull();
     // A top-level page: nothing to go back to.
     expect(host.querySelector('cp-page-head a[cpBackLink]')).toBeNull();
 

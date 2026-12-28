@@ -14,37 +14,24 @@ export type LongFormPipelineStepSlug = 'about' | 'outline' | 'write' | 'review';
 export interface LongFormPipelineStepDefinition {
   readonly slug: LongFormPipelineStepSlug;
   readonly label: string;
-  /** Behind "Need help with this step?": what the step is and what to do in it. */
-  readonly help: string;
-  /** Said once above the step, always shown: the one thing a creator should know before they start. */
-  readonly legend: string;
 }
 
 export const LONG_FORM_PIPELINE_STEPS: readonly LongFormPipelineStepDefinition[] = [
   {
     slug: 'about',
     label: 'What it is about',
-    help: 'Pick the recipe this piece is about, or describe it in your own words. You can do both. An article and a newsletter issue are planned differently, so say which this is. You can change the plan before anything is written.',
-    legend: '',
   },
   {
     slug: 'outline',
     label: 'Outline',
-    help: 'This is the plan for your piece: its sections, in order, and what each is for. Rename, reorder, add or remove sections. Writing starts only after you approve it.',
-    // The plan's own sentence says it, once, under the status: a legend here would be the same thing twice.
-    legend: '',
   },
   {
     slug: 'write',
     label: 'Write',
-    help: 'Each section is written on its own, so you can redo one without touching the others. Edit any section in your own words. Mark a section settled to leave it alone.',
-    legend: 'Write one section at a time, or the rest in one go. You are shown what that will use before it is used.',
   },
   {
     slug: 'review',
     label: 'Review and accept',
-    help: 'Read the whole piece. Accepting makes it your article of record; you can then download it and get SEO suggestions. It is not sent anywhere.',
-    legend: 'Nothing is accepted until you say so, and accepting does not publish anything.',
   },
 ];
 

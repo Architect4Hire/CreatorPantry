@@ -59,21 +59,6 @@ describe('content-pipeline.models', () => {
       expect(CONTENT_PIPELINE_STEPS.every((step) => step.comingSoon === null)).toBeTrue();
     });
 
-    it('states each built step’s legend once, for the shell to show above its sections', () => {
-      expect(CONTENT_PIPELINE_STEPS[0].legend).toContain('optional');
-      expect(CONTENT_PIPELINE_STEPS[1].legend).toContain('optional');
-      // The images step's legend carries the one thing a tick on this screen does not mean, because that is
-      // the sentence a creator most needs before they rely on having "kept" something.
-      expect(CONTENT_PIPELINE_STEPS[2].legend).toContain('library');
-      // The last step's legend carries the one thing a creator most needs to know before reading generated
-      // words: none of them counts as theirs until they say so (AF.6.5).
-      expect(CONTENT_PIPELINE_STEPS[3].legend).toContain('accepted until you say so');
-    });
-
-    it('says in the first step’s help that the standing answers come from the brand', () => {
-      expect(CONTENT_PIPELINE_STEPS[0].help).toContain('from your brand');
-    });
-
     it('reads a step before the furthest as done and one after it as not started', () => {
       expect(contentPipelineStepStatus('about', 'picture', 'picture')).toBe('done');
       expect(contentPipelineStepStatus('picture', 'picture', 'picture')).toBe('current');

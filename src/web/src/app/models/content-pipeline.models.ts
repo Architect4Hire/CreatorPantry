@@ -29,15 +29,6 @@ import { decodeEnum, isRecord } from './recipe.models';
 export interface ContentPipelineStepDefinition {
   readonly slug: string;
   readonly label: string;
-  /** Plain-language help for the step. No model, prompt, storage or provider vocabulary. */
-  readonly help: string;
-  /**
-   * The step's one sentence about what has to be answered, shown above its sections by the shell.
-   *
-   * Said once per step, never field by field: marking one optional field among a dozen unmarked ones makes the
-   * rest read as required (DESIGN-SYSTEM.md).
-   */
-  readonly legend: string;
   /** What the step's body says until the step is built. Null for a step that is. */
   readonly comingSoon: string | null;
 }
@@ -55,30 +46,21 @@ export const CONTENT_PIPELINE_STEPS = [
   {
     slug: 'about',
     label: 'What it is about',
-    help: 'The recipe or dish this piece of work is for, the day it is for, and anything you already picture. Where the posts go, how many pictures to try and the look all come from your brand, and you can change any of them for this run.',
-    legend: 'Everything on this step is optional. Fill in what you already know.',
     comingSoon: null,
   },
   {
     slug: 'picture',
     label: 'Plan the picture',
-    help: 'An idea to start from, then a few looks planned for it and the words that describe the picture. Keep the parts of the idea you like and swap the rest; add a brief or a photograph you like if you have one. Whatever you write yourself is what gets used.',
-    legend: 'Pick an idea, then a look and a shot, then the prompt. Everything in Extras is optional.',
     comingSoon: null,
   },
   {
     slug: 'images',
     label: 'Make the images',
-    help: 'Your prompt goes off to be turned into pictures — as many as your brand settings say, or as you asked for this run. Look at what comes back, keep the ones worth using, download any you want a copy of, and tidy the rest away.',
-    legend: 'Keep at least one picture. Nothing is filed in your library on this step.',
     comingSoon: null,
   },
   {
     slug: 'finish',
     label: 'Posts and library',
-    help: 'The words that go out with the pictures, one post per place you publish, each written to that channel’s own length — then the pictures you kept, filed in your library so you can find them again. Nothing is accepted for you, and nothing goes out from here.',
-    legend:
-      'Nothing is accepted until you say so. Accept the posts you want, and save the pictures you want to keep — one you do not save is not kept.',
     comingSoon: null,
   },
 ] as const satisfies readonly ContentPipelineStepDefinition[];

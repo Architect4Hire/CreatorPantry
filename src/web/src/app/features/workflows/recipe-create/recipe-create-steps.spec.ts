@@ -277,10 +277,7 @@ describe('"Create a recipe" step screens (13A.14)', () => {
         'How do you want to start?',
       );
       // The question heads the step's card, so the screen draws no heading or intro of its own above the choices.
-      expect(port.registration()!.lead!()).toEqual({
-        heading: 'How do you want to start?',
-        hint: 'You can change your mind until you’ve saved something.',
-      });
+      expect(port.registration()!.lead!()).toEqual({ heading: 'How do you want to start?' });
       expect(root(fixture).querySelector('cp-form-section')).toBeNull();
       expect(root(fixture).textContent).not.toContain('How do you want to start?');
       expect(root(fixture).textContent).toContain('Write it yourself');
@@ -494,9 +491,9 @@ describe('"Create a recipe" step screens (13A.14)', () => {
       expect(root(fixture).textContent).toContain('Your recipe is in your library.');
       expect(recipes.getRecipeDetail).toHaveBeenCalledWith(SLUG, 'recipe-7');
       expect(port.registration()!.ready!()).toBeTrue();
-      // Nothing left to choose: the step's own name heads the card again, and its help — "nothing becomes your
-      // recipe until you keep it", untrue now — gives way to the screen's first line, that it is in the library.
-      expect(port.registration()!.lead!()).toEqual({ heading: null, hint: null });
+      // Nothing left to choose: the step's own name heads the card again, and the screen's first line says the
+      // recipe is in the library.
+      expect(port.registration()!.lead!()).toBeNull();
       const first = root(fixture).querySelector('.start > :not(.cp-sr-only)');
       expect(first?.tagName.toLowerCase()).toBe('cp-notice');
       expect(first?.textContent).toContain('Your recipe is in your library.');

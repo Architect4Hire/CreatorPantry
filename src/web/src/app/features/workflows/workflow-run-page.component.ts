@@ -5,11 +5,7 @@ import { CpBackLinkComponent, CpNoticeComponent, CpPageBodyComponent, CpPageHead
 import { combineLatest, map } from 'rxjs';
 
 import { injectRouteTitle } from '../../core/route-title';
-import {
-  WorkflowShellComponent,
-  WorkflowShellDescription,
-  workflowLede,
-} from '../../shared/workflow-shell/workflow-shell.component';
+import { WorkflowShellComponent, WorkflowShellDescription } from '../../shared/workflow-shell/workflow-shell.component';
 import { WorkflowStepDirective } from '../../shared/workflow-shell/workflow-step.directive';
 import { LONG_FORM_DEFINITION_KEY, longFormLink } from '../../shared/workflow-shell/workflow-journeys';
 import { RecipeCreatePartStepComponent } from './recipe-create/recipe-create-part-step.component';
@@ -102,7 +98,7 @@ import { ImagesStudioStepComponent } from './images/images-studio-step.component
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <cp-page-head [heading]="heading()" [lede]="lede()">
+    <cp-page-head [heading]="heading()">
       <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', params()?.slug, 'workflows']">Workflows</a>
     </cp-page-head>
     <cp-page-body>
@@ -286,7 +282,6 @@ export class WorkflowRunPageComponent {
   protected readonly definitionKey = computed(() => this.described()?.definitionKey ?? null);
 
   protected readonly heading = computed(() => this.described()?.goal ?? this.fallbackTitle);
-  protected readonly lede = computed(() => workflowLede(this.described()?.expectedOutcome ?? null));
 
   /** The workspace and the run, from this route and the ones above it. */
   protected readonly params = toSignal(

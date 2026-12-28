@@ -1,8 +1,5 @@
 @if (!hosted) {
-  <cp-page-head
-    [heading]="pageTitle"
-    lede="Describe a shot, get the words for it, and turn them into pictures. What you fill in is kept as you go, so you can stop and pick up later."
-  >
+  <cp-page-head [heading]="pageTitle">
     <cp-shell-nav-icon cpPageHeadIcon name="image" />
   </cp-page-head>
   @if (workflowRun && workspaceSlug()) {
@@ -55,11 +52,6 @@
                 />
               }
 
-              <details class="help cp-disclosure">
-                <summary>Need help with this step?</summary>
-                <p class="cp-muted">{{ currentStep().help }}</p>
-              </details>
-
               <ng-container [ngTemplateOutlet]="work" />
 
               <div cpTopicCardActions class="cp-actions">
@@ -96,12 +88,6 @@
           <cp-notice tone="warning" role="status">
             Something was kept here before, but it couldn't be read — so this is a fresh start.
           </cp-notice>
-        }
-
-        <!-- Said once per step, above its sections, rather than on each field: marking one optional field among a
-           dozen unmarked ones makes the rest read as required (DESIGN-SYSTEM.md). -->
-        @if (legend(); as text) {
-          <p class="legend cp-muted">{{ text }}</p>
         }
 
         @if (shows('about')) {
@@ -284,6 +270,7 @@
              look to be allowed to. Having one written still needs a shot, and the panel says so. -->
           <cp-form-section [heading]="promptHeading" [intro]="promptIntro" sectionId="cp-studio-prompt">
             <cp-content-pipeline-prompt-panel
+              [required]="true"
               [workspaceSlug]="workspaceSlug()"
               [config]="config()"
               [prompt]="prompt()"

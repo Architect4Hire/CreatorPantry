@@ -1,7 +1,4 @@
-<cp-page-head
-  [heading]="pageTitle"
-  lede="From what a piece is about to an article or a newsletter issue you have accepted, one step at a time. Everything is saved with the piece as you go, so you can stop and pick it up anywhere."
->
+<cp-page-head [heading]="pageTitle">
   <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug(), 'workflows']">Workflows</a>
 </cp-page-head>
 <cp-page-body>
@@ -114,15 +111,6 @@
                 [items]="moreItems()"
                 (itemChosen)="onMore($event)"
               />
-              <details class="help cp-disclosure">
-                <summary>Need help with this step?</summary>
-                <p class="cp-muted">{{ shown.help }}</p>
-              </details>
-
-              <!-- Said once per step, above its sections. -->
-              @if (shown.legend !== '') {
-                <p class="legend cp-muted" data-testid="legend">{{ shown.legend }}</p>
-              }
 
               @switch (shown.slug) {
                 @case ('about') {

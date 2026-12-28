@@ -197,11 +197,8 @@ export class BrandStyleTestDriveComponent {
   protected readonly pageTitle = injectRouteTitle('Test my style');
 
   /** The sentence under the title: what this page does with the version it was opened for. */
-  protected readonly lede = computed(() =>
-    this.hasVersion()
-      ? `See what version ${this.versionNumber} of your guide does to writing, next to the same writing with no guidance at all.`
-      : 'This page needs to know which version of your guide to try.',
-  );
+  /** Which version of the guide is being tried: the one live fact the head carries. */
+  protected readonly lede = computed(() => (this.hasVersion() ? `Version ${this.versionNumber} of your guide` : ''));
 
   /** A pair of samples is being written: closing a drawer now would leave the creator without them. */
   isWorking(): boolean {

@@ -222,7 +222,7 @@ describe('BrandStyleTestDriveComponent', () => {
   it('says which version it would try, and offers the one control that spends anything', () => {
     const host = render();
 
-    expect(text(host)).toContain('version 2');
+    expect(text(host)).toContain('Version 2 of your guide');
     expect(text(host)).toContain('Write both versions');
   });
 
@@ -484,7 +484,7 @@ describe('BrandStyleTestDriveComponent', () => {
     const host = render();
 
     expect(host.querySelectorAll('h1').length).toBe(1);
-    expect(host.querySelector('cp-page-head .lede')?.textContent).toContain('version 2 of your guide');
+    expect(host.querySelector('cp-page-head .lede')?.textContent).toContain('Version 2 of your guide');
 
     const crumb = host.querySelector('cp-page-head a[cpBackLink]') as HTMLAnchorElement;
     expect(crumb.textContent).toContain('Guide history');

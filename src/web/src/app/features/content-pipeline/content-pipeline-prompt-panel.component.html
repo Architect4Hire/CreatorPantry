@@ -108,7 +108,12 @@
   <cp-generated-label [provenance]="'From ' + generatedFrom()" />
 }
 
-<cp-field [label]="wording().fieldLabel" forId="cp-pipeline-final-prompt" [hint]="wording().fieldHint">
+<cp-field
+  [label]="wording().fieldLabel"
+  forId="cp-pipeline-final-prompt"
+  [hint]="wording().fieldHint"
+  [required]="required()"
+>
   <textarea
     id="cp-pipeline-final-prompt"
     name="pipelineFinalPrompt"

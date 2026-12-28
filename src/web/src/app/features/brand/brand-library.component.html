@@ -1,6 +1,6 @@
 <!-- In a host's drawer the drawer's own heading names the list, and adding is the host's: no head, no upload. -->
 @if (!embedded) {
-  <cp-page-head [heading]="pageTitle" lede="Every example you have given your brand. Search and filter to find one.">
+  <cp-page-head [heading]="pageTitle">
     <!-- In the head rather than beside the list: adding an example has nothing to do with whether this list
          could be read, so a failed load never takes it away. -->
     <button cpButton cpPageHeadActions type="button" (click)="openUpload()">Upload example</button>

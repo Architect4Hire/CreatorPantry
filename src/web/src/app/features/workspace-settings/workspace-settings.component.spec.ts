@@ -83,12 +83,10 @@ describe('WorkspaceSettingsComponent', () => {
 
   // ---- The head and loading (AU.6.4) ----
 
-  it('says what the page is for in its head', async () => {
+  it('has no intro under its head', async () => {
     const host = await render();
 
-    expect(host.querySelector('cp-page-head .lede')?.textContent).toContain(
-      'What everyone in this workspace works with: how new recipe drafts are measured',
-    );
+    expect(host.querySelector('cp-page-head .lede')).toBeNull();
   });
 
   it('draws the form arriving while the settings are read, and says so once from a region that is always there', async () => {

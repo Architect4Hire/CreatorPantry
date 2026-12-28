@@ -189,9 +189,6 @@ export class RecipeFirstDraftReviewComponent {
   /** The page's name, from its own route: what `cp-page-head` prints as the one `h1`. */
   protected readonly pageTitle = injectRouteTitle();
 
-  /** The one sentence the whole page rests on, under its title. */
-  protected readonly lede =
-    'A suggestion to read and change before anything is kept. No recipe has been created, and nothing on this page is saved until you create one from it.';
   private readonly drafts = inject(RecipeDraftService);
   private readonly ingredientTools = inject(IngredientParseService);
   private readonly confirmService = inject(ConfirmService);

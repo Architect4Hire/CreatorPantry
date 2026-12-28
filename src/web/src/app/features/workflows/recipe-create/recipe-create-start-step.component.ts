@@ -113,22 +113,10 @@ export class RecipeCreateStartStepComponent implements OnInit {
       .actions.filter((action) => action.available && action.youCanDoIt)
       .flatMap((action): CpChoiceOption[] => {
         if (action.capabilityKey === WRITE_IT) {
-          return [
-            {
-              value: 'write',
-              label: action.name,
-              hint: 'Type it in yourself. Everything you write is kept exactly as you wrote it.',
-            },
-          ];
+          return [{ value: 'write', label: action.name }];
         }
         if (action.capabilityKey === HELP_ME) {
-          return [
-            {
-              value: 'help',
-              label: action.name,
-              hint: 'Say what you’re after, pick one of a few ideas, and get a first draft to change however you like.',
-            },
-          ];
+          return [{ value: 'help', label: action.name }];
         }
         return [];
       }),
@@ -151,19 +139,10 @@ export class RecipeCreateStartStepComponent implements OnInit {
   /** The step's one question, which heads the step's card while it is open and names the choices. */
   protected readonly question = 'How do you want to start?';
 
-  /**
-   * While the choice is open, the question heads the card in place of "Start your recipe" and its help, which say
-   * the same as the choices do; once there is a recipe, the step's own name and help come back.
-   */
-  private readonly lead = computed<WorkflowStepLead | null>(() => {
-    if (this.choosing() && this.ways().length > 1) {
-      return { heading: this.question, hint: 'You can change your mind until you’ve saved something.' };
-    }
-    // Once the recipe exists, "nothing becomes your recipe until you keep it" is no longer true, and what is —
-    // it's in your library — is this screen's first line, so it stands directly under the step's name instead.
-    if (this.stage().kind === 'recipe') return { heading: null, hint: null };
-    return null;
-  });
+  /** While the choice is open, the question heads the card in place of "Start your recipe", which says the same. */
+  private readonly lead = computed<WorkflowStepLead | null>(() =>
+    this.choosing() && this.ways().length > 1 ? { heading: this.question } : null,
+  );
 
   /**
    * What Continue still needs on this step, by where it is, until there is a recipe — said in the words on screen

@@ -1,8 +1,5 @@
 @if (!hosted) {
-  <cp-page-head
-    [heading]="pageTitle"
-    lede="Write posts for something you already have — a recipe, a picture in your library, or a few lines of your own. Each channel gets its own post, and nothing goes out from here."
-  >
+  <cp-page-head [heading]="pageTitle">
     <cp-shell-nav-icon cpPageHeadIcon name="social" />
   </cp-page-head>
   @if (workflowRun && workspaceSlug()) {
@@ -49,11 +46,6 @@
 
             <!-- The heading takes focus when the step changes. -->
             <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
-              <details class="help cp-disclosure">
-                <summary>Need help with this step?</summary>
-                <p class="cp-muted">{{ currentStep().help }}</p>
-              </details>
-
               <ng-container [ngTemplateOutlet]="work" />
 
               <div cpTopicCardActions class="cp-actions">
@@ -145,10 +137,6 @@
 
 <ng-template #about>
   <div class="sections">
-    <!-- Said once, above the step's sections, rather than on each field (DESIGN-SYSTEM.md). -->
-    @if (legend(); as text) {
-      <p class="legend cp-muted">{{ text }}</p>
-    }
     @if (shows('about')) {
       @if (otherSources().ideas; as ideas) {
         <cp-notice role="note">These posts are also written from {{ ideas }}.</cp-notice>

@@ -1,7 +1,4 @@
-<cp-page-head
-  [heading]="pageTitle"
-  lede="Describe what you're after, compare a few distinct recipe pitches, and review a first draft of the one you choose. Nothing here writes a recipe until you keep the draft."
->
+<cp-page-head [heading]="pageTitle">
   <cp-shell-nav-icon cpPageHeadIcon name="ai" />
 </cp-page-head>
 <cp-page-body>
@@ -22,11 +19,6 @@
 
     <!-- The heading takes focus when the step changes. -->
     <cp-topic-card [heading]="currentStep().label" [headingId]="stepHeadingId" wide>
-      <details class="help cp-disclosure">
-        <summary>Need help with this step?</summary>
-        <p class="cp-muted">{{ currentStep().help }}</p>
-      </details>
-
       <!-- One ideas screen for the first two steps, so going back to the brief finds it as it was left. -->
       @if (step() === 'draft') {
         <cp-recipe-first-draft-review />

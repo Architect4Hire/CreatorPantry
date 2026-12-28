@@ -1035,7 +1035,7 @@ describe('BrandSettingsComponent', () => {
     await create();
 
     expect(root().querySelectorAll('h1').length).toBe(1);
-    expect(root().querySelector('cp-page-head .lede')?.textContent).toContain('The facts about your brand');
+    expect(root().querySelector('cp-page-head .lede')).toBeNull();
     expect(root().querySelector('cp-page-head a[cpBackLink]')).toBeNull();
 
     const actions = Array.from(root().querySelectorAll('cp-page-head .actions a')).map((each) =>

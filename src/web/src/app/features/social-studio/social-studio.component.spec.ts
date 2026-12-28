@@ -984,14 +984,14 @@ describe('SocialStudioComponent', () => {
       expect(TestBed.inject(Location).path()).toBe(`/${SLUG}/social-studio?step=picture`);
     });
 
-    it('says once per step what is optional, and nothing of the kind on the posts', async () => {
+    it('says nothing on any step about what is optional', async () => {
       await create();
 
-      expect(root().querySelector('.legend')?.textContent).toContain('Everything else is optional.');
-      await next();
-      expect(root().querySelector('.legend')?.textContent).toContain('Posts can be written without a picture.');
-      await next();
-      expect(root().querySelector('.legend')).toBeNull();
+      for (let step = 0; step < 3; step++) {
+        expect(root().querySelector('.legend')).toBeNull();
+        expect(root().querySelector('details.help')).toBeNull();
+        if (step < 2) await next();
+      }
     });
 
     it('draws the shape of the step while it loads, and says so once', async () => {

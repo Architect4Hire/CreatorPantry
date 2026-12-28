@@ -158,7 +158,7 @@ export class MyDayComponent {
 
   protected readonly lede = computed(() => {
     const day = this.day();
-    return day ? longDay(day.date) : 'What to do next, and everything else on your plate today.';
+    return day ? longDay(day.date) : '';
   });
 
   /**

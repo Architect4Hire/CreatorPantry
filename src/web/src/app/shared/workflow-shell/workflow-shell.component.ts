@@ -66,15 +66,6 @@ export interface WorkflowShellDescription {
   readonly expectedOutcome: string | null;
 }
 
-/**
- * The lede under a workflow's heading: what the creator will have at the end, and that leaving is safe. One sentence
- * for every page that hosts the shell, so no journey says it differently.
- */
-export function workflowLede(expectedOutcome: string | null): string {
-  const leaving = 'You can stop at any time and pick up where you left off.';
-  return expectedOutcome ? `${expectedOutcome} ${leaving}` : leaving;
-}
-
 /** Where the stepper folds into a disclosure: the width the page gutter drops at, and 200% zoom of a 1280px window. */
 export const WORKFLOW_SHELL_NARROW_QUERY = '(max-width: 40rem)';
 
@@ -357,17 +348,11 @@ export class WorkflowShellComponent {
       : `${this.done()} of ${run.stepCount} steps done`;
   });
 
-  /** The screen's own question while it asks one, heading the card in place of the step's name and help. */
+  /** The screen's own question while it asks one, heading the card in place of the step's name. */
   private readonly lead = computed(() => (this.step() ? (this.port.registration()?.lead?.() ?? null) : null));
 
   /** What heads the step's card: the screen's question, the step's name, or the end of the run. */
   readonly cardHeading = computed(() => this.lead()?.heading ?? this.step()?.title ?? 'Every step is done');
-
-  /** The line under the heading: the question's own line while there is one, otherwise the step's help. */
-  readonly hint = computed(() => {
-    const lead = this.lead();
-    return lead ? lead.hint : (this.step()?.help ?? null);
-  });
 
   /**
    * The extras the screen on show offers, as the menu in its card's corner. Not offered to someone who can only

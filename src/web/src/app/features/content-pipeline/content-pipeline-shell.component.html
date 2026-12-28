@@ -1,7 +1,4 @@
-<cp-page-head
-  [heading]="pageTitle"
-  lede="From an idea to finished posts, one step at a time. What you fill in is kept as you go, so you can stop and pick up later."
->
+<cp-page-head [heading]="pageTitle">
   <a cpBackLink cpPageHeadBreadcrumb [routerLink]="['/', workspaceSlug(), 'workflows']">Workflows</a>
 </cp-page-head>
 <cp-page-body>
@@ -120,21 +117,11 @@
                 [items]="moreItems"
                 (itemChosen)="onMore($event)"
               />
-              <details class="help cp-disclosure">
-                <summary>Need help with this step?</summary>
-                <p class="cp-muted">{{ step.help }}</p>
-              </details>
 
               @if (discarded()) {
                 <cp-notice tone="warning" role="status">
                   Something was kept here before, but it couldn't be read — so this is a fresh start.
                 </cp-notice>
-              }
-
-              <!-- Said once per step, above its sections, rather than on each field: marking one optional field
-                 among a dozen unmarked ones makes the rest read as required (DESIGN-SYSTEM.md). -->
-              @if (step.legend) {
-                <p class="legend cp-muted">{{ step.legend }}</p>
               }
 
               @switch (step.slug) {

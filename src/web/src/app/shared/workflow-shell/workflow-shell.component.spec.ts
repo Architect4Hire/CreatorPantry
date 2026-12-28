@@ -561,7 +561,7 @@ describe('WorkflowShellComponent', () => {
     // No "Save and exit": the step saves itself, and leaving keeps the place.
     expect(labels).toEqual(['Back', 'Continue']);
     expect(row.querySelector('.back')?.getAttribute('variant')).toBe('secondary');
-    expect(el().querySelector('.footer')!.textContent).toContain('You can leave and pick up here later.');
+    expect(el().querySelector('.footer')!.textContent).not.toContain('pick up here later');
     expect(text()).not.toContain('Save and exit');
     // Ending or restarting the run is in the card's ellipsis menu, not beside the steps and not in the footer.
     expect(el().querySelector('button.stop-run')).toBeNull();
@@ -629,12 +629,11 @@ describe('WorkflowShellComponent', () => {
     expect(text()).toContain('Every step is done');
   });
 
-  it('says what the step is for as a hint under its name, not behind a disclosure', async () => {
+  it('draws no help for the step: not under its name, and not behind a disclosure', async () => {
     await create(onPhoto());
     await click('Continue');
 
-    const hint = el().querySelector('p.hint')!;
-    expect(hint.textContent!.trim()).toBe('A picture helps.');
+    expect(text()).not.toContain('A picture helps.');
     expect(el().querySelector('details.help')).toBeNull();
     expect(text()).not.toContain('Need help with this step?');
   });
@@ -702,7 +701,6 @@ describe('WorkflowShellComponent', () => {
 
     // Once, by the screen, not twice one above the other; the moves are still there.
     expect(el().querySelector('.save-status')).toBeNull();
-    expect(text()).not.toContain('You can leave and pick up here later.');
     expect(button('Continue')).not.toBeNull();
   });
 
@@ -710,30 +708,18 @@ describe('WorkflowShellComponent', () => {
     await onIngredients();
     const heading = () => el().querySelector('#cp-workflow-step-heading')!.textContent!.trim();
     expect(heading()).toBe('Ingredients');
-    expect(el().querySelector('p.hint')!.textContent!.trim()).toBe('List what goes in.');
+    // The step's help from the server is not drawn: the heading and the screen say what to do.
+    expect(text()).not.toContain('List what goes in.');
 
-    screen.lead.set({ heading: 'What goes in first?', hint: 'You can change it later.' });
+    screen.lead.set({ heading: 'What goes in first?' });
     await settle();
     expect(heading()).toBe('What goes in first?');
-    expect(el().querySelector('p.hint')!.textContent!.trim()).toBe('You can change it later.');
-    expect(text()).not.toContain('List what goes in.');
     // The stepper keeps the step's own name: it says where the creator is, not what is being asked.
     expect(el().querySelector('cp-stepper')!.textContent).toContain('Ingredients');
-
-    screen.lead.set({ heading: 'What goes in first?', hint: null });
-    await settle();
-    expect(el().querySelector('p.hint')).toBeNull();
-
-    // No heading of its own: the step's name stays, and only the line under it goes.
-    screen.lead.set({ heading: null, hint: null });
-    await settle();
-    expect(heading()).toBe('Ingredients');
-    expect(el().querySelector('p.hint')).toBeNull();
 
     screen.lead.set(null);
     await settle();
     expect(heading()).toBe('Ingredients');
-    expect(el().querySelector('p.hint')!.textContent!.trim()).toBe('List what goes in.');
   });
 
   it('adds no sentence about whether a step is needed: an optional one offers Skip for now, and that is all', async () => {

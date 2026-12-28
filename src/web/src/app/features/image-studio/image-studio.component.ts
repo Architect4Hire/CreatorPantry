@@ -129,24 +129,21 @@ type Phase =
   | 'ready';
 
 /**
- * The studio's steps, in order: the same three parts, with the same names and help, as the first three steps of
+ * The studio's steps, in order: the same three parts, with the same names, as the first three steps of
  * the "Create food images" workflow (13A.19), so the studio and the workflow are one way of making pictures.
  */
-const STUDIO_STEPS: readonly { readonly part: ImageStudioPart; readonly label: string; readonly help: string }[] = [
+const STUDIO_STEPS: readonly { readonly part: ImageStudioPart; readonly label: string }[] = [
   {
     part: 'about',
     label: 'Choose what the picture is for',
-    help: 'A recipe or an idea, where it is going and how many pictures to try.',
   },
   {
     part: 'plan',
     label: 'Plan the picture',
-    help: 'Describe the scene, or start from a suggestion. You can change every word before anything is made.',
   },
   {
     part: 'make',
     label: 'Make pictures and keep the best',
-    help: 'Save the ones you like to your library; the rest are not kept.',
   },
 ];
 
@@ -368,15 +365,6 @@ export class ImageStudioComponent {
     this.hosted
       ? contentPipelinePictureCount(this.config(), this.hosted.brand().pictureCount)
       : this.config().variantCount,
-  );
-
-  /**
-   * The sentence above the sections, said once, and only where something is needed: the first step asks for nothing,
-   * so it says nothing, and the second says what it takes to make pictures. Optional things are never labelled.
-   * Hosted, the step's card already carries the shell's legend, so the studio prints none of its own.
-   */
-  protected readonly legend = computed(() =>
-    this.hosted || this.currentPart() !== 'plan' ? null : 'Only the prompt is needed to make pictures.',
   );
 
   private readonly brandDefaults = viewChild(ContentPipelineBrandDefaultsComponent);

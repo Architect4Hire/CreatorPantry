@@ -1,8 +1,5 @@
 @if (!embedded()) {
-  <cp-page-head
-    [heading]="pageTitle"
-    lede="The facts about your brand that every piece of work in this workspace starts from."
-  >
+  <cp-page-head [heading]="pageTitle">
     <!-- ngProjectAs: a block with more than one root is not projected into a named slot on its own. -->
     <ng-container ngProjectAs="[cpPageHeadActions]">
       <a cpButton variant="secondary" [routerLink]="['/', workspaceSlug, 'brand', 'setup']">Create my voice</a>

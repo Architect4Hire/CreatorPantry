@@ -7,8 +7,6 @@ import { ContentPipelineStepPlaceholderComponent } from './content-pipeline-step
 const STEP: ContentPipelineStepDefinition = {
   slug: 'later',
   label: 'Something later',
-  help: 'What this step will be for.',
-  legend: '',
   comingSoon: 'This one is coming soon.',
 };
 
@@ -42,9 +40,8 @@ describe('ContentPipelineStepPlaceholderComponent', () => {
     fixture.detectChanges();
   });
 
-  it('says the step is coming, and what it will be for', () => {
+  it('says the step is coming', () => {
     expect(el.textContent).toContain('This one is coming soon.');
-    expect(el.textContent).toContain('What this step will be for.');
   });
 
   /** No action at all — not a disabled one — so there is nothing to mistake for something the product does. */

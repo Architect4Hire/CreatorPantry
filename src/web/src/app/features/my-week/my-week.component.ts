@@ -287,7 +287,7 @@ export class MyWeekComponent {
 
   protected readonly lede = computed(() => {
     const week = this.week();
-    if (!week) return 'Your week as a board: what’s planned for each day, what’s under way, and what’s done.';
+    if (!week) return '';
 
     return week.isCurrentWeek ? `${weekHeading(week.weekStart)} — this week` : weekHeading(week.weekStart);
   });

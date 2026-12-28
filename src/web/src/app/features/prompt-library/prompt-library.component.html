@@ -1,7 +1,4 @@
-<cp-page-head
-  [heading]="pageTitle"
-  lede="Every picture prompt saved in this workspace. Open one to read it in full, copy it, download it, or start something new from it."
-/>
+<cp-page-head [heading]="pageTitle" />
 <cp-page-body>
   <cp-toolbar ariaLabel="Prompt filters" [loading]="phase() === 'loading'">
     <cp-search-field cpToolbarSearch label="Search prompts">
